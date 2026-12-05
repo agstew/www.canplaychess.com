@@ -340,8 +340,9 @@ app.get('/api', (req, res) => {
 // Google AdSense Configuration (Stored in DB or Environment)
 const DEFAULT_ADSENSE_CONFIG = {
   enabled: true,
-  publisherId: process.env.ADSENSE_CLIENT_ID || 'ca-pub-0000000000000000',
-  adSlotId: process.env.ADSENSE_SLOT_ID || '1234567890',
+  publisherId: process.env.ADSENSE_CLIENT_ID || 'ca-pub-1056282271',
+  adSlotId: process.env.ADSENSE_SLOT_ID || '1056282271',
+  googleTagId: 'AW-1056282271',
   adFormat: 'auto',
   fullWidthResponsive: true
 };

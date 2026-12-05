@@ -82,7 +82,7 @@ const STATIC_FALLBACK_STATE = {
   ],
   matches: [],
   emails: [],
-  adsense: { enabled: true, publisherId: 'ca-pub-0000000000000000', adSlotId: '1234567890' },
+  adsense: { enabled: true, publisherId: 'ca-pub-1056282271', adSlotId: 'AW-1056282271' },
   arenaChess: new Chess()
 };
 
@@ -1047,8 +1047,8 @@ async function loadAdminOverview() {
     if (data.adsense) {
       const pubInput = document.getElementById('adminAdsensePubId');
       const slotInput = document.getElementById('adminAdsenseSlotId');
-      if (pubInput) pubInput.value = data.adsense.publisherId || 'ca-pub-0000000000000000';
-      if (slotInput) slotInput.value = data.adsense.adSlotId || '1234567890';
+      if (pubInput) pubInput.value = data.adsense.publisherId || 'ca-pub-1056282271';
+      if (slotInput) slotInput.value = data.adsense.adSlotId || 'AW-1056282271';
     }
 
     const usersBody = document.getElementById('adminUsersTableBody');
