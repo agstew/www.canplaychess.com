@@ -1419,7 +1419,6 @@ function initEventListeners() {
       if (tabName === 'tournaments') loadTournaments();
       if (tabName === 'leaderboard') loadLeaderboard();
       if (tabName === 'history') loadMatchHistory();
-      if (tabName === 'api') loadApiSpecification();
       if (tabName === 'admin') loadAdminOverview();
     });
   });

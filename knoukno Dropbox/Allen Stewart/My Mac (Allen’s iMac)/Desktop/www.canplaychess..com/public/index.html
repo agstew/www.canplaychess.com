@@ -168,7 +168,6 @@
       <button class="nav-tab" data-tab="plans" id="tabBtnPlans">💳 Plans &amp; No-Ads</button>
       <button class="nav-tab" data-tab="leaderboard" id="tabBtnLeaderboard">🏆 Leaderboard</button>
       <button class="nav-tab" data-tab="history" id="tabBtnHistory">📜 Match History</button>
-      <button class="nav-tab" data-tab="api" id="tabBtnApi">🔌 API</button>
       <button class="nav-tab" data-tab="admin" id="tabBtnAdmin">🛡️ Admin</button>
     </nav>
 
@@ -688,62 +687,6 @@
               </tr>
             </thead>
             <tbody id="historyBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: DEVELOPER API & LIVE TESTER -->
-    <section id="tab-api" class="tab-panel">
-      <div class="panel full-panel">
-        <div class="panel-header-flex">
-          <div>
-            <h2>🔌 www.canplaychess.com Official API</h2>
-            <p class="text-muted">Test live REST endpoints, analyze FEN positions with the ELO 3000 engine, and browse all backend routes.</p>
-          </div>
-          <button class="btn btn-secondary" id="refreshApiDocsBtn">🔄 Load /api Spec</button>
-        </div>
-
-        <!-- Live API Tester -->
-        <div class="fide-rating-box" style="margin-bottom: 1.15rem;">
-          <div style="flex: 1; min-width: 240px;">
-            <span class="fide-badge">⚡ INTERACTIVE API TESTER</span>
-            <h3 style="margin-top: 0.4rem;">Test an Endpoint Live</h3>
-            <p class="text-muted">Select an API route below to execute a live request against the backend server.</p>
-          </div>
-          <div class="fide-rate-form" style="flex: 2;">
-            <div style="flex: 1; min-width: 220px;">
-              <label class="field-label" for="apiTesterSelect">Endpoint</label>
-              <select id="apiTesterSelect" class="input-select">
-                <option value="GET|/api" selected>GET /api — Full API Specification</option>
-                <option value="GET|/api/health">GET /api/health — Server Health</option>
-                <option value="POST|/api/engine/analyze">POST /api/engine/analyze — ELO 3000 Engine Best Move</option>
-                <option value="GET|/api/challenges">GET /api/challenges — Open Seeks List</option>
-                <option value="GET|/api/tournaments">GET /api/tournaments — FIDE Tournaments</option>
-                <option value="GET|/api/plans">GET /api/plans — Membership Pricing Plans</option>
-                <option value="GET|/api/leaderboard">GET /api/leaderboard — Global Leaderboard</option>
-                <option value="GET|/api/auth/me">GET /api/auth/me — Current Player Profile</option>
-              </select>
-            </div>
-            <button type="button" class="btn btn-primary" id="runApiTestBtn">▶ Send API Request</button>
-          </div>
-        </div>
-
-        <div class="jwt-card" style="margin-bottom: 1.15rem;">
-          <h3>Live JSON Response</h3>
-          <pre id="apiResponseOutput" class="jwt-pre" style="height: 190px;">Click "▶ Send API Request" to inspect the live JSON response.</pre>
-        </div>
-
-        <div class="table-responsive">
-          <table class="data-table compact-table">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Endpoint</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody id="apiEndpointsTableBody"></tbody>
           </table>
         </div>
       </div>
