@@ -323,6 +323,9 @@ app.get('/api', (req, res) => {
       { method: 'GET', path: '/api/matches', auth: true, description: 'Player match history (PGN, FEN, ELO delta)' },
       { method: 'POST', path: '/api/email/send', auth: true, description: 'Send chess game invite or notification email via Nodemailer' },
       { method: 'GET', path: '/api/email/outbox', auth: true, description: 'List sent email invitations and notifications' },
+      { method: 'GET', path: '/api/adsense', auth: false, description: 'Get Google AdSense publisher & ad slot configuration' },
+      { method: 'PUT', path: '/api/admin/adsense', auth: true, description: 'Admin configure Google AdSense Publisher ID (ca-pub-...) & Ad Slot ID' },
+      { method: 'GET', path: '/ads.txt', auth: false, description: 'Google AdSense authorized digital sellers (ads.txt) file' },
       { method: 'GET', path: '/api/admin/overview', auth: true, description: 'Admin dashboard overview (all users, open seeks, matches, email outbox)' },
       { method: 'PUT', path: '/api/admin/users/:userId', auth: true, description: 'Admin update user rating, FIDE status, or membership plan' },
       { method: 'DELETE', path: '/api/admin/users/:userId', auth: true, description: 'Admin delete user account' }
@@ -334,6 +337,53 @@ app.get('/api', (req, res) => {
 // Admin Portal API (/api/admin/*)
 // ==========================================
 
+// Google AdSense Configuration (Stored in DB or Environment)
+const DEFAULT_ADSENSE_CONFIG = {
+  enabled: true,
+  publisherId: process.env.ADSENSE_CLIENT_ID || 'ca-pub-0000000000000000',
+  adSlotId: process.env.ADSENSE_SLOT_ID || '1234567890',
+  adFormat: 'auto',
+  fullWidthResponsive: true
+};
+
+function getAdSenseConfig(db) {
+  return {
+    ...DEFAULT_ADSENSE_CONFIG,
+    ...(db.adsense || {})
+  };
+}
+
+app.get('/api/adsense', (req, res) => {
+  const db = loadDB();
+  res.json({ adsense: getAdSenseConfig(db) });
+});
+
+app.put('/api/admin/adsense', authenticateJWT, (req, res) => {
+  const { publisherId, adSlotId, enabled = true } = req.body || {};
+  const db = loadDB();
+  db.adsense = {
+    enabled: Boolean(enabled),
+    publisherId: String(publisherId || DEFAULT_ADSENSE_CONFIG.publisherId).trim(),
+    adSlotId: String(adSlotId || DEFAULT_ADSENSE_CONFIG.adSlotId).trim(),
+    adFormat: 'auto',
+    fullWidthResponsive: true,
+    updatedAt: new Date().toISOString()
+  };
+  saveDB(db);
+  res.json({
+    message: `Google AdSense settings saved (${db.adsense.publisherId} / Slot ${db.adsense.adSlotId})`,
+    adsense: db.adsense
+  });
+});
+
+// Serve ads.txt at root for Google AdSense domain verification
+app.get('/ads.txt', (req, res) => {
+  const db = loadDB();
+  const cfg = getAdSenseConfig(db);
+  const pubNum = cfg.publisherId.replace(/^ca-/, '');
+  res.type('text/plain').send(`google.com, ${pubNum}, DIRECT, f08c47fec0942fa0\n`);
+});
+
 app.get('/api/admin/overview', authenticateJWT, (req, res) => {
   const db = loadDB();
   res.json({
@@ -343,6 +393,7 @@ app.get('/api/admin/overview', authenticateJWT, (req, res) => {
       openSeeksCount: OPEN_CHALLENGES.length,
       emailsSentCount: EMAIL_OUTBOX.length
     },
+    adsense: getAdSenseConfig(db),
     users: db.users.map(sanitizeUser),
     openSeeks: OPEN_CHALLENGES,
     matches: db.matches.slice(-30).reverse(),

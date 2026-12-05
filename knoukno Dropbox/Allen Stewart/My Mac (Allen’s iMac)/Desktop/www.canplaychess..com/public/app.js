@@ -156,7 +156,12 @@ function updateAuthUI() {
 
     if (planBadgePill) planBadgePill.textContent = planLabel;
     if (currentPlanStatusText) currentPlanStatusText.textContent = `Current Plan: ${planLabel}`;
-    if (adBannerBar) adBannerBar.classList.toggle('hidden', !hasAds);
+    if (adBannerBar) {
+      adBannerBar.classList.toggle('hidden', !hasAds);
+      if (hasAds) {
+        initGoogleAdsenseUnit();
+      }
+    }
 
     const fideStatusPill = document.getElementById('fideStatusPill');
     if (fideStatusPill) {
@@ -856,6 +861,26 @@ async function loadApiSpecification() {
   }
 }
 
+async function initGoogleAdsenseUnit() {
+  try {
+    const data = await apiFetch('/api/adsense');
+    const cfg = data.adsense;
+    if (!cfg) return;
+    const insEl = document.getElementById('adsenseUnitIns');
+    if (insEl) {
+      insEl.setAttribute('data-ad-client', cfg.publisherId);
+      insEl.setAttribute('data-ad-slot', cfg.adSlotId);
+    }
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (e) {
+      // AdSense script already initialized or blocked in local dev
+    }
+  } catch (err) {
+    // ignore
+  }
+}
+
 async function loadAdminOverview() {
   if (!state.token) return;
   try {
@@ -864,6 +889,13 @@ async function loadAdminOverview() {
     document.getElementById('adminStatSeeks').textContent = String(data.stats?.openSeeksCount || 0);
     document.getElementById('adminStatMatches').textContent = String(data.stats?.totalMatches || 0);
     document.getElementById('adminStatEmails').textContent = String(data.stats?.emailsSentCount || 0);
+
+    if (data.adsense) {
+      const pubInput = document.getElementById('adminAdsensePubId');
+      const slotInput = document.getElementById('adminAdsenseSlotId');
+      if (pubInput) pubInput.value = data.adsense.publisherId || 'ca-pub-0000000000000000';
+      if (slotInput) slotInput.value = data.adsense.adSlotId || '1234567890';
+    }
 
     const usersBody = document.getElementById('adminUsersTableBody');
     if (usersBody) {
@@ -1625,6 +1657,25 @@ function initEventListeners() {
   });
 
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
+  document.getElementById('adminAdsenseForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const publisherId = document.getElementById('adminAdsensePubId')?.value.trim() || 'ca-pub-0000000000000000';
+    const adSlotId = document.getElementById('adminAdsenseSlotId')?.value.trim() || '1234567890';
+    const notice = document.getElementById('adminNoticeBox');
+    try {
+      const res = await apiFetch('/api/admin/adsense', {
+        method: 'PUT',
+        body: JSON.stringify({ publisherId, adSlotId, enabled: true })
+      });
+      if (notice) {
+        notice.textContent = `📢 ${res.message}`;
+        notice.classList.remove('hidden');
+      }
+      initGoogleAdsenseUnit();
+    } catch (err) {
+      // ignore
+    }
+  });
   document.getElementById('adminSendEmailForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const to = document.getElementById('adminEmailTo')?.value.trim() || 'agstew1@gmail.com';

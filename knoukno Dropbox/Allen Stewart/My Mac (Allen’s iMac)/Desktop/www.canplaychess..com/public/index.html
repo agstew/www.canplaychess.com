@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="stylesheet" href="/styles.css" />
+  <!-- Google AdSense Script (Dynamically configured via /api/adsense) -->
+  <script id="googleAdsenseScript" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script>
 </head>
 <body>
   <!-- Public Home Page (Shown before Register / Sign In) -->
@@ -176,11 +178,19 @@
     </div>
   </header>
 
-  <!-- Sponsored Ad Banner (Visible for Free / Ad-supported accounts, hidden on $30/yr or $45/mo No-Ads plans) -->
+  <!-- Google AdSense Banner (Visible for Free / Ad-supported accounts, hidden on $30/yr or $45/mo No-Ads plans) -->
   <div id="adBannerBar" class="ad-banner-bar">
     <div class="ad-banner-inner">
-      <span class="ad-tag">SPONSORED AD</span>
-      <span class="ad-text">Upgrade to <strong>No Ads ($30.00/year or $45.00/month)</strong> for an ad-free Grandmaster experience on www.canplaychess.com!</span>
+      <span class="ad-tag">GOOGLE ADSENSE</span>
+      <!-- Official Google AdSense Responsive Unit -->
+      <ins id="adsenseUnitIns"
+           class="adsbygoogle"
+           style="display:inline-block;min-width:240px;max-width:728px;width:100%;height:50px;"
+           data-ad-client="ca-pub-0000000000000000"
+           data-ad-slot="1234567890"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+      <span class="ad-text">Upgrade to <strong>No Ads ($30.00/year or $45.00/month)</strong> for an ad-free experience!</span>
       <button class="btn btn-xs btn-primary" id="removeAdsBannerBtn">Remove Ads</button>
     </div>
   </div>
@@ -764,6 +774,26 @@
             <span class="stat-label">Emails Sent</span>
             <div class="stat-value" id="adminStatEmails">0</div>
           </div>
+        </div>
+
+        <!-- Admin Google AdSense Configuration -->
+        <div class="fide-rating-box" style="margin-bottom: 1.25rem;">
+          <div>
+            <span class="fide-badge">📢 GOOGLE ADSENSE MONETIZATION</span>
+            <h3 style="margin-top: 0.35rem;">Google AdSense Settings (Free Plan Ads)</h3>
+            <p class="text-muted">Configure your AdSense Publisher ID and Ad Slot ID. Automatically serves <code>/ads.txt</code> and hides ads for $30/yr &amp; $45/mo No-Ads subscribers.</p>
+          </div>
+          <form id="adminAdsenseForm" class="fide-rate-form">
+            <div>
+              <label class="field-label" for="adminAdsensePubId">Publisher ID</label>
+              <input type="text" id="adminAdsensePubId" class="input-text" placeholder="ca-pub-XXXXXXXXXXXXXXXX" value="ca-pub-0000000000000000" required />
+            </div>
+            <div>
+              <label class="field-label" for="adminAdsenseSlotId">Ad Unit Slot ID</label>
+              <input type="text" id="adminAdsenseSlotId" class="input-text" placeholder="1234567890" value="1234567890" required />
+            </div>
+            <button type="submit" class="btn btn-primary">💾 Save AdSense</button>
+          </form>
         </div>
 
         <!-- Admin Users Management Table -->
