@@ -1,4 +1,4 @@
-import { Chess } from '/vendor/chess.js';
+import { Chess } from './vendor/chess.js';
 
 // =========================================================
 // www.canplaychess.com Frontend UI (Backend-Driven Play Arena)
@@ -57,8 +57,151 @@ const state = {
 };
 
 // =========================================================
-// API & Session Helpers
+// API & Session Helpers (With Standalone Static Fallback for GitHub Pages)
 // =========================================================
+
+const STATIC_FALLBACK_STATE = {
+  users: [
+    { id: 'u_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', rating: 2831, fideId: '1503014', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 24, draws: 5, losses: 3, gamesPlayed: 32 },
+    { id: 'u_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', rating: 2802, fideId: '2016192', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 19, draws: 2, losses: 5, gamesPlayed: 26 },
+    { id: 'u_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideId: '700070', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 15, draws: 4, losses: 4, gamesPlayed: 23 },
+    { id: 'u_seed_4', username: 'agstew1@gmail.com', email: 'agstew1@gmail.com', rating: 1200, fideId: null, fideVerified: false, fideTitle: 'Unrated (FIDE)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 0, draws: 0, losses: 0, gamesPlayed: 0 }
+  ],
+  challenges: [
+    { id: 'ch_0', username: 'Allen Stewart', email: 'agstew1@gmail.com', rating: 1200, fideStatus: 'Wants a Game', timeControl: '10|0', timeLabel: '10 min (Rapid)', colorPref: 'w', boardTheme: 'classic' },
+    { id: 'ch_1', username: 'Alex_NewPlayer', email: 'alex@canplaychess.com', rating: 1200, fideStatus: 'New Player', timeControl: '10|0', timeLabel: '10 min (Rapid)', colorPref: 'random', boardTheme: 'emerald' },
+    { id: 'ch_2', username: 'Elena_Chess', email: 'elena@canplaychess.com', rating: 1420, fideStatus: 'Club Rated', timeControl: '3|2', timeLabel: '3 | 2 (Blitz)', colorPref: 'w', boardTheme: 'classic' },
+    { id: 'ch_3', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', rating: 2802, fideStatus: 'FIDE GM (#2016192)', timeControl: '3|0', timeLabel: '3 min (Blitz)', colorPref: 'b', boardTheme: 'midnight' },
+    { id: 'ch_4', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideStatus: 'FIDE GM (#700070)', timeControl: '15|10', timeLabel: '15 | 10 (Rapid)', colorPref: 'random', boardTheme: 'classic' }
+  ],
+  tournaments: [
+    { id: 'fide_candidates_2026', name: 'FIDE Candidates Championship 2026', category: 'FIDE World Cycle — Classical (90+30)', format: '8-Player Double Round-Robin', minElo: 2750, prizePool: '$500,000', status: 'Open for Registration', rounds: 14, participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics'] },
+    { id: 'fide_grand_swiss_2026', name: 'FIDE Grand Swiss Open', category: 'FIDE Rated — Swiss System (10+5)', format: '11-Round FIDE Swiss', minElo: 2000, prizePool: '$250,000', status: 'Live Now', rounds: 11, participants: ['Magnus_CPC', 'Hikaru_Blitz'] },
+    { id: 'fide_world_rapid_blitz_2026', name: 'FIDE World Rapid & Blitz Championship', category: 'FIDE Official — Rapid & Blitz (3+2)', format: '21-Round Swiss Arena', minElo: 1500, prizePool: '$350,000', status: 'Open for Registration', rounds: 21, participants: ['Magnus_CPC', 'Judit_Tactics'] },
+    { id: 'fide_world_cup_knockout', name: 'FIDE World Cup 3000 Super GM Knockout', category: 'FIDE Super GM — Classical + Tiebreaks', format: 'Single-Elimination Bracket', minElo: 2800, prizePool: '$1,000,000', status: 'Open for Registration', rounds: 7, participants: ['Magnus_CPC'] }
+  ],
+  matches: [],
+  emails: [],
+  adsense: { enabled: true, publisherId: 'ca-pub-0000000000000000', adSlotId: '1234567890' },
+  arenaChess: new Chess()
+};
+
+function handleStaticFallback(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+
+  if (url === '/api/leaderboard') {
+    return { leaderboard: STATIC_FALLBACK_STATE.users.map((u, i) => ({ ...u, rank: i + 1 })) };
+  }
+  if (url === '/api/adsense') {
+    return { adsense: STATIC_FALLBACK_STATE.adsense };
+  }
+  if (url === '/api/auth/login' || url === '/api/auth/register') {
+    const uname = body.username || body.identifier || 'Magnus_CPC';
+    const user = {
+      id: 'u_static_1',
+      username: uname,
+      email: body.email || 'agstew1@gmail.com',
+      rating: uname.toLowerCase().includes('magnus') ? 2831 : 1200,
+      fideVerified: Boolean(body.fideId || uname.toLowerCase().includes('magnus')),
+      fideId: body.fideId || (uname.toLowerCase().includes('magnus') ? '1503014' : null),
+      fideTitle: uname.toLowerCase().includes('magnus') ? 'GM (Grandmaster)' : 'Unrated (FIDE)',
+      plan: body.plan || 'free_ads',
+      planName: body.plan && body.plan.startsWith('noads') ? 'No-Ads VIP' : 'Free (With Ads)',
+      hasAds: !(body.plan && body.plan.startsWith('noads')),
+      wins: 24, draws: 5, losses: 3
+    };
+    return { token: 'static_jwt_token', user, message: `Signed in as ${user.username}` };
+  }
+  if (url === '/api/auth/me') {
+    return { user: state.user || STATIC_FALLBACK_STATE.users[0] };
+  }
+  if (url === '/api/challenges' && method === 'GET') {
+    return { challenges: STATIC_FALLBACK_STATE.challenges };
+  }
+  if (url === '/api/challenges' && method === 'POST') {
+    const ch = {
+      id: 'ch_' + Date.now(),
+      username: body.customName || 'Allen Stewart',
+      email: body.customEmail || 'agstew1@gmail.com',
+      rating: Number(body.customRating) || 1200,
+      colorPref: body.colorPref || 'w',
+      boardTheme: body.boardTheme || 'classic',
+      timeControl: body.timeControl || '10|0',
+      timeLabel: body.timeLabel || '10 min'
+    };
+    STATIC_FALLBACK_STATE.challenges.unshift(ch);
+    return { message: `${ch.username} (${ch.email}) posted an open game challenge!`, challenge: ch, challenges: STATIC_FALLBACK_STATE.challenges };
+  }
+  if (url.startsWith('/api/challenges/') && method === 'DELETE') {
+    const id = url.split('/').pop();
+    STATIC_FALLBACK_STATE.challenges = STATIC_FALLBACK_STATE.challenges.filter((c) => c.id !== id);
+    return { message: 'Deleted game seek', challenges: STATIC_FALLBACK_STATE.challenges };
+  }
+  if (url === '/api/arena/start' || url === '/api/challenges/accept') {
+    STATIC_FALLBACK_STATE.arenaChess = new Chess();
+    const c = STATIC_FALLBACK_STATE.arenaChess;
+    return {
+      message: 'Game started!',
+      boardTheme: 'classic',
+      game: {
+        gameId: 'arena_static',
+        mode: 'ai',
+        playerColor: 'w',
+        initialSeconds: 600,
+        incrementSeconds: 0,
+        fen: c.fen(),
+        pgn: c.pgn(),
+        turn: c.turn(),
+        inCheck: c.inCheck(),
+        isGameOver: c.isGameOver(),
+        history: c.history(),
+        legalMoves: c.moves({ verbose: true })
+      }
+    };
+  }
+  if (url === '/api/arena/move') {
+    const c = STATIC_FALLBACK_STATE.arenaChess;
+    const playerMove = c.move({ from: body.from, to: body.to, promotion: body.promotion || 'q' });
+    let aiMove = null;
+    if (!c.isGameOver()) {
+      const moves = c.moves({ verbose: true });
+      if (moves.length > 0) aiMove = c.move(moves[0]);
+    }
+    return {
+      playerMove,
+      aiMove,
+      game: {
+        gameId: 'arena_static',
+        mode: 'ai',
+        playerColor: 'w',
+        fen: c.fen(),
+        pgn: c.pgn(),
+        turn: c.turn(),
+        inCheck: c.inCheck(),
+        isGameOver: c.isGameOver(),
+        history: c.history(),
+        legalMoves: c.moves({ verbose: true }),
+        lastMove: (aiMove || playerMove) ? { from: (aiMove || playerMove).from, to: (aiMove || playerMove).to } : null
+      }
+    };
+  }
+  if (url === '/api/tournaments') {
+    return { tournaments: STATIC_FALLBACK_STATE.tournaments };
+  }
+  if (url === '/api/matches') {
+    return { matches: STATIC_FALLBACK_STATE.matches };
+  }
+  if (url === '/api/admin/overview') {
+    return {
+      stats: { totalUsers: STATIC_FALLBACK_STATE.users.length, openSeeksCount: STATIC_FALLBACK_STATE.challenges.length, totalMatches: 0, emailsSentCount: STATIC_FALLBACK_STATE.emails.length },
+      adsense: STATIC_FALLBACK_STATE.adsense,
+      users: STATIC_FALLBACK_STATE.users,
+      emails: STATIC_FALLBACK_STATE.emails
+    };
+  }
+  return { status: 'ok', site: 'www.canplaychess.com', endpoints: [] };
+}
 
 async function apiFetch(url, options = {}) {
   const headers = {
@@ -68,12 +211,23 @@ async function apiFetch(url, options = {}) {
   if (state.token) {
     headers['Authorization'] = `Bearer ${state.token}`;
   }
-  const response = await fetch(url, { ...options, headers });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
+  try {
+    const response = await fetch(url, { ...options, headers });
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return handleStaticFallback(url, options);
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `Request failed (${response.status})`);
+    }
+    return data;
+  } catch (err) {
+    if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError') && !err.message.includes('404') && !err.message.includes('405')) {
+      throw err;
+    }
+    return handleStaticFallback(url, options);
   }
-  return data;
 }
 
 function showBoardAfterPlayerMatched(matched) {
