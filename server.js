@@ -86,10 +86,53 @@ if (dbInit.users.length === 0) {
       losses: 4,
       draws: 4,
       createdAt: new Date(Date.now() - 86400000 * 7).toISOString()
+    },
+    {
+      id: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      passwordHash: bcrypt.hashSync('chess1234', 10),
+      rating: 1400,
+      isAdmin: true,
+      fideVerified: true,
+      fideId: '88952442',
+      fideTitle: 'FIDE Rated Player',
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      createdAt: new Date(Date.now() - 86400000 * 30).toISOString()
     }
   ];
   dbInit.users.push(...seedUsers);
   saveDB(dbInit);
+} else {
+  // Ensure Allen Stewart (agstew1@gmail.com) exists and has isAdmin: true
+  const existingAdmin = dbInit.users.find(
+    (u) =>
+      String(u.email || '').toLowerCase() === 'agstew1@gmail.com' ||
+      String(u.username || '').toLowerCase() === 'allen stewart'
+  );
+  if (existingAdmin) {
+    existingAdmin.isAdmin = true;
+    saveDB(dbInit);
+  } else {
+    dbInit.users.push({
+      id: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      passwordHash: bcrypt.hashSync('chess1234', 10),
+      rating: 1400,
+      isAdmin: true,
+      fideVerified: true,
+      fideId: '88952442',
+      fideTitle: 'FIDE Rated Player',
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      createdAt: new Date().toISOString()
+    });
+    saveDB(dbInit);
+  }
 }
 
 app.use(cors());
@@ -103,6 +146,16 @@ app.get('/vendor/chess.js', (req, res) => {
     res.type('application/javascript').sendFile(chessPath);
   } else {
     res.status(404).send('// chess.js not found');
+  }
+});
+
+// Serve favicon.svg and /favicon.ico with the official www.canplaychess.com Knight SVG logo
+app.get(['/favicon.ico', '/favicon.svg'], (req, res) => {
+  const favPath = path.join(__dirname, 'public', 'favicon.svg');
+  if (fs.existsSync(favPath)) {
+    res.type('image/svg+xml').sendFile(favPath);
+  } else {
+    res.status(204).end();
   }
 });
 
@@ -227,14 +280,34 @@ function lookupFideStatusForUser(user, suppliedFideId = null) {
   return user;
 }
 
+// Helper: Check if a user is the site Owner / Admin (Allen Stewart / agstew1@gmail.com)
+const ADMIN_IDENTIFIERS = new Set([
+  'agstew1@gmail.com',
+  'allen stewart',
+  'allen_stewart',
+  'allenstewart',
+  'agstew'
+]);
+
+function isUserAdmin(user) {
+  if (!user) return false;
+  if (user.isAdmin === true) return true;
+  const uname = String(user.username || '').trim().toLowerCase();
+  const uemail = String(user.email || '').trim().toLowerCase();
+  return ADMIN_IDENTIFIERS.has(uname) || ADMIN_IDENTIFIERS.has(uemail);
+}
+
 // Helper: Generate signed JWT
 function signToken(user) {
+  const isAdmin = isUserAdmin(user);
+  user.isAdmin = isAdmin;
   return jwt.sign(
     {
       sub: user.id,
       username: user.username,
       email: user.email,
       rating: user.rating,
+      isAdmin,
       fideVerified: Boolean(user.fideVerified),
       fideId: user.fideId || null,
       fideTitle: user.fideTitle || 'Unrated (FIDE)',
@@ -251,6 +324,7 @@ function signToken(user) {
 function sanitizeUser(user) {
   if (!user) return null;
   const { passwordHash, ...safeUser } = user;
+  safeUser.isAdmin = isUserAdmin(user);
   return safeUser;
 }
 
@@ -294,6 +368,14 @@ function authenticateJWT(req, res, next) {
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired JWT token', details: err.message });
   }
+}
+
+// Middleware: Restrict Admin API exclusively to Allen Stewart (agstew1@gmail.com)
+function requireAdmin(req, res, next) {
+  if (!req.user || !isUserAdmin(req.user)) {
+    return res.status(403).json({ error: 'Forbidden: Only Allen Stewart (agstew1@gmail.com) has Admin access.' });
+  }
+  next();
 }
 
 // ==========================================
@@ -376,7 +458,7 @@ app.get('/api/adsense', (req, res) => {
   res.json({ adsense: getAdSenseConfig(db) });
 });
 
-app.put('/api/admin/adsense', authenticateJWT, (req, res) => {
+app.put('/api/admin/adsense', authenticateJWT, requireAdmin, (req, res) => {
   const { publisherId, adSlotId, enabled = true } = req.body || {};
   const db = loadDB();
   db.adsense = {
@@ -402,7 +484,7 @@ app.get('/ads.txt', (req, res) => {
   res.type('text/plain').send(`google.com, ${pubNum}, DIRECT, f08c47fec0942fa0\n`);
 });
 
-app.get('/api/admin/overview', authenticateJWT, (req, res) => {
+app.get('/api/admin/overview', authenticateJWT, requireAdmin, (req, res) => {
   const db = loadDB();
   res.json({
     stats: {
@@ -419,7 +501,7 @@ app.get('/api/admin/overview', authenticateJWT, (req, res) => {
   });
 });
 
-app.put('/api/admin/users/:userId', authenticateJWT, (req, res) => {
+app.put('/api/admin/users/:userId', authenticateJWT, requireAdmin, (req, res) => {
   const { userId } = req.params;
   const { rating, plan, fideVerified, fideId } = req.body || {};
   const db = loadDB();
@@ -454,7 +536,7 @@ app.put('/api/admin/users/:userId', authenticateJWT, (req, res) => {
   });
 });
 
-app.delete('/api/admin/users/:userId', authenticateJWT, (req, res) => {
+app.delete('/api/admin/users/:userId', authenticateJWT, requireAdmin, (req, res) => {
   const { userId } = req.params;
   const db = loadDB();
   const idx = db.users.findIndex((u) => u.id === userId);
@@ -988,6 +1070,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$500,000',
     status: 'Open for Registration',
     rounds: 14,
+    gameKey: 'candidates',
+    videoTitle: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)',
     participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics']
   },
   {
@@ -999,6 +1083,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$250,000',
     status: 'Live Now',
     rounds: 11,
+    gameKey: 'grand_swiss',
+    videoTitle: 'FIDE Grand Swiss — Vidit vs Nakamura (Top Board Clash)',
     participants: ['Magnus_CPC', 'Hikaru_Blitz']
   },
   {
@@ -1010,6 +1096,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$350,000',
     status: 'Open for Registration',
     rounds: 21,
+    gameKey: 'rapid_blitz',
+    videoTitle: 'FIDE World Blitz Championship — Magnus Carlsen vs Hikaru Nakamura',
     participants: ['Magnus_CPC', 'Judit_Tactics']
   },
   {
@@ -1021,6 +1109,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$1,000,000',
     status: 'Open for Registration',
     rounds: 7,
+    gameKey: 'world_cup',
+    videoTitle: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa',
     participants: ['Magnus_CPC']
   }
 ];

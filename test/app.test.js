@@ -25,6 +25,22 @@ test('GET /api/health returns www.canplaychess.com JWT health info', async () =>
   const body = await res.json();
   assert.equal(body.status, 'ok');
   assert.equal(body.site, 'www.canplaychess.com');
+
+  // Verify index.html href links, stylesheet, favicon, and script references
+  const htmlRes = await fetch(`${baseUrl}/`);
+  assert.equal(htmlRes.status, 200);
+  const htmlText = await htmlRes.text();
+  assert.ok(htmlText.includes('id="homeBrandLogo"'), 'Expected clickable homeBrandLogo link');
+  assert.ok(htmlText.includes('id="appBrandLogo"'), 'Expected clickable appBrandLogo link');
+  assert.ok(htmlText.includes('class="brand-logo-svg"'), 'Expected SVG brand logo');
+  assert.ok(htmlText.includes('href="./favicon.svg"'), 'Expected favicon link');
+  assert.ok(htmlText.includes('href="./styles.css"'), 'Expected styles.css link');
+
+  // Verify linked assets resolve with 200 OK
+  for (const assetPath of ['/styles.css', '/app.js', '/favicon.svg', '/favicon.ico', '/vendor/chess.js', '/ads.txt']) {
+    const assetRes = await fetch(`${baseUrl}${assetPath}`);
+    assert.equal(assetRes.status, 200, `Expected 200 OK for ${assetPath}`);
+  }
 });
 
 test('User registration, JWT verification, login, and protected /api/auth/me', async () => {
@@ -318,9 +334,26 @@ test('API Directory, Engine Analysis, Open Seeks (Create/Accept/Delete), Plans, 
   const outboxData = await outboxRes.json();
   assert.ok(outboxData.outbox.some((e) => e.to === 'agstew1@gmail.com'));
 
-  // 7. Admin Overview & User Update
-  const adminRes = await fetch(`${baseUrl}/api/admin/overview`, {
+  // 7. Admin Access Restriction: Non-admin user gets 403, only Allen Stewart (agstew1@gmail.com) gets 200
+  const nonAdminRes = await fetch(`${baseUrl}/api/admin/overview`, {
     headers: { Authorization: `Bearer ${token}` }
+  });
+  assert.equal(nonAdminRes.status, 403);
+
+  const adminToken = jwt.sign(
+    {
+      sub: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      isAdmin: true,
+      iss: 'www.canplaychess.com'
+    },
+    JWT_SECRET,
+    { expiresIn: '1h' }
+  );
+
+  const adminRes = await fetch(`${baseUrl}/api/admin/overview`, {
+    headers: { Authorization: `Bearer ${adminToken}` }
   });
   assert.equal(adminRes.status, 200);
   const adminData = await adminRes.json();
@@ -330,7 +363,7 @@ test('API Directory, Engine Analysis, Open Seeks (Create/Accept/Delete), Plans, 
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${adminToken}`
     },
     body: JSON.stringify({ rating: 1650, plan: 'inside_yearly' })
   });

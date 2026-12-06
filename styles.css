@@ -59,19 +59,32 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand:hover .brand-title {
+  color: var(--accent-primary);
 }
 
 .brand-logo {
   font-size: 1.35rem;
   background: linear-gradient(135deg, #f59e0b, #b45309);
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   box-shadow: 0 2px 8px rgba(217, 155, 38, 0.35);
+  flex-shrink: 0;
+}
+
+.brand-logo-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 .brand-title {
@@ -556,7 +569,7 @@ body {
   font-size: 0.75rem;
 }
 
-/* Standalone Chessboard View (With Player Name & Rating on the Side) */
+/* Standalone Chessboard View (Match Players On Top and Under the Board) */
 .board-standalone-view {
   display: flex;
   flex-direction: column;
@@ -566,77 +579,75 @@ body {
   padding: 0.25rem 0;
 }
 
-.board-with-side-layout {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1rem;
-  width: 100%;
-  max-width: 980px;
-  flex-wrap: wrap;
-}
-
 .board-frame.standalone-board-frame {
-  flex: 1 1 320px;
-  max-width: min(100%, 640px);
+  max-width: min(100%, 560px);
   width: 100%;
-  margin: 0;
-  padding: 4px;
+  margin: 0 auto;
+  padding: 6px;
 }
 
-.side-players-panel {
-  flex: 0 1 220px;
-  min-width: 190px;
+.ad-banner-bar.inside-board-ad {
+  border-radius: 6px;
+  border: 1px solid rgba(217, 155, 38, 0.45);
+  padding: 0.2rem 0.4rem;
+  max-height: 44px;
+  overflow: hidden;
+}
+
+.board-square-wrap {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 540px);
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  background: #231911;
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.match-player-bar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.6rem;
-}
-
-.side-player-card {
+  width: 100%;
   background: var(--bg-dark);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  padding: 0.65rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
 }
 
-.side-player-header {
+.match-player-info {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
-.side-player-meta {
+.match-player-meta {
   display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 
-.side-player-meta strong {
-  font-size: 0.92rem;
+.match-player-meta strong {
+  font-size: 0.95rem;
   color: #fff;
-}
-
-.side-vs-divider {
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--accent-primary);
-  letter-spacing: 0.08em;
 }
 
 .clock-box {
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 1rem;
   font-weight: 700;
-  padding: 0.28rem 0.55rem;
+  padding: 0.28rem 0.65rem;
   border-radius: 6px;
   background: var(--bg-panel);
   border: 1px solid var(--border-color);
   color: var(--text-muted);
   text-align: center;
+  flex-shrink: 0;
 }
 
 .clock-box.active-clock {
@@ -687,25 +698,9 @@ body {
   gap: 0.4rem;
 }
 
-.ad-banner-bar.inside-board-ad {
-  border-radius: 6px;
-  border: 1px solid rgba(217, 155, 38, 0.45);
-  padding: 0.25rem 0.4rem;
-  overflow: hidden;
-}
-
 .player-bar.inside-bar {
   background: var(--bg-dark);
   border: 1px solid var(--border-color);
-}
-
-.board-square-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: #231911;
-  padding: 2px;
-  border-radius: 6px;
 }
 
 .chessboard {
@@ -811,7 +806,7 @@ body {
 .piece svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 }
 
 /* Promotion Overlay */
@@ -1501,6 +1496,96 @@ body {
   align-items: flex-end;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+/* FIDE Tournaments Video Broadcast Theater */
+.fide-video-theater {
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.fide-video-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.fide-video-channel-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fide-video-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .fide-video-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fide-video-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #000;
+}
+
+.fide-video-frame-wrap iframe,
+.fide-broadcast-canvas {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.fide-replay-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.fide-replay-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fide-replay-moves {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.82rem;
+  color: #a7f3d0;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.65rem;
+  min-height: 95px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.fide-replay-controls {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .tournaments-grid {

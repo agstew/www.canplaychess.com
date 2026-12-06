@@ -6,14 +6,14 @@ import { Chess } from './vendor/chess.js';
 
 const TOKEN_KEY = 'canplaychess_jwt_token';
 
-// Crisp SVG chess pieces
+// Crisp, high-contrast SVG chess pieces (bright white with bold dark outline for White; deep charcoal with crisp rim for Black)
 const PIECE_SVGS = {
-  wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  wR: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>`,
-  wN: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1" fill="#111"/></g></svg>`,
-  wB: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>`,
-  wQ: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>`,
-  wK: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>`,
+  wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  wR: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/><path d="M34 14l-3 3H14l-3-3"/><path d="M14 17h17v12.5H14z"/><path d="M14 29.5l-1.5 2.5h20l-1.5-2.5z"/></g></svg>`,
+  wN: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1.4" fill="#0b1120"/></g></svg>`,
+  wB: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
+  wQ: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
+  wK: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
   bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   bR: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/><path d="M14 29.5v-13h17v13H14z"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/></g></svg>`,
   bN: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1" fill="#f8fafc"/></g></svg>`,
@@ -21,6 +21,17 @@ const PIECE_SVGS = {
   bQ: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>`,
   bK: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>`
 };
+
+// Pre-rendered SVG Image cache for HTML5 Canvas FIDE TV Broadcast Player so both White & Black pieces render crisply
+const CANVAS_PIECE_IMAGES = {};
+if (typeof Image !== 'undefined') {
+  Object.entries(PIECE_SVGS).forEach(([key, svgMarkup]) => {
+    const img = new Image();
+    const fullSvg = svgMarkup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" ');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg);
+    CANVAS_PIECE_IMAGES[key] = img;
+  });
+}
 
 // Application State (Play Arena state is authoritative on the Backend)
 const state = {
@@ -231,6 +242,14 @@ function showBoardAfterPlayerMatched(matched) {
   if (setupGrid) setupGrid.classList.toggle('hidden', matched);
   if (boardWrapper) boardWrapper.classList.toggle('hidden', !matched);
   if (boardFrame) boardFrame.classList.toggle('hidden', !matched);
+  if (matched) {
+    setTimeout(() => {
+      const boardEl = document.getElementById('chessboard');
+      if (boardEl) {
+        boardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 50);
+  }
 }
 
 function setSession(token, user) {
@@ -275,6 +294,22 @@ async function restoreSession() {
   }
 }
 
+const ADMIN_USER_SET = new Set([
+  'agstew1@gmail.com',
+  'allen stewart',
+  'allen_stewart',
+  'allenstewart',
+  'agstew'
+]);
+
+function isCurrentUserAdmin(user) {
+  if (!user) return false;
+  if (user.isAdmin === true) return true;
+  const uname = String(user.username || '').trim().toLowerCase();
+  const uemail = String(user.email || '').trim().toLowerCase();
+  return ADMIN_USER_SET.has(uname) || ADMIN_USER_SET.has(uemail);
+}
+
 function updateAuthUI() {
   const authGateScreen = document.getElementById('authGateScreen');
   const authenticatedApp = document.getElementById('authenticatedApp');
@@ -286,10 +321,23 @@ function updateAuthUI() {
   const onlineLobbyControls = document.getElementById('onlineLobbyControls');
   const historyGuestNotice = document.getElementById('historyGuestNotice');
   const historyTableWrapper = document.getElementById('historyTableWrapper');
+  const tabBtnAdmin = document.getElementById('tabBtnAdmin');
+  const tabAdminPanel = document.getElementById('tab-admin');
 
   if (state.user) {
     authGateScreen.classList.add('hidden');
     authenticatedApp.classList.remove('hidden');
+
+    const adminAllowed = isCurrentUserAdmin(state.user);
+    if (tabBtnAdmin) {
+      tabBtnAdmin.classList.toggle('hidden', !adminAllowed);
+    }
+    if (!adminAllowed && tabAdminPanel && tabAdminPanel.classList.contains('active')) {
+      document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      document.getElementById('tabBtnArena')?.classList.add('active');
+      document.getElementById('tab-arena')?.classList.add('active');
+    }
 
     guestActions.classList.add('hidden');
     userActions.classList.remove('hidden');
@@ -345,6 +393,8 @@ function updateAuthUI() {
   } else {
     authGateScreen.classList.remove('hidden');
     authenticatedApp.classList.add('hidden');
+
+    if (tabBtnAdmin) tabBtnAdmin.classList.add('hidden');
 
     guestActions.classList.remove('hidden');
     userActions.classList.add('hidden');
@@ -976,6 +1026,222 @@ async function loadLeaderboard() {
   }
 }
 
+const FIDE_BROADCAST_GAMES = {
+  candidates: {
+    title: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi',
+    white: 'GM Fabiano Caruana (2805)',
+    black: 'GM Ian Nepomniachtchi (2795)',
+    event: 'FIDE Candidates Round 14',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd6', 'c3', 'O-O', 'h3', 'Na5', 'Bc2', 'c5', 'd4', 'Qc7', 'Nbd2', 'cxd4', 'cxd4', 'Nc6']
+  },
+  grand_swiss: {
+    title: 'FIDE Grand Swiss — Vidit vs Nakamura',
+    white: 'GM Vidit Gujrathi (2737)',
+    black: 'GM Hikaru Nakamura (2802)',
+    event: 'FIDE Grand Swiss Top Board',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'd5', 'Nc3', 'Be7', 'Bf4', 'O-O', 'e3', 'Nbd7', 'c5', 'c6', 'Bd3', 'b6', 'b4', 'a5', 'a3', 'Ba6']
+  },
+  rapid_blitz: {
+    title: 'FIDE World Blitz — Magnus Carlsen vs Hikaru Nakamura',
+    white: 'GM Magnus Carlsen (2831)',
+    black: 'GM Hikaru Nakamura (2802)',
+    event: 'FIDE World Blitz Championship',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'a5', 'Re1', 'Ba7', 'Na3', 'h6', 'Nc2', 'O-O', 'Be3', 'Bxe3', 'Nxe3', 'Re8']
+  },
+  world_cup: {
+    title: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa',
+    white: 'GM Magnus Carlsen (2831)',
+    black: 'GM R. Praggnanandhaa (2747)',
+    event: 'FIDE World Cup Final',
+    moves: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'd5', 'cxd5', 'Nxd5', 'Bg2', 'Nb6', 'O-O', 'Be7', 'a3', 'O-O', 'b4', 'Be6', 'Rb1', 'f6']
+  }
+};
+
+let fideBroadcastState = {
+  gameKey: 'candidates',
+  chess: new Chess(),
+  moveIdx: 0,
+  playing: true,
+  timer: null
+};
+
+const UNICODE_PIECES = {
+  wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+};
+
+function drawFideBroadcastCanvas() {
+  const canvas = document.getElementById('fideBroadcastCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Studio background
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#0b1019');
+  grad.addColorStop(1, '#192538');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
+
+  // Top LIVE FIDE TV banner
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(24, 18, 92, 26);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('● LIVE TV', 34, 36);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(gameMeta.event + ' — Official FIDE Broadcast', 128, 36);
+
+  // Draw 8x8 Chessboard on left side of video frame
+  const boardSize = 352;
+  const sqSize = boardSize / 8;
+  const startX = 28;
+  const startY = 64;
+
+  const board = fideBroadcastState.chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const isLight = (r + c) % 2 === 0;
+      ctx.fillStyle = isLight ? '#f0d9b5' : '#b58863';
+      ctx.fillRect(startX + c * sqSize, startY + r * sqSize, sqSize, sqSize);
+
+      const piece = board[r][c];
+      if (piece) {
+        const key = `${piece.color}${piece.type.toUpperCase()}`;
+        const pieceImg = CANVAS_PIECE_IMAGES[key];
+        const sx = startX + c * sqSize;
+        const sy = startY + r * sqSize;
+        if (pieceImg && pieceImg.complete && pieceImg.naturalWidth > 0) {
+          ctx.drawImage(pieceImg, sx + 2, sy + 2, sqSize - 4, sqSize - 4);
+        } else {
+          // Solid silhouette fallback with thick dark outline for White pieces
+          const solidGlyph = {
+            K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟'
+          }[piece.type.toUpperCase()] || '♟';
+          ctx.font = 'bold 34px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const px = sx + sqSize / 2;
+          const py = sy + sqSize / 2 + 2;
+          if (piece.color === 'w') {
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeText(solidGlyph, px, py);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(solidGlyph, px, py);
+          } else {
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#f8fafc';
+            ctx.strokeText(solidGlyph, px, py);
+            ctx.fillStyle = '#111827';
+            ctx.fillText(solidGlyph, px, py);
+          }
+        }
+      }
+    }
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  // Right-side Broadcast HUD (Players, Eval Bar, Live Move Ticker)
+  const hudX = 405;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(hudX, 64, 368, 72);
+  ctx.strokeStyle = '#334155';
+  ctx.strokeRect(hudX, 64, 368, 72);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('BLACK', hudX + 14, 86);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(gameMeta.black, hudX + 14, 112);
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(hudX, 152, 368, 72);
+  ctx.strokeRect(hudX, 152, 368, 72);
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('WHITE', hudX + 14, 174);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(gameMeta.white, hudX + 14, 200);
+
+  // Move Ticker Box inside video canvas
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(hudX, 240, 368, 176);
+  ctx.strokeRect(hudX, 240, 368, 176);
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(`🎥 LIVE BROADCAST STREAM (Move ${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
+
+  const hist = fideBroadcastState.chess.history();
+  const lastSan = hist.length > 0 ? hist[hist.length - 1] : 'Starting Position';
+  ctx.fillStyle = '#34d399';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText(`Latest Move: ${lastSan}`, hudX + 14, 304);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '13px monospace';
+  const pgnPreview = hist.slice(-8).join(' ');
+  ctx.fillText(pgnPreview || 'Players ready at the board...', hudX + 14, 342);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('www.canplaychess.com • Official FIDE TV', hudX + 14, 395);
+}
+
+function stepFideBroadcastVideo() {
+  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
+  if (fideBroadcastState.moveIdx >= gameMeta.moves.length) {
+    fideBroadcastState.chess.reset();
+    fideBroadcastState.moveIdx = 0;
+  } else {
+    const san = gameMeta.moves[fideBroadcastState.moveIdx];
+    fideBroadcastState.chess.move(san);
+    fideBroadcastState.moveIdx++;
+  }
+  drawFideBroadcastCanvas();
+
+  const box = document.getElementById('fideReplayMovesText');
+  if (box) {
+    const hist = fideBroadcastState.chess.history();
+    let formatted = '';
+    for (let i = 0; i < hist.length; i += 2) {
+      formatted += `${Math.floor(i / 2) + 1}. ${hist[i]} ${hist[i + 1] || ''}  `;
+    }
+    box.textContent = formatted || 'Broadcast starting...';
+  }
+}
+
+function switchFideVideoStream(gameKey, title) {
+  fideBroadcastState.gameKey = FIDE_BROADCAST_GAMES[gameKey] ? gameKey : 'candidates';
+  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
+  fideBroadcastState.chess.reset();
+  fideBroadcastState.moveIdx = 0;
+  fideBroadcastState.playing = true;
+
+  const titleEl = document.getElementById('fideVideoTitle');
+  const labelEl = document.getElementById('fideReplayMatchLabel');
+  if (titleEl) titleEl.textContent = title || gameMeta.title;
+  if (labelEl) labelEl.textContent = `${gameMeta.white} vs ${gameMeta.black}`;
+
+  drawFideBroadcastCanvas();
+  if (fideBroadcastState.timer) clearInterval(fideBroadcastState.timer);
+  fideBroadcastState.timer = setInterval(() => {
+    if (fideBroadcastState.playing) {
+      stepFideBroadcastVideo();
+    }
+  }, 1100);
+}
+
 async function loadTournaments() {
   if (!state.token) return;
   try {
@@ -1316,12 +1582,24 @@ function renderTournamentsGrid(tournaments) {
         <strong>Registered Grandmasters (${t.participants.length}):</strong> ${t.participants.join(', ')}
       </div>
       <div class="tournament-actions">
-        <button class="btn ${isJoined ? 'btn-secondary' : 'btn-primary'} btn-block join-fide-btn" data-id="${t.id}">
-          ${isJoined ? '✅ Registered — Play Tournament Round' : '🏛️ Register for FIDE Tournament'}
+        <button type="button" class="btn btn-secondary watch-fide-video-btn" data-game="${t.gameKey || 'candidates'}" data-title="${t.videoTitle || t.name}">
+          📺 Watch Video
+        </button>
+        <button class="btn ${isJoined ? 'btn-outline' : 'btn-primary'} join-fide-btn" style="flex:1;" data-id="${t.id}">
+          ${isJoined ? '✅ Registered' : '🏛️ Register'}
         </button>
       </div>
     `;
     grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.watch-fide-video-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const gameKey = btn.dataset.game || 'candidates';
+      const title = btn.dataset.title || 'Official FIDE Tournament Broadcast';
+      switchFideVideoStream(gameKey, title);
+      document.querySelector('.fide-video-theater')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   grid.querySelectorAll('.join-fide-btn').forEach((btn) => {
@@ -1408,15 +1686,35 @@ async function loadMatchHistory() {
 // =========================================================
 
 function initEventListeners() {
+  document.getElementById('homeBrandLogo')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.getElementById('appBrandLogo')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+    document.getElementById('tabBtnArena')?.classList.add('active');
+    document.getElementById('tab-arena')?.classList.add('active');
+    showBoardAfterPlayerMatched(false);
+  });
+
   document.querySelectorAll('.nav-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'admin' && !isCurrentUserAdmin(state.user)) {
+        return;
+      }
       document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
       btn.classList.add('active');
       const tabName = btn.dataset.tab;
       document.getElementById(`tab-${tabName}`).classList.add('active');
 
-      if (tabName === 'tournaments') loadTournaments();
+      if (tabName === 'tournaments') {
+        loadTournaments();
+        switchFideVideoStream(fideBroadcastState.gameKey);
+      }
       if (tabName === 'leaderboard') loadLeaderboard();
       if (tabName === 'history') loadMatchHistory();
       if (tabName === 'admin') loadAdminOverview();
@@ -1843,6 +2141,25 @@ function initEventListeners() {
     } catch (err) {
       if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
     }
+  });
+
+  document.querySelectorAll('.fide-stream-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.fide-stream-btn').forEach((b) => {
+        b.classList.remove('btn-primary');
+        b.classList.add('btn-secondary');
+      });
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('btn-primary');
+      switchFideVideoStream(btn.dataset.game || 'candidates', btn.dataset.title);
+    });
+  });
+
+  document.getElementById('fideReplayPlayBtn')?.addEventListener('click', () => {
+    fideBroadcastState.playing = !fideBroadcastState.playing;
+  });
+  document.getElementById('fideReplayResetBtn')?.addEventListener('click', () => {
+    switchFideVideoStream(fideBroadcastState.gameKey);
   });
 
   document.getElementById('refreshTournamentsBtn')?.addEventListener('click', loadTournaments);
