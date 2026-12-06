@@ -208,6 +208,8 @@ function handleStaticFallback(url, options = {}) {
   return { status: 'ok', site: 'www.canplaychess.com', endpoints: [] };
 }
 
+const RAILWAY_BACKEND_URL = 'https://canplaychesscom-production.up.railway.app';
+
 async function apiFetch(url, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
@@ -216,23 +218,43 @@ async function apiFetch(url, options = {}) {
   if (state.token) {
     headers['Authorization'] = `Bearer ${state.token}`;
   }
-  try {
-    const response = await fetch(url, { ...options, headers });
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      return handleStaticFallback(url, options);
+
+  // If served from a static host or custom domain where local /api returns 403/404/non-JSON,
+  // automatically proxy /api requests to the live Railway backend before falling back to local static state.
+  const isRailwayOrigin =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.includes('railway.app') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const candidateUrls = isRailwayOrigin ? [url] : [url, `${RAILWAY_BACKEND_URL}${url}`];
+
+  let lastError = null;
+  for (const targetUrl of candidateUrls) {
+    try {
+      const response = await fetch(targetUrl, { ...options, headers });
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        continue;
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+      return data;
+    } catch (err) {
+      lastError = err;
+      if (
+        err.message &&
+        !err.message.includes('Failed to fetch') &&
+        !err.message.includes('NetworkError') &&
+        !err.message.includes('403') &&
+        !err.message.includes('404') &&
+        !err.message.includes('405')
+      ) {
+        throw err;
+      }
     }
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || `Request failed (${response.status})`);
-    }
-    return data;
-  } catch (err) {
-    if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError') && !err.message.includes('404') && !err.message.includes('405')) {
-      throw err;
-    }
-    return handleStaticFallback(url, options);
   }
+  return handleStaticFallback(url, options);
 }
 
 function showBoardAfterPlayerMatched(matched) {
