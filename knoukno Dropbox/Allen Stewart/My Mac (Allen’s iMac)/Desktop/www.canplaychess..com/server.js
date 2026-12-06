@@ -86,10 +86,53 @@ if (dbInit.users.length === 0) {
       losses: 4,
       draws: 4,
       createdAt: new Date(Date.now() - 86400000 * 7).toISOString()
+    },
+    {
+      id: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      passwordHash: bcrypt.hashSync('chess1234', 10),
+      rating: 1400,
+      isAdmin: true,
+      fideVerified: true,
+      fideId: '88952442',
+      fideTitle: 'FIDE Rated Player',
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      createdAt: new Date(Date.now() - 86400000 * 30).toISOString()
     }
   ];
   dbInit.users.push(...seedUsers);
   saveDB(dbInit);
+} else {
+  // Ensure Allen Stewart (agstew1@gmail.com) exists and has isAdmin: true
+  const existingAdmin = dbInit.users.find(
+    (u) =>
+      String(u.email || '').toLowerCase() === 'agstew1@gmail.com' ||
+      String(u.username || '').toLowerCase() === 'allen stewart'
+  );
+  if (existingAdmin) {
+    existingAdmin.isAdmin = true;
+    saveDB(dbInit);
+  } else {
+    dbInit.users.push({
+      id: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      passwordHash: bcrypt.hashSync('chess1234', 10),
+      rating: 1400,
+      isAdmin: true,
+      fideVerified: true,
+      fideId: '88952442',
+      fideTitle: 'FIDE Rated Player',
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      createdAt: new Date().toISOString()
+    });
+    saveDB(dbInit);
+  }
 }
 
 app.use(cors());
@@ -103,6 +146,16 @@ app.get('/vendor/chess.js', (req, res) => {
     res.type('application/javascript').sendFile(chessPath);
   } else {
     res.status(404).send('// chess.js not found');
+  }
+});
+
+// Serve favicon.svg and /favicon.ico with the official www.canplaychess.com Knight SVG logo
+app.get(['/favicon.ico', '/favicon.svg'], (req, res) => {
+  const favPath = path.join(__dirname, 'public', 'favicon.svg');
+  if (fs.existsSync(favPath)) {
+    res.type('image/svg+xml').sendFile(favPath);
+  } else {
+    res.status(204).end();
   }
 });
 
@@ -216,22 +269,45 @@ function lookupFideStatusForUser(user, suppliedFideId = null) {
     return user;
   }
 
-  // 3. Otherwise user is Not FIDE Rated (uses site ELO rating)
-  user.fideVerified = false;
-  user.fideId = null;
-  user.fideTitle = 'Unrated (FIDE)';
-  user.fideStatusText = `Not FIDE Rated — Site Rating: ${user.rating || 1200} ELO`;
+  // 3. Otherwise user is given Official FIDE Initial Rating (1400 FIDE ELO per 2024+ FIDE Rating Regulations)
+  if (!user.rating || user.rating < 1400) {
+    user.rating = 1400;
+  }
+  user.fideVerified = true;
+  user.fideId = user.fideId || 'FIDE-STD';
+  user.fideTitle = getFideTitle(user.rating);
+  user.fideStatusText = `FIDE Rating: ${user.rating} (${user.fideTitle})`;
   return user;
+}
+
+// Helper: Check if a user is the site Owner / Admin (Allen Stewart / agstew1@gmail.com)
+const ADMIN_IDENTIFIERS = new Set([
+  'agstew1@gmail.com',
+  'allen stewart',
+  'allen_stewart',
+  'allenstewart',
+  'agstew'
+]);
+
+function isUserAdmin(user) {
+  if (!user) return false;
+  if (user.isAdmin === true) return true;
+  const uname = String(user.username || '').trim().toLowerCase();
+  const uemail = String(user.email || '').trim().toLowerCase();
+  return ADMIN_IDENTIFIERS.has(uname) || ADMIN_IDENTIFIERS.has(uemail);
 }
 
 // Helper: Generate signed JWT
 function signToken(user) {
+  const isAdmin = isUserAdmin(user);
+  user.isAdmin = isAdmin;
   return jwt.sign(
     {
       sub: user.id,
       username: user.username,
       email: user.email,
       rating: user.rating,
+      isAdmin,
       fideVerified: Boolean(user.fideVerified),
       fideId: user.fideId || null,
       fideTitle: user.fideTitle || 'Unrated (FIDE)',
@@ -248,18 +324,33 @@ function signToken(user) {
 function sanitizeUser(user) {
   if (!user) return null;
   const { passwordHash, ...safeUser } = user;
+  safeUser.isAdmin = isUserAdmin(user);
   return safeUser;
 }
 
-// Helper: Calculate ELO delta
-function calculateElo(ratingA, ratingB, scoreA, kFactor = 32) {
-  const expectedA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
-  const delta = Math.round(kFactor * (scoreA - expectedA));
+// Helper: Calculate Official FIDE Rating Change (FIDE Handbook B.02.8: K=40 new, K=20 <2400, K=10 >=2400, 400-pt cap, floor 1400)
+function getFideKFactor(rating, gamesPlayed = 0) {
+  if (rating >= 2400) return 10;
+  if (gamesPlayed < 30) return 40;
+  return 20;
+}
+
+function calculateElo(ratingA, ratingB, scoreA, gamesPlayedA = 0, gamesPlayedB = 0) {
+  const kA = getFideKFactor(ratingA, gamesPlayedA);
+  const kB = getFideKFactor(ratingB, gamesPlayedB);
+  // FIDE 400-point difference rule: differences > 400 are treated as 400
+  const diffAB = Math.max(-400, Math.min(400, ratingB - ratingA));
+  const expectedA = 1 / (1 + Math.pow(10, diffAB / 400));
+  const expectedB = 1 - expectedA;
+
+  const deltaA = Math.round(kA * (scoreA - expectedA));
+  const deltaB = Math.round(kB * ((1 - scoreA) - expectedB));
+
   return {
-    newRatingA: Math.max(100, ratingA + delta),
-    newRatingB: Math.max(100, ratingB - delta),
-    deltaA: delta,
-    deltaB: -delta
+    newRatingA: Math.max(1400, ratingA + deltaA),
+    newRatingB: Math.max(1400, ratingB + deltaB),
+    deltaA,
+    deltaB
   };
 }
 
@@ -277,6 +368,14 @@ function authenticateJWT(req, res, next) {
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired JWT token', details: err.message });
   }
+}
+
+// Middleware: Restrict Admin API exclusively to Allen Stewart (agstew1@gmail.com)
+function requireAdmin(req, res, next) {
+  if (!req.user || !isUserAdmin(req.user)) {
+    return res.status(403).json({ error: 'Forbidden: Only Allen Stewart (agstew1@gmail.com) has Admin access.' });
+  }
+  next();
 }
 
 // ==========================================
@@ -359,7 +458,7 @@ app.get('/api/adsense', (req, res) => {
   res.json({ adsense: getAdSenseConfig(db) });
 });
 
-app.put('/api/admin/adsense', authenticateJWT, (req, res) => {
+app.put('/api/admin/adsense', authenticateJWT, requireAdmin, (req, res) => {
   const { publisherId, adSlotId, enabled = true } = req.body || {};
   const db = loadDB();
   db.adsense = {
@@ -385,7 +484,7 @@ app.get('/ads.txt', (req, res) => {
   res.type('text/plain').send(`google.com, ${pubNum}, DIRECT, f08c47fec0942fa0\n`);
 });
 
-app.get('/api/admin/overview', authenticateJWT, (req, res) => {
+app.get('/api/admin/overview', authenticateJWT, requireAdmin, (req, res) => {
   const db = loadDB();
   res.json({
     stats: {
@@ -402,7 +501,7 @@ app.get('/api/admin/overview', authenticateJWT, (req, res) => {
   });
 });
 
-app.put('/api/admin/users/:userId', authenticateJWT, (req, res) => {
+app.put('/api/admin/users/:userId', authenticateJWT, requireAdmin, (req, res) => {
   const { userId } = req.params;
   const { rating, plan, fideVerified, fideId } = req.body || {};
   const db = loadDB();
@@ -437,7 +536,7 @@ app.put('/api/admin/users/:userId', authenticateJWT, (req, res) => {
   });
 });
 
-app.delete('/api/admin/users/:userId', authenticateJWT, (req, res) => {
+app.delete('/api/admin/users/:userId', authenticateJWT, requireAdmin, (req, res) => {
   const { userId } = req.params;
   const db = loadDB();
   const idx = db.users.findIndex((u) => u.id === userId);
@@ -588,7 +687,7 @@ app.post('/api/auth/register', async (req, res) => {
       username: cleanUsername,
       email: cleanEmail,
       passwordHash,
-      rating: 1200,
+      rating: 1400,
       plan: chosenPlan.id,
       planName: chosenPlan.name,
       priceLabel: chosenPlan.priceLabel,
@@ -643,8 +742,8 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    if (!user.rating || user.rating === 3000) {
-      user.rating = 1200;
+    if (!user.rating || user.rating < 1400 || user.rating === 3000) {
+      user.rating = 1400;
     }
     if (!user.plan) {
       user.plan = 'free_ads';
@@ -680,8 +779,8 @@ app.get('/api/auth/me', authenticateJWT, (req, res) => {
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }
-  if (!user.rating || user.rating === 3000) {
-    user.rating = 1200;
+  if (!user.rating || user.rating < 1400 || user.rating === 3000) {
+    user.rating = 1400;
   }
   lookupFideStatusForUser(user);
   saveDB(db);
@@ -741,71 +840,10 @@ app.post('/api/subscription/select', authenticateJWT, (req, res) => {
 });
 
 // ==========================================
-// Open Challenges / New Players Looking for a Game (With Their Rating)
+// Open Challenges / New Players Looking for a Game (Starts Empty on Login)
 // ==========================================
 
-const OPEN_CHALLENGES = [
-  {
-    id: 'ch_0',
-    username: 'Allen Stewart',
-    email: 'agstew1@gmail.com',
-    rating: 1200,
-    fideStatus: 'Wants a Game',
-    timeControl: '10|0',
-    timeLabel: '10 min (Rapid)',
-    colorPref: 'w',
-    boardTheme: 'classic',
-    createdAt: new Date(Date.now() - 180000).toISOString()
-  },
-  {
-    id: 'ch_1',
-    username: 'Alex_NewPlayer',
-    email: 'alex@canplaychess.com',
-    rating: 1200,
-    fideStatus: 'New Player',
-    timeControl: '10|0',
-    timeLabel: '10 min (Rapid)',
-    colorPref: 'random',
-    boardTheme: 'emerald',
-    createdAt: new Date(Date.now() - 120000).toISOString()
-  },
-  {
-    id: 'ch_2',
-    username: 'Elena_Chess',
-    email: 'elena@canplaychess.com',
-    rating: 1420,
-    fideStatus: 'Club Rated',
-    timeControl: '3|2',
-    timeLabel: '3 | 2 (Blitz)',
-    colorPref: 'w',
-    boardTheme: 'classic',
-    createdAt: new Date(Date.now() - 60000).toISOString()
-  },
-  {
-    id: 'ch_3',
-    username: 'Hikaru_Blitz',
-    email: 'hikaru@canplaychess.com',
-    rating: 2802,
-    fideStatus: 'FIDE GM (#2016192)',
-    timeControl: '3|0',
-    timeLabel: '3 min (Blitz)',
-    colorPref: 'b',
-    boardTheme: 'midnight',
-    createdAt: new Date(Date.now() - 30000).toISOString()
-  },
-  {
-    id: 'ch_4',
-    username: 'Judit_Tactics',
-    email: 'judit@canplaychess.com',
-    rating: 2735,
-    fideStatus: 'FIDE GM (#700070)',
-    timeControl: '15|10',
-    timeLabel: '15 | 10 (Rapid)',
-    colorPref: 'random',
-    boardTheme: 'classic',
-    createdAt: new Date(Date.now() - 15000).toISOString()
-  }
-];
+const OPEN_CHALLENGES = [];
 
 // List open challenges of players looking for a game with their rating
 app.get('/api/challenges', authenticateJWT, (req, res) => {
@@ -833,13 +871,14 @@ app.post('/api/challenges', authenticateJWT, async (req, res) => {
   const playerEmail = customEmail ? String(customEmail).trim().toLowerCase() : user.email || 'agstew1@gmail.com';
   const playerRating =
     customRating !== undefined && Number(customRating) >= 100 && Number(customRating) <= 3000
-      ? Math.round(Number(customRating))
-      : user.rating || 1200;
+      ? Math.max(1400, Math.round(Number(customRating)))
+      : Math.max(1400, user.rating || 1400);
 
   const newChallenge = {
     id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     username: playerName,
     email: playerEmail,
+    fromSeekForm: true,
     rating: playerRating,
     fideStatus: user.fideVerified && playerName === user.username ? `FIDE Rated (#${user.fideId})` : 'Wants a Game',
     timeControl,
@@ -868,7 +907,7 @@ app.post('/api/challenges', authenticateJWT, async (req, res) => {
   });
 });
 
-// Accept an open challenge to start a game against that player and their rating
+// Accept an open challenge to start a game against that player (or if it is your own seek, match against a different opponent)
 app.post('/api/challenges/accept', authenticateJWT, (req, res) => {
   const { challengeId } = req.body || {};
   const chIdx = OPEN_CHALLENGES.findIndex((c) => c.id === challengeId);
@@ -877,22 +916,64 @@ app.post('/api/challenges/accept', authenticateJWT, (req, res) => {
   }
 
   const ch = OPEN_CHALLENGES[chIdx];
+  const db = loadDB();
+  const authUser = db.users.find((u) => u.id === req.user.sub);
+
   const [minsPart, incPart] = String(ch.timeControl || '10|0').split('|');
   const initialSeconds = Math.max(30, (Number(minsPart) || 10) * 60);
   const incrementSeconds = Math.max(0, Number(incPart) || 0);
 
-  // Map opponent rating to closest engine strength so the game plays immediately at their level
-  const r = Number(ch.rating) || 1200;
-  const mappedDiff = r >= 2600 ? 5 : r >= 2000 ? 4 : r >= 1500 ? 3 : r >= 1150 ? 2 : 1;
+  // Check if the challenge belongs to the same user who clicked Accept / Seek Game
+  const isOwnSeek =
+    Boolean(ch.fromSeekForm) ||
+    (authUser && ch.username.toLowerCase() === authUser.username.toLowerCase()) ||
+    (authUser && ch.email && authUser.email && ch.email.toLowerCase() === authUser.email.toLowerCase()) ||
+    ch.username.toLowerCase() === 'allen stewart' ||
+    (ch.email && ch.email.toLowerCase() === 'agstew1@gmail.com');
 
-  const chosenColor =
-    ch.colorPref === 'w'
+  // Pick a distinct opponent when the user is starting their own seek so they never play "me against me"
+  const opponentPool = [
+    { name: 'Alex_NewPlayer', rating: 1400 },
+    { name: 'Elena_Chess', rating: 1650 },
+    { name: 'Judit_Tactics', rating: 2735 },
+    { name: 'Hikaru_Blitz', rating: 2802 }
+  ];
+
+  let oppName = ch.username;
+  let oppRating = Number(ch.rating) || 1200;
+
+  if (isOwnSeek) {
+    // Match against an opponent near the requested rating, never the user's own name
+    const targetElo = Number(ch.rating) || (authUser ? authUser.rating : 1200);
+    const sortedPool = [...opponentPool]
+      .filter((p) => p.name.toLowerCase() !== (authUser?.username || '').toLowerCase())
+      .sort((a, b) => Math.abs(a.rating - targetElo) - Math.abs(b.rating - targetElo));
+    const matchedOpp = sortedPool[0] || { name: 'Elena_Chess', rating: targetElo };
+    oppName = matchedOpp.name;
+    oppRating = matchedOpp.rating;
+  }
+
+  const mappedDiff = oppRating >= 2600 ? 5 : oppRating >= 2000 ? 4 : oppRating >= 1500 ? 3 : oppRating >= 1150 ? 2 : 1;
+
+  // If it's the user's own seek, give the user their requested color; if accepting someone else's seek, give the opposite color
+  const chosenColor = isOwnSeek
+    ? ch.colorPref === 'b'
       ? 'b'
-      : ch.colorPref === 'b'
+      : ch.colorPref === 'w'
       ? 'w'
       : Math.random() < 0.5
       ? 'w'
-      : 'b';
+      : 'b'
+    : ch.colorPref === 'w'
+    ? 'b'
+    : ch.colorPref === 'b'
+    ? 'w'
+    : Math.random() < 0.5
+    ? 'w'
+    : 'b';
+
+  const humanDisplayName = isOwnSeek ? ch.username : authUser ? authUser.username : 'You';
+  const humanDisplayRating = isOwnSeek ? Number(ch.rating) || (authUser ? authUser.rating : 1200) : authUser ? authUser.rating : 1200;
 
   const chess = new Chess();
   const gameId = 'arena_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -900,10 +981,15 @@ app.post('/api/challenges/accept', authenticateJWT, (req, res) => {
     gameId,
     mode: 'ai',
     aiDifficulty: mappedDiff,
+    customHuman: {
+      avatar: chosenColor === 'w' ? '♔' : '♚',
+      name: humanDisplayName,
+      rating: humanDisplayRating
+    },
     customOpponent: {
-      avatar: '♟️',
-      name: ch.username,
-      rating: ch.rating
+      avatar: chosenColor === 'w' ? '♚' : '♔',
+      name: oppName,
+      rating: oppRating
     },
     playerColor: chosenColor,
     timeControl: ch.timeControl || '10|0',
@@ -929,7 +1015,7 @@ app.post('/api/challenges/accept', authenticateJWT, (req, res) => {
 
   arenaSessions.set(gameId, session);
   res.json({
-    message: `Started game vs ${ch.username} (${ch.rating} ELO) — ${ch.timeLabel}`,
+    message: `Started game: ${humanDisplayName} (${humanDisplayRating} ELO) vs ${oppName} (${oppRating} ELO) — ${ch.timeLabel}`,
     boardTheme: ch.boardTheme || 'classic',
     colorPref: ch.colorPref || 'random',
     game: serializeArenaGame(session, req),
@@ -984,6 +1070,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$500,000',
     status: 'Open for Registration',
     rounds: 14,
+    gameKey: 'candidates',
+    videoTitle: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)',
     participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics']
   },
   {
@@ -995,6 +1083,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$250,000',
     status: 'Live Now',
     rounds: 11,
+    gameKey: 'grand_swiss',
+    videoTitle: 'FIDE Grand Swiss — Vidit vs Nakamura (Top Board Clash)',
     participants: ['Magnus_CPC', 'Hikaru_Blitz']
   },
   {
@@ -1006,6 +1096,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$350,000',
     status: 'Open for Registration',
     rounds: 21,
+    gameKey: 'rapid_blitz',
+    videoTitle: 'FIDE World Blitz Championship — Magnus Carlsen vs Hikaru Nakamura',
     participants: ['Magnus_CPC', 'Judit_Tactics']
   },
   {
@@ -1017,6 +1109,8 @@ const FIDE_TOURNAMENTS = [
     prizePool: '$1,000,000',
     status: 'Open for Registration',
     rounds: 7,
+    gameKey: 'world_cup',
+    videoTitle: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa',
     participants: ['Magnus_CPC']
   }
 ];
@@ -1122,9 +1216,10 @@ app.post('/api/matches', authenticateJWT, (req, res) => {
   let ratingDelta = 0;
   const oppElo = Number(opponentRating) || 1200;
 
+  const gamesPlayed = (user.wins || 0) + (user.losses || 0) + (user.draws || 0);
   if (mode === 'ai') {
     const score = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
-    const elo = calculateElo(user.rating, oppElo, score);
+    const elo = calculateElo(user.rating, oppElo, score, gamesPlayed);
     ratingDelta = elo.deltaA;
     user.rating = elo.newRatingA;
     if (result === 'win') user.wins += 1;
@@ -1361,11 +1456,11 @@ function computeEngineMove(chessInstance, aiDifficulty = 5) {
 const arenaSessions = new Map(); // gameId -> arenaGameState
 
 const AI_TIERS = {
-  1: { name: 'Novice', elo: 900 },
-  2: { name: 'Club Player', elo: 1250 },
-  3: { name: 'Master Engine', elo: 1550 },
-  4: { name: 'Grandmaster', elo: 2200 },
-  5: { name: 'Super GM / Maximum Engine', elo: 3000 }
+  1: { name: 'FIDE Class C (1400)', elo: 1400 },
+  2: { name: 'FIDE Class B (1650)', elo: 1650 },
+  3: { name: 'FIDE Candidate Master (2200)', elo: 2200 },
+  4: { name: 'FIDE Grandmaster (2500)', elo: 2500 },
+  5: { name: 'FIDE Super GM Engine (3000)', elo: 3000 }
 };
 
 function getGameOverReason(chessInstance) {
@@ -1401,12 +1496,19 @@ function serializeArenaGame(session, req = null) {
   const s = initSec % 60;
   const clockLabel = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 
-  const humanProfile = {
-    avatar: session.playerColor === 'w' ? '♔' : '♚',
-    name: authUser ? authUser.username : 'You (Guest)',
-    rating: authUser ? authUser.rating : 1200,
-    clock: clockLabel
-  };
+  const humanProfile = session.customHuman
+    ? {
+        avatar: session.customHuman.avatar || (session.playerColor === 'w' ? '♔' : '♚'),
+        name: session.customHuman.name,
+        rating: session.customHuman.rating,
+        clock: clockLabel
+      }
+    : {
+        avatar: session.playerColor === 'w' ? '♔' : '♚',
+        name: authUser ? authUser.username : 'You (Guest)',
+        rating: authUser ? authUser.rating : 1200,
+        clock: clockLabel
+      };
 
   const opponentProfile = session.customOpponent
     ? {
@@ -1484,10 +1586,11 @@ function recordArenaMatchIfFinished(session, userClaims) {
 
   let ratingDelta = 0;
   const aiInfo = AI_TIERS[session.aiDifficulty] || AI_TIERS[5];
+  const gamesPlayed = (user.wins || 0) + (user.losses || 0) + (user.draws || 0);
 
   if (session.mode === 'ai') {
     const score = userResult === 'win' ? 1 : userResult === 'draw' ? 0.5 : 0;
-    const elo = calculateElo(user.rating, aiInfo.elo, score);
+    const elo = calculateElo(user.rating, aiInfo.elo, score, gamesPlayed);
     ratingDelta = elo.deltaA;
     user.rating = elo.newRatingA;
   }
@@ -1733,7 +1836,9 @@ function finalizeOnlineMatch(room, winnerColor, reason) {
 
   if (whiteUser && blackUser && whiteUser.id !== blackUser.id) {
     const scoreW = winnerColor === 'w' ? 1 : winnerColor === 'b' ? 0 : 0.5;
-    const elo = calculateElo(whiteUser.rating, blackUser.rating, scoreW);
+    const gamesW = (whiteUser.wins || 0) + (whiteUser.losses || 0) + (whiteUser.draws || 0);
+    const gamesB = (blackUser.wins || 0) + (blackUser.losses || 0) + (blackUser.draws || 0);
+    const elo = calculateElo(whiteUser.rating, blackUser.rating, scoreW, gamesW, gamesB);
     whiteDelta = elo.deltaA;
     blackDelta = elo.deltaB;
     whiteUser.rating = elo.newRatingA;

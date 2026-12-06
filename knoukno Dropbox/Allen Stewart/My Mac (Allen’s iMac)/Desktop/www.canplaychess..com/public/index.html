@@ -10,6 +10,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./styles.css" />
   <!-- Google AdSense Script (Dynamically configured via /api/adsense) -->
   <script id="googleAdsenseScript" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1056282271" crossorigin="anonymous"></script>
@@ -18,13 +19,21 @@
   <!-- Public Home Page (Shown before Register / Sign In) -->
   <section id="authGateScreen" class="home-page">
     <header class="home-header">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">♞</div>
+      <a href="#home" class="brand" id="homeBrandLogo" title="www.canplaychess.com — Home">
+        <div class="brand-logo" aria-hidden="true">
+          <svg class="brand-logo-svg" viewBox="0 0 45 45" width="24" height="24" aria-hidden="true">
+            <g fill="#ffffff" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+              <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>
+              <circle cx="15.5" cy="14.5" r="1.2" fill="#111111"/>
+            </g>
+          </svg>
+        </div>
         <div>
           <h1 class="brand-title">www.canplaychess.com</h1>
           <span class="brand-subtitle">Online Chess Arena</span>
         </div>
-      </div>
+      </a>
       <div class="home-nav-actions">
         <button class="btn btn-outline" id="homeNavSignInBtn">Sign In</button>
         <button class="btn btn-primary" id="homeNavRegisterBtn">Get Started</button>
@@ -33,7 +42,7 @@
 
     <div class="home-hero">
       <div class="home-hero-content">
-        <span class="hero-badge">♟️ Welcome to www.canplaychess.com</span>
+        <span class="hero-badge"><span class="hero-pawn-white">♙</span> Welcome to www.canplaychess.com</span>
         <h2 class="hero-headline">Master the Royal Game against ELO 3000 AI &amp; Live Players</h2>
         <p class="hero-description">
           Play rated chess matches against our Super GM 3000 Engine, challenge friends locally or in real-time multiplayer rooms, and climb the global ELO leaderboard.
@@ -78,9 +87,9 @@
               </tr>
             </thead>
             <tbody id="homeLeaderboardPreviewBody">
-              <tr><td>🥇 #1</td><td><strong>Hikaru_Blitz</strong></td><td><span class="elo-tag">1580</span></td><td>19 / 2 / 5</td></tr>
-              <tr><td>🥈 #2</td><td><strong>Judit_Tactics</strong></td><td><span class="elo-tag">1510</span></td><td>15 / 4 / 4</td></tr>
-              <tr><td>🥉 #3</td><td><strong>Magnus_CPC</strong></td><td><span class="elo-tag">1200</span></td><td>24 / 5 / 3</td></tr>
+              <tr><td>🥇 #1</td><td><strong>Magnus_CPC</strong></td><td><span class="elo-tag">2831</span></td><td>24 / 5 / 3</td></tr>
+              <tr><td>🥈 #2</td><td><strong>Hikaru_Blitz</strong></td><td><span class="elo-tag">2802</span></td><td>19 / 2 / 5</td></tr>
+              <tr><td>🥉 #3</td><td><strong>Judit_Tactics</strong></td><td><span class="elo-tag">2735</span></td><td>15 / 4 / 4</td></tr>
             </tbody>
           </table>
         </div>
@@ -88,7 +97,15 @@
 
       <div class="auth-gate-card" id="homeAuthCard">
         <div class="auth-gate-brand">
-          <div class="brand-logo" aria-hidden="true">♞</div>
+          <div class="brand-logo" aria-hidden="true">
+            <svg class="brand-logo-svg" viewBox="0 0 45 45" width="24" height="24" aria-hidden="true">
+              <g fill="#ffffff" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+                <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>
+                <circle cx="15.5" cy="14.5" r="1.2" fill="#111111"/>
+              </g>
+            </svg>
+          </div>
           <div>
             <h2 class="brand-title">Enter the Arena</h2>
             <span class="brand-subtitle">Create your free account or sign in</span>
@@ -154,13 +171,21 @@
   <div id="authenticatedApp" class="hidden">
   <!-- Top Navigation Header -->
   <header class="navbar">
-    <div class="brand">
-      <div class="brand-logo" aria-hidden="true">♞</div>
+    <a href="#arena" class="brand" id="appBrandLogo" title="Return to Play Arena">
+      <div class="brand-logo" aria-hidden="true">
+        <svg class="brand-logo-svg" viewBox="0 0 45 45" width="24" height="24" aria-hidden="true">
+          <g fill="#ffffff" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+            <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>
+            <circle cx="15.5" cy="14.5" r="1.2" fill="#111111"/>
+          </g>
+        </svg>
+      </div>
       <div>
         <h1 class="brand-title">www.canplaychess.com</h1>
         <span class="brand-subtitle">Online Chess Arena</span>
       </div>
-    </div>
+    </a>
 
     <nav class="nav-tabs" aria-label="Main Navigation">
       <button class="nav-tab active" data-tab="arena" id="tabBtnArena">♟️ Play Arena</button>
@@ -168,7 +193,7 @@
       <button class="nav-tab" data-tab="plans" id="tabBtnPlans">💳 Plans &amp; No-Ads</button>
       <button class="nav-tab" data-tab="leaderboard" id="tabBtnLeaderboard">🏆 Leaderboard</button>
       <button class="nav-tab" data-tab="history" id="tabBtnHistory">📜 Match History</button>
-      <button class="nav-tab" data-tab="admin" id="tabBtnAdmin">🛡️ Admin</button>
+      <button class="nav-tab hidden" data-tab="admin" id="tabBtnAdmin">🛡️ Admin</button>
     </nav>
 
     <div class="user-bar">
@@ -183,28 +208,12 @@
     </div>
   </header>
 
-  <!-- Google AdSense Banner (Visible for Free / Ad-supported accounts, hidden on $30/yr or $45/mo No-Ads plans) -->
-  <div id="adBannerBar" class="ad-banner-bar">
-    <div class="ad-banner-inner">
-      <span class="ad-tag">GOOGLE ADSENSE</span>
-      <!-- Official Google AdSense Responsive Unit -->
-      <ins id="adsenseUnitIns"
-           class="adsbygoogle"
-           style="display:inline-block;min-width:240px;max-width:728px;width:100%;height:50px;"
-           data-ad-client="ca-pub-1056282271"
-           data-ad-slot="1056282271"
-           data-ad-format="auto"
-           data-full-width-responsive="true"></ins>
-      <span class="ad-text">Upgrade to <strong>No Ads ($30.00/year or $45.00/month)</strong> for an ad-free experience!</span>
-      <button class="btn btn-xs btn-primary" id="removeAdsBannerBtn">Remove Ads</button>
-    </div>
-  </div>
-
   <!-- Main Workspace -->
   <main class="container">
     <!-- TAB 1: CHESS ARENA -->
     <section id="tab-arena" class="tab-panel active">
-      <div class="arena-grid">
+      <!-- Lobby Setup & Open Seeks Grid (Hidden when Chessboard is active) -->
+      <div id="arenaSetupGrid" class="arena-grid">
         <!-- Left Sidebar: Mode & Controls -->
         <aside class="panel controls-panel">
           <h2 class="panel-title">Game Setup</h2>
@@ -297,13 +306,13 @@
 
           <!-- AI Options -->
           <div id="aiOptionsBox" class="sub-options">
-            <label class="field-label" for="aiDifficulty">AI Difficulty</label>
+            <label class="field-label" for="aiDifficulty">FIDE Engine Rating</label>
             <select id="aiDifficulty" class="input-select">
-              <option value="1" data-elo="900">Novice (ELO ~900)</option>
-              <option value="2" data-elo="1250">Club Player (ELO ~1250)</option>
-              <option value="3" data-elo="1550">Master Engine (ELO ~1550)</option>
-              <option value="4" data-elo="2200">Grandmaster (ELO ~2200)</option>
-              <option value="5" data-elo="3000" selected>Super GM / Maximum Engine (ELO 3000)</option>
+              <option value="1" data-elo="1400">FIDE 1400 (Official FIDE Floor)</option>
+              <option value="2" data-elo="1650">FIDE 1650 (Club Rated)</option>
+              <option value="3" data-elo="2200">FIDE 2200 — CM (Candidate Master)</option>
+              <option value="4" data-elo="2500">FIDE 2500 — GM (Grandmaster)</option>
+              <option value="5" data-elo="3000" selected>FIDE 3000 — Super GM / Maximum Engine</option>
             </select>
 
             <label class="field-label" for="playerColorSelect">Play As</label>
@@ -312,8 +321,6 @@
               <option value="b">Black</option>
               <option value="random">Random Color</option>
             </select>
-
-            <button class="btn btn-primary btn-block" id="newGameBtn">Start New Game</button>
           </div>
 
           <!-- Local 2-Player Options -->
@@ -323,7 +330,6 @@
               <input type="checkbox" id="autoFlipLocal" />
               <span>Rotate board for active player</span>
             </label>
-            <button class="btn btn-primary btn-block" id="newLocalGameBtn">Start Local Match</button>
           </div>
 
           <!-- Online Multiplayer Options -->
@@ -360,24 +366,15 @@
         <aside class="panel seeks-column-panel">
           <div class="challenges-header">
             <h2 class="panel-title" style="margin-bottom:0.2rem;">🟢 Open Seeks ("Wants a Game")</h2>
-            <p class="text-muted" style="font-size:0.76rem;margin-bottom:0.65rem;">Enter any name, email (e.g. agstew1@gmail.com), rating, color, and board style.</p>
+            <p class="text-muted" style="font-size:0.76rem;margin-bottom:0.65rem;">Enter any player name, FIDE rating, color, and board style.</p>
           </div>
 
           <form id="postChallengeForm" class="post-challenge-form">
+            <input type="text" id="challengePlayerName" class="input-text" placeholder="Enter Player Name" value="" maxlength="36" required />
             <div class="challenge-form-grid">
               <div>
-                <label class="field-label" for="challengePlayerName">Name</label>
-                <input type="text" id="challengePlayerName" class="input-text" placeholder="Any Name" value="Allen Stewart" maxlength="36" required />
-              </div>
-              <div>
-                <label class="field-label" for="challengePlayerEmail">Email</label>
-                <input type="email" id="challengePlayerEmail" class="input-text" placeholder="agstew1@gmail.com" value="agstew1@gmail.com" required />
-              </div>
-            </div>
-            <div class="challenge-form-grid">
-              <div>
-                <label class="field-label" for="challengePlayerRating">Rating</label>
-                <input type="number" id="challengePlayerRating" class="input-text" placeholder="1200" min="100" max="3000" value="1200" required />
+                <label class="field-label" for="challengePlayerRating">FIDE Rating</label>
+                <input type="number" id="challengePlayerRating" class="input-text" placeholder="1400" min="1400" max="3000" value="1400" required />
               </div>
               <div>
                 <label class="field-label" for="challengeColorSelect">Color</label>
@@ -426,15 +423,15 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-sm btn-block">+ Seek Game &amp; Open Board</button>
+            <button type="submit" class="btn btn-primary btn-sm btn-block">+ Seek Game</button>
           </form>
 
           <div class="table-responsive">
             <table class="data-table compact-table seeks-table">
               <thead>
                 <tr>
-                  <th>Player / Email</th>
-                  <th>Rating</th>
+                  <th>Player</th>
+                  <th>FIDE Rating</th>
                   <th>Color</th>
                   <th>Board</th>
                   <th>Time</th>
@@ -445,72 +442,81 @@
             </table>
           </div>
         </aside>
+      </div>
 
-        <!-- Column 3: Interactive Chessboard (Shown after getting a player) -->
-        <div id="activeBoardWrapper" class="board-wrapper hidden">
-          <div id="activeBoardFrame" class="board-frame">
-            <div class="board-square-wrap">
-              <div id="chessboard" class="chessboard theme-classic" role="grid" aria-label="Chessboard"></div>
-              <!-- Promotion Modal Overlay -->
-              <div id="promotionOverlay" class="promotion-overlay hidden">
-                <div class="promotion-card">
-                  <h4>Promote Pawn To:</h4>
-                  <div class="promotion-choices" id="promotionChoices"></div>
-                </div>
+      <!-- Standalone Chessboard View With Match Players On Top and Under the Board -->
+      <div id="activeBoardWrapper" class="board-standalone-view hidden">
+        <div id="activeBoardFrame" class="board-frame standalone-board-frame">
+          <!-- Google AdSense Banner Inside With the Board -->
+          <div id="adBannerBar" class="ad-banner-bar inside-board-ad">
+            <div class="ad-banner-inner">
+              <span class="ad-tag">GOOGLE ADSENSE</span>
+              <!-- Official Google AdSense Responsive Unit -->
+              <ins id="adsenseUnitIns"
+                   class="adsbygoogle"
+                   style="display:block;width:100%;max-width:100%;height:28px;max-height:28px;overflow:hidden;"
+                   data-ad-client="ca-pub-1056282271"
+                   data-ad-slot="1056282271"></ins>
+              <span class="ad-text">Upgrade to <strong>No Ads ($30/yr or $45/mo)</strong></span>
+              <button class="btn btn-xs btn-primary" id="removeAdsBannerBtn">Remove Ads</button>
+            </div>
+          </div>
+
+          <!-- Top Match Player Bar (On Top of the Chessboard) -->
+          <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player">
+            <div class="match-player-info">
+              <span class="avatar-badge" id="topAvatar">♟️</span>
+              <div class="match-player-meta">
+                <strong id="topPlayerName">Opponent</strong>
+                <span class="elo-tag" id="topPlayerElo">1400 FIDE</span>
+              </div>
+              <div class="captured-pieces" id="topCaptured"></div>
+            </div>
+            <div class="clock-box" id="topClock">10:00</div>
+          </div>
+
+          <div class="board-square-wrap">
+            <div id="chessboard" class="chessboard theme-classic" role="grid" aria-label="Chessboard"></div>
+            <!-- Promotion Modal Overlay -->
+            <div id="promotionOverlay" class="promotion-overlay hidden">
+              <div class="promotion-card">
+                <h4>Promote Pawn To:</h4>
+                <div class="promotion-choices" id="promotionChoices"></div>
               </div>
             </div>
-
-            <!-- Board Action Controls Under the Board -->
-            <div class="board-actions under-board-actions">
-              <button class="btn btn-secondary" id="flipBoardBtn" title="Flip Board Orientation">🔄 Flip Board</button>
-              <button class="btn btn-secondary" id="undoMoveBtn" title="Undo Last Move">↩️ Undo</button>
-              <button class="btn btn-danger" id="resignBtn" title="Resign Current Game">🏳️ Resign</button>
-            </div>
           </div>
+
+          <!-- Bottom Match Player Bar (Under the Chessboard) -->
+          <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player">
+            <div class="match-player-info">
+              <span class="avatar-badge" id="bottomAvatar">♔</span>
+              <div class="match-player-meta">
+                <strong id="bottomPlayerName">You</strong>
+                <span class="elo-tag" id="bottomPlayerElo">1400 FIDE</span>
+              </div>
+              <div class="captured-pieces" id="bottomCaptured"></div>
+            </div>
+            <div class="clock-box active-clock" id="bottomClock">10:00</div>
+          </div>
+
+          <!-- Board Action Controls Under the Board -->
+          <div class="board-actions under-board-actions">
+            <button class="btn btn-secondary" id="flipBoardBtn" title="Flip Board Orientation">🔄 Flip Board</button>
+            <button class="btn btn-secondary" id="undoMoveBtn" title="Undo Last Move">↩️ Undo</button>
+            <button class="btn btn-danger" id="resignBtn" title="Resign Current Game">🏳️ Resign</button>
+          </div>
+          <button class="btn btn-outline btn-block" id="backToLobbyBtn" style="margin-top:0.35rem;">⬅️ Back to Game Setup &amp; Open Seeks</button>
         </div>
 
-        <!-- Right Sidebar: Status, Move History, PGN & Chat (Shown after getting a player) -->
-        <aside id="activeInfoPanel" class="panel info-panel hidden">
-          <div class="status-banner" id="gameStatusBanner">
-            <span class="turn-dot white-dot" id="turnDot"></span>
-            <span id="statusText">White to move</span>
-          </div>
-
-          <div class="moves-header">
-            <h3>Move Notation</h3>
-            <button class="btn btn-xs btn-ghost" id="copyFenBtn" title="Copy current FEN">Copy FEN</button>
-          </div>
-
-          <div class="move-list-container" id="moveListContainer">
-            <table class="move-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>White</th>
-                  <th>Black</th>
-                </tr>
-              </thead>
-              <tbody id="moveTableBody"></tbody>
-            </table>
-          </div>
-
-          <!-- FEN Display -->
-          <div class="fen-box">
-            <label class="field-label">Current FEN</label>
-            <input type="text" id="fenDisplay" class="input-text fen-input" readonly />
-          </div>
-
-          <!-- Online Chat Box -->
-          <div class="chat-section" id="chatSection">
-            <h3>Match Chat / Log</h3>
-            <div class="chat-messages" id="chatMessages">
-              <div class="chat-system-msg">Welcome to www.canplaychess.com! Select a square to see legal moves.</div>
-            </div>
-            <form id="chatForm" class="chat-input-row">
-              <input type="text" id="chatInput" class="input-text" placeholder="Send message..." maxlength="200" />
-              <button type="submit" class="btn btn-primary btn-sm">Send</button>
-            </form>
-          </div>
+        <!-- Hidden elements preserved so status/moves logic never errors -->
+        <aside id="activeInfoPanel" class="hidden">
+          <span id="turnDot"></span>
+          <span id="statusText"></span>
+          <button id="copyFenBtn"></button>
+          <div id="moveListContainer"><tbody id="moveTableBody"></tbody></div>
+          <input id="fenDisplay" />
+          <div id="chatMessages"></div>
+          <form id="chatForm"><input id="chatInput" /></form>
         </aside>
       </div>
     </section>
@@ -542,8 +548,8 @@
               </select>
             </div>
             <div>
-              <label class="field-label" for="fideCurrentEloInput">Your Current FIDE / Chess Rating</label>
-              <input type="number" id="fideCurrentEloInput" class="input-text" min="100" max="3000" value="1200" style="width: 170px;" required />
+              <label class="field-label" for="fideCurrentEloInput">Your Official FIDE Rating (1400–3000)</label>
+              <input type="number" id="fideCurrentEloInput" class="input-text" min="1400" max="3000" value="1400" style="width: 170px;" required />
             </div>
             <button type="submit" class="btn btn-primary" id="getFideRatedBtn">🎖️ Sync &amp; Get Rated from FIDE</button>
           </form>
@@ -554,9 +560,45 @@
         <div class="panel-header-flex">
           <div>
             <h2>🏛️ Official FIDE Rated Tournaments</h2>
-            <p class="text-muted">Compete in FIDE World Cycle, Candidates, Grand Swiss, and World Rapid &amp; Blitz events inside www.canplaychess.com.</p>
+            <p class="text-muted">Watch live FIDE tournament broadcasts &amp; replays and register for official events inside www.canplaychess.com.</p>
           </div>
           <button class="btn btn-secondary" id="refreshTournamentsBtn">🔄 Refresh Events</button>
+        </div>
+
+        <!-- FIDE Tournament Live Video Broadcast Player (Built-in HTML5 Canvas Broadcast — Never Unavailable) -->
+        <div class="fide-video-theater">
+          <div class="fide-video-header">
+            <div>
+              <span class="fide-badge">🔴 LIVE FIDE TOURNAMENT TV BROADCAST</span>
+              <h3 id="fideVideoTitle" style="margin-top:0.35rem;">FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)</h3>
+            </div>
+            <div class="fide-video-channel-btns">
+              <button type="button" class="btn btn-xs btn-primary fide-stream-btn" data-game="candidates" data-title="FIDE Candidates Championship — Caruana vs Nepomniachtchi">📺 Candidates</button>
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="grand_swiss" data-title="FIDE Grand Swiss — Vidit vs Nakamura">📺 Grand Swiss</button>
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="rapid_blitz" data-title="FIDE World Blitz — Magnus Carlsen vs Hikaru Nakamura">📺 Rapid &amp; Blitz</button>
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="world_cup" data-title="FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa">📺 World Cup</button>
+            </div>
+          </div>
+
+          <div class="fide-video-grid">
+            <!-- Built-in HTML5 Canvas Video Broadcast Screen -->
+            <div class="fide-video-frame-wrap">
+              <canvas id="fideBroadcastCanvas" width="800" height="450" class="fide-broadcast-canvas"></canvas>
+            </div>
+
+            <!-- Interactive Live FIDE Feature Match Controls & Commentary -->
+            <div class="fide-replay-box">
+              <div class="fide-replay-header">
+                <strong>🎬 FIDE TV Live Commentary &amp; Moves</strong>
+                <span class="elo-tag" id="fideReplayMatchLabel">Caruana (2805) vs Nepomniachtchi (2795)</span>
+              </div>
+              <div id="fideReplayMovesText" class="fide-replay-moves">Live FIDE Tournament Broadcast playing...</div>
+              <div class="fide-replay-controls">
+                <button type="button" class="btn btn-sm btn-primary" id="fideReplayPlayBtn">⏸ Pause / Play</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="fideReplayResetBtn">⏮ Restart Video</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="tournamentNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;"></div>
