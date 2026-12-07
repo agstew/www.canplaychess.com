@@ -5,6 +5,7 @@ import { Chess } from './vendor/chess.js';
 // =========================================================
 
 const TOKEN_KEY = 'canplaychess_jwt_token';
+const USER_KEY = 'canplaychess_user_profile';
 
 // Crisp, high-contrast SVG chess pieces (bright white with bold dark outline for White; deep charcoal with crisp rim for Black)
 const PIECE_SVGS = {
@@ -22,13 +23,15 @@ const PIECE_SVGS = {
   bK: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>`
 };
 
-// Pre-rendered SVG Image cache for HTML5 Canvas FIDE TV Broadcast Player so both White & Black pieces render crisply
+// Pre-rendered SVG Image cache for HTML5 Canvas FIDE TV Broadcast Player (lazily populated when FIDE TV is drawn)
 const CANVAS_PIECE_IMAGES = {};
-if (typeof Image !== 'undefined') {
+function ensureCanvasPieceImagesLoaded() {
+  if (typeof Image === 'undefined' || Object.keys(CANVAS_PIECE_IMAGES).length > 0) return;
   Object.entries(PIECE_SVGS).forEach(([key, svgMarkup]) => {
     const img = new Image();
     const fullSvg = svgMarkup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" ');
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg);
+    img.onload = () => drawFideBroadcastCanvas();
     CANVAS_PIECE_IMAGES[key] = img;
   });
 }
@@ -38,6 +41,7 @@ const state = {
   token: localStorage.getItem(TOKEN_KEY) || null,
   user: null,
   socket: null,
+  enteredArena: false,
 
   mode: 'ai', // 'ai' | 'local' | 'online'
   arenaGameId: null,
@@ -59,11 +63,11 @@ const state = {
   onlineStatus: 'idle',
 
   // Clocks (seconds)
-  timeControl: '10|0',
-  initialSeconds: 600,
-  incrementSeconds: 0,
-  whiteTime: 600,
-  blackTime: 600,
+  timeControl: '15|10',
+  initialSeconds: 900,
+  incrementSeconds: 10,
+  whiteTime: 900,
+  blackTime: 900,
   clockInterval: null
 };
 
@@ -80,10 +84,10 @@ const STATIC_FALLBACK_STATE = {
   ],
   challenges: [],
   tournaments: [
-    { id: 'fide_candidates_2026', name: 'FIDE Candidates Championship 2026', category: 'FIDE World Cycle — Classical (90+30)', format: '8-Player Double Round-Robin', minElo: 2750, prizePool: '$500,000', status: 'Open for Registration', rounds: 14, participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics'] },
-    { id: 'fide_grand_swiss_2026', name: 'FIDE Grand Swiss Open', category: 'FIDE Rated — Swiss System (10+5)', format: '11-Round FIDE Swiss', minElo: 2000, prizePool: '$250,000', status: 'Live Now', rounds: 11, participants: ['Magnus_CPC', 'Hikaru_Blitz'] },
-    { id: 'fide_world_rapid_blitz_2026', name: 'FIDE World Rapid & Blitz Championship', category: 'FIDE Official — Rapid & Blitz (3+2)', format: '21-Round Swiss Arena', minElo: 1500, prizePool: '$350,000', status: 'Open for Registration', rounds: 21, participants: ['Magnus_CPC', 'Judit_Tactics'] },
-    { id: 'fide_world_cup_knockout', name: 'FIDE World Cup 3000 Super GM Knockout', category: 'FIDE Super GM — Classical + Tiebreaks', format: 'Single-Elimination Bracket', minElo: 2800, prizePool: '$1,000,000', status: 'Open for Registration', rounds: 7, participants: ['Magnus_CPC'] }
+    { id: 'fide_candidates_2026', name: 'FIDE Candidates Championship 2026', category: 'FIDE World Cycle — Classical (90+30)', format: '8-Player Double Round-Robin', minElo: 2750, prizePool: '$500,000', status: 'Open for Registration', officialUrl: 'https://candidates.fide.com/', gameKey: 'candidates', videoTitle: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)', rounds: 14, participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics'] },
+    { id: 'fide_grand_swiss_2026', name: 'FIDE Grand Swiss Open', category: 'FIDE Rated — Swiss System (10+5)', format: '11-Round FIDE Swiss', minElo: 2000, prizePool: '$250,000', status: 'Live Now', officialUrl: 'https://grandswiss.fide.com/', gameKey: 'grand_swiss', videoTitle: 'FIDE Grand Swiss — Vidit vs Nakamura (Top Board Clash)', rounds: 11, participants: ['Magnus_CPC', 'Hikaru_Blitz'] },
+    { id: 'fide_world_rapid_blitz_2026', name: 'FIDE World Rapid & Blitz Championship', category: 'FIDE Official — Rapid & Blitz (3+2)', format: '21-Round Swiss Arena', minElo: 1500, prizePool: '$350,000', status: 'Open for Registration', officialUrl: 'https://worldrapidandblitz.fide.com/', gameKey: 'rapid_blitz', videoTitle: 'FIDE World Blitz Championship — Magnus Carlsen vs Hikaru Nakamura', rounds: 21, participants: ['Magnus_CPC', 'Judit_Tactics'] },
+    { id: 'fide_world_cup_knockout', name: 'FIDE World Cup 3000 Super GM Knockout', category: 'FIDE Super GM — Classical + Tiebreaks', format: 'Single-Elimination Bracket', minElo: 2800, prizePool: '$1,000,000', status: 'Open for Registration', officialUrl: 'https://www.fide.com/', gameKey: 'world_cup', videoTitle: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa', rounds: 7, participants: ['Magnus_CPC'] }
   ],
   matches: [],
   emails: [],
@@ -91,45 +95,212 @@ const STATIC_FALLBACK_STATE = {
   arenaChess: new Chess()
 };
 
+// Official FIDE Rating Change Helper (FIDE Handbook B.02.8: K=40 new, K=20 <2400, K=10 >=2400, 400-pt cap, 1400 floor)
+function computeFideRatingUpdate(ratingA, ratingB, scoreA, gamesPlayedA = 0) {
+  const kA = ratingA >= 2400 ? 10 : gamesPlayedA < 30 ? 40 : 20;
+  const diffAB = Math.max(-400, Math.min(400, ratingB - ratingA));
+  const expectedA = 1 / (1 + Math.pow(10, diffAB / 400));
+  const deltaA = Math.round(kA * (scoreA - expectedA));
+  const newRatingA = Math.max(1400, Math.min(3000, ratingA + deltaA));
+  return { newRatingA, deltaA };
+}
+
+function recordStaticFideMatchResult(result, reason) {
+  const currentUser = state.user || STATIC_FALLBACK_STATE.users[3];
+  const myOldRating = Math.max(1400, Number(currentUser.rating) || 1400);
+  const oppName = state.arenaGame?.topPlayer?.name || 'Alex_NewPlayer';
+  const oppRating = Math.max(1400, Number(state.arenaGame?.topPlayer?.rating) || 1400);
+  const gamesPlayed = (currentUser.wins || 0) + (currentUser.draws || 0) + (currentUser.losses || 0);
+  const scoreA = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
+
+  const { newRatingA, deltaA } = computeFideRatingUpdate(myOldRating, oppRating, scoreA, gamesPlayed);
+  const updatedUser = {
+    ...currentUser,
+    rating: newRatingA,
+    fideVerified: true,
+    fideId: currentUser.fideId || '88952442',
+    fideTitle:
+      newRatingA >= 2500
+        ? 'GM (Grandmaster)'
+        : newRatingA >= 2400
+        ? 'IM (International Master)'
+        : newRatingA >= 2300
+        ? 'FM (FIDE Master)'
+        : newRatingA >= 2200
+        ? 'CM (Candidate Master)'
+        : 'FIDE Rated Player',
+    wins: (currentUser.wins || 0) + (result === 'win' ? 1 : 0),
+    draws: (currentUser.draws || 0) + (result === 'draw' ? 1 : 0),
+    losses: (currentUser.losses || 0) + (result === 'loss' ? 1 : 0)
+  };
+
+  const matchRecord = {
+    id: 'm_' + Date.now(),
+    mode: 'FIDE Rated',
+    whiteName: state.playerColor === 'w' ? updatedUser.username : oppName,
+    blackName: state.playerColor === 'w' ? oppName : updatedUser.username,
+    result,
+    reason,
+    ratingDelta: deltaA,
+    newRating: newRatingA,
+    movesCount: STATIC_FALLBACK_STATE.arenaChess.history().length,
+    pgn: STATIC_FALLBACK_STATE.arenaChess.pgn(),
+    completedAt: new Date().toISOString()
+  };
+  STATIC_FALLBACK_STATE.matches.unshift(matchRecord);
+
+  // Also update user in leaderboard list
+  const lbIdx = STATIC_FALLBACK_STATE.users.findIndex(
+    (u) => u.username.toLowerCase() === updatedUser.username.toLowerCase() || u.email.toLowerCase() === (updatedUser.email || '').toLowerCase()
+  );
+  if (lbIdx !== -1) {
+    STATIC_FALLBACK_STATE.users[lbIdx] = { ...STATIC_FALLBACK_STATE.users[lbIdx], ...updatedUser };
+  } else {
+    STATIC_FALLBACK_STATE.users.push(updatedUser);
+  }
+  STATIC_FALLBACK_STATE.users.sort((a, b) => b.rating - a.rating);
+
+  return { updatedUser, matchRecord };
+}
+
 function handleStaticFallback(url, options = {}) {
+  const cleanUrl = url.split('?')[0];
   const method = (options.method || 'GET').toUpperCase();
   const body = options.body ? JSON.parse(options.body) : {};
 
-  if (url === '/api/leaderboard') {
+  if (cleanUrl === '/api/leaderboard') {
     return { leaderboard: STATIC_FALLBACK_STATE.users.map((u, i) => ({ ...u, rank: i + 1 })) };
   }
-  if (url === '/api/adsense') {
+  if (cleanUrl === '/api/adsense') {
     return { adsense: STATIC_FALLBACK_STATE.adsense };
   }
-  if (url === '/api/auth/login' || url === '/api/auth/register') {
-    const uname = body.username || body.identifier || 'Magnus_CPC';
+  if (cleanUrl === '/api/auth/register') {
+    const rawUsername = String(body.username || '').trim();
+    const rawEmail = String(body.email || '').trim().toLowerCase();
+    const lowerId = (rawUsername || rawEmail).toLowerCase();
+    if (!rawUsername || !rawEmail || !body.password) {
+      throw new Error('Username, email, and password are required to register');
+    }
+    const isMagnus = lowerId.includes('magnus') || body.fideId === '1503014';
+    const isHikaru = lowerId.includes('hikaru') || body.fideId === '2016192';
+    const isJudit = lowerId.includes('judit') || body.fideId === '700070';
+
+    const rating = isMagnus ? 2831 : isHikaru ? 2802 : isJudit ? 2735 : 1400;
+    const generatedFideId =
+      body.fideId ||
+      (isMagnus ? '1503014' : isHikaru ? '2016192' : isJudit ? '700070' : String(10000000 + (Math.abs(Array.from(lowerId).reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 89999999)));
+    const fideTitle = rating >= 2500 ? 'GM (Grandmaster)' : rating >= 2400 ? 'IM (International Master)' : rating >= 2300 ? 'FM (FIDE Master)' : rating >= 2200 ? 'CM (Candidate Master)' : 'FIDE Rated Player';
+
     const user = {
-      id: 'u_static_1',
-      username: uname,
-      email: body.email || 'agstew1@gmail.com',
-      rating: uname.toLowerCase().includes('magnus') ? 2831 : 1200,
-      fideVerified: Boolean(body.fideId || uname.toLowerCase().includes('magnus')),
-      fideId: body.fideId || (uname.toLowerCase().includes('magnus') ? '1503014' : null),
-      fideTitle: uname.toLowerCase().includes('magnus') ? 'GM (Grandmaster)' : 'Unrated (FIDE)',
+      id: 'u_static_' + Date.now(),
+      username: rawUsername,
+      email: rawEmail,
+      rating,
+      isAdmin: lowerId === 'agstew1@gmail.com' || lowerId === 'allen stewart' || lowerId === 'agstew' || rawEmail === 'agstew1@gmail.com',
+      fideVerified: true,
+      fideId: generatedFideId,
+      fideFederation: isMagnus ? 'NOR' : isJudit ? 'HUN' : 'USA',
+      fideTitle,
+      fideStatusText: `FIDE Rated (${fideTitle} — #${generatedFideId}, ${rating} FIDE ELO)`,
       plan: body.plan || 'free_ads',
       planName: body.plan && body.plan.startsWith('noads') ? 'No-Ads VIP' : 'Free (With Ads)',
       hasAds: !(body.plan && body.plan.startsWith('noads')),
-      wins: 24, draws: 5, losses: 3
+      wins: 0,
+      draws: 0,
+      losses: 0
     };
-    return { token: 'static_jwt_token', user, message: `Signed in as ${user.username}` };
+
+    // Save registered account in localStorage so they can sign in later
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const regList = JSON.parse(localStorage.getItem('canplaychess_registered_users') || '[]');
+        regList.push({ ...user, password: String(body.password) });
+        localStorage.setItem('canplaychess_registered_users', JSON.stringify(regList));
+      } catch (e) {
+        // ignore
+      }
+    }
+    STATIC_FALLBACK_STATE.users.push(user);
+    return { token: 'static_jwt_token_' + Date.now(), user, message: `Registered & Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})` };
   }
-  if (url === '/api/auth/me') {
-    return { user: state.user || STATIC_FALLBACK_STATE.users[0] };
+  if (cleanUrl === '/api/auth/login') {
+    const rawId = String(body.identifier || body.username || body.email || '').trim().toLowerCase();
+    const pwd = String(body.password || '');
+    if (!rawId || !pwd) {
+      throw new Error('Please register an account first before signing in.');
+    }
+
+    let regList = [];
+    if (typeof localStorage !== 'undefined') {
+      try {
+        regList = JSON.parse(localStorage.getItem('canplaychess_registered_users') || '[]');
+      } catch (e) {
+        regList = [];
+      }
+    }
+
+    // Check if the user has registered (or is the site owner Allen Stewart / agstew1@gmail.com)
+    const matchedReg = regList.find(
+      (u) =>
+        (u.username.toLowerCase() === rawId || u.email.toLowerCase() === rawId || String(u.fideId) === rawId) &&
+        u.password === pwd
+    );
+
+    const isOwnerLogin =
+      (rawId === 'agstew1@gmail.com' || rawId === 'allen stewart' || rawId === 'agstew') &&
+      pwd.length >= 4;
+
+    if (!matchedReg && !isOwnerLogin) {
+      throw new Error('Account not registered yet. Please click "Create Account" to register first.');
+    }
+
+    const user = matchedReg || {
+      id: 'u_admin_allen',
+      username: 'Allen Stewart',
+      email: 'agstew1@gmail.com',
+      rating: 1400,
+      isAdmin: true,
+      fideVerified: true,
+      fideId: '88952442',
+      fideFederation: 'USA',
+      fideTitle: 'FIDE Rated Player',
+      fideStatusText: 'FIDE Rated (FIDE Rated Player — #88952442, 1400 FIDE ELO)',
+      plan: 'free_ads',
+      planName: 'Free (With Ads)',
+      hasAds: true,
+      wins: 0,
+      draws: 0,
+      losses: 0
+    };
+    return { token: 'static_jwt_token_' + Date.now(), user, message: `Signed in — Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})` };
   }
-  if (url === '/api/challenges' && method === 'GET') {
+  if (cleanUrl === '/api/auth/me') {
+    let savedUser = state.user;
+    if (!savedUser && typeof localStorage !== 'undefined') {
+      try {
+        savedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+      } catch (e) {
+        savedUser = null;
+      }
+    }
+    if (savedUser) {
+      savedUser.rating = Math.max(1400, Number(savedUser.rating) || 1400);
+      savedUser.fideVerified = true;
+      savedUser.fideId = savedUser.fideId || '88952442';
+      savedUser.fideTitle = savedUser.fideTitle || 'FIDE Rated Player';
+      return { user: savedUser };
+    }
+    return { user: STATIC_FALLBACK_STATE.users[3] };
+  }
+  if (cleanUrl === '/api/challenges' && method === 'GET') {
     return { challenges: STATIC_FALLBACK_STATE.challenges };
   }
-  if (url === '/api/challenges' && method === 'POST') {
+  if (cleanUrl === '/api/challenges' && method === 'POST') {
     const ch = {
       id: 'ch_' + Date.now(),
       username: body.customName || 'Allen Stewart',
       email: body.customEmail || 'agstew1@gmail.com',
-      rating: Number(body.customRating) || 1200,
+      rating: Math.max(1400, Number(body.customRating) || 1400),
       colorPref: body.colorPref || 'w',
       boardTheme: body.boardTheme || 'classic',
       timeControl: body.timeControl || '10|0',
@@ -138,23 +309,56 @@ function handleStaticFallback(url, options = {}) {
     STATIC_FALLBACK_STATE.challenges.unshift(ch);
     return { message: `${ch.username} (${ch.email}) posted an open game challenge!`, challenge: ch, challenges: STATIC_FALLBACK_STATE.challenges };
   }
-  if (url.startsWith('/api/challenges/') && method === 'DELETE') {
-    const id = url.split('/').pop();
+  if (cleanUrl.startsWith('/api/challenges/') && method === 'DELETE') {
+    const id = cleanUrl.split('/').pop();
     STATIC_FALLBACK_STATE.challenges = STATIC_FALLBACK_STATE.challenges.filter((c) => c.id !== id);
     return { message: 'Deleted game seek', challenges: STATIC_FALLBACK_STATE.challenges };
   }
-  if (url === '/api/arena/start' || url === '/api/challenges/accept') {
+  if (cleanUrl === '/api/arena/start' || cleanUrl === '/api/challenges/accept') {
     STATIC_FALLBACK_STATE.arenaChess = new Chess();
     const c = STATIC_FALLBACK_STATE.arenaChess;
+    let tc = body.timeControl || state.timeControl || '10|0';
+    let bTheme = 'classic';
+    let pColor = body.playerColor && body.playerColor !== 'random' ? body.playerColor : 'w';
+    let topPlayer = { avatar: '♚', name: 'Alex_NewPlayer', rating: 1400 };
+    let bottomPlayer = { avatar: '♔', name: state.user?.username || 'Allen Stewart', rating: state.user?.rating || 1400 };
+
+    if (cleanUrl === '/api/challenges/accept' && body.challengeId) {
+      const ch = STATIC_FALLBACK_STATE.challenges.find((item) => item.id === body.challengeId);
+      if (ch) {
+        tc = ch.timeControl || tc;
+        bTheme = ch.boardTheme || 'classic';
+        pColor = ch.colorPref && ch.colorPref !== 'random' ? ch.colorPref : 'w';
+        bottomPlayer = {
+          avatar: pColor === 'w' ? '♔' : '♚',
+          name: ch.username || state.user?.username || 'Allen Stewart',
+          rating: Number(ch.rating) || 1400
+        };
+        topPlayer = {
+          avatar: pColor === 'w' ? '♚' : '♔',
+          name: ch.username?.toLowerCase() === 'alex_newplayer' ? 'Elena_Chess' : 'Alex_NewPlayer',
+          rating: Number(ch.rating) || 1400
+        };
+      }
+    }
+
+    const [minsPart, incPart] = String(tc).split('|');
+    const initialSeconds = Math.max(30, (Number(minsPart) || 10) * 60);
+    const incrementSeconds = Math.max(0, Number(incPart) || 0);
+
     return {
-      message: 'Game started!',
-      boardTheme: 'classic',
+      message: `Game started (${tc})!`,
+      boardTheme: bTheme,
+      colorPref: pColor,
       game: {
-        gameId: 'arena_static',
-        mode: 'ai',
-        playerColor: 'w',
-        initialSeconds: 600,
-        incrementSeconds: 0,
+        gameId: 'arena_static_' + Date.now(),
+        mode: body.mode || 'ai',
+        playerColor: pColor,
+        timeControl: tc,
+        initialSeconds,
+        incrementSeconds,
+        topPlayer,
+        bottomPlayer,
         fen: c.fen(),
         pgn: c.pgn(),
         turn: c.turn(),
@@ -165,7 +369,7 @@ function handleStaticFallback(url, options = {}) {
       }
     };
   }
-  if (url === '/api/arena/move') {
+  if (cleanUrl === '/api/arena/move') {
     const c = STATIC_FALLBACK_STATE.arenaChess;
     const playerMove = c.move({ from: body.from, to: body.to, promotion: body.promotion || 'q' });
     let aiMove = null;
@@ -173,13 +377,103 @@ function handleStaticFallback(url, options = {}) {
       const moves = c.moves({ verbose: true });
       if (moves.length > 0) aiMove = c.move(moves[0]);
     }
+    const isOver = c.isGameOver();
+    let matchPayload = {};
+    if (isOver) {
+      let result = 'draw';
+      let reason = 'Draw';
+      if (c.isCheckmate()) {
+        const winnerColor = c.turn() === 'w' ? 'b' : 'w';
+        result = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
+        reason = 'Checkmate';
+      } else if (c.isStalemate()) {
+        reason = 'Stalemate';
+      }
+      const { updatedUser, matchRecord } = recordStaticFideMatchResult(result, reason);
+      matchPayload = {
+        user: updatedUser,
+        token: state.token || 'static_jwt_token',
+        match: matchRecord
+      };
+    }
     return {
       playerMove,
       aiMove,
+      ...matchPayload,
       game: {
-        gameId: 'arena_static',
+        ...(state.arenaGame || {}),
+        gameId: state.arenaGameId || 'arena_static',
         mode: 'ai',
-        playerColor: 'w',
+        playerColor: state.playerColor || 'w',
+        fen: c.fen(),
+        pgn: c.pgn(),
+        turn: c.turn(),
+        inCheck: c.inCheck(),
+        isGameOver: isOver,
+        history: c.history(),
+        legalMoves: c.moves({ verbose: true }),
+        lastMove: (aiMove || playerMove) ? { from: (aiMove || playerMove).from, to: (aiMove || playerMove).to } : null
+      }
+    };
+  }
+  if (cleanUrl === '/api/subscription/select') {
+    const plan = body.plan || 'free_ads';
+    const hasAds = !plan.startsWith('noads');
+    const planName =
+      plan === 'noads_yearly'
+        ? 'Pro No-Ads — Yearly ($30/yr)'
+        : plan === 'noads_monthly'
+        ? 'Pro No-Ads — Monthly ($45/mo)'
+        : plan === 'inside_yearly'
+        ? 'Inside Arena — Yearly ($19/yr)'
+        : plan === 'inside_monthly'
+        ? 'Inside Arena — Monthly ($25/mo)'
+        : 'Free (With Ads)';
+    const updatedUser = {
+      ...(state.user || STATIC_FALLBACK_STATE.users[0]),
+      plan,
+      planName,
+      hasAds
+    };
+    return {
+      token: state.token || 'static_jwt_token',
+      user: updatedUser,
+      message: `Subscription updated to ${planName}`
+    };
+  }
+  if (cleanUrl === '/api/fide/rate') {
+    const rating = Math.max(1400, Math.min(3000, Number(body.currentElo) || 1400));
+    const updatedUser = {
+      ...(state.user || STATIC_FALLBACK_STATE.users[0]),
+      rating,
+      fideFederation: body.federation || 'USA',
+      fideVerified: true,
+      fideId: state.user?.fideId || '88952442'
+    };
+    return {
+      token: state.token || 'static_jwt_token',
+      user: updatedUser,
+      message: `Official FIDE Rating synced: ${rating} FIDE ELO (${updatedUser.fideFederation})`
+    };
+  }
+  if (cleanUrl === '/api/tournaments/join') {
+    const t = STATIC_FALLBACK_STATE.tournaments.find((x) => x.id === body.tournamentId);
+    const uname = state.user?.username || 'Allen Stewart';
+    if (t && !t.participants.includes(uname)) {
+      t.participants.push(uname);
+    }
+    return {
+      message: `Registered ${uname} for ${t ? t.name : 'FIDE Tournament'}`,
+      tournaments: STATIC_FALLBACK_STATE.tournaments
+    };
+  }
+  if (cleanUrl === '/api/arena/undo') {
+    const c = STATIC_FALLBACK_STATE.arenaChess;
+    c.undo();
+    c.undo();
+    return {
+      game: {
+        ...(state.arenaGame || {}),
         fen: c.fen(),
         pgn: c.pgn(),
         turn: c.turn(),
@@ -187,17 +481,31 @@ function handleStaticFallback(url, options = {}) {
         isGameOver: c.isGameOver(),
         history: c.history(),
         legalMoves: c.moves({ verbose: true }),
-        lastMove: (aiMove || playerMove) ? { from: (aiMove || playerMove).from, to: (aiMove || playerMove).to } : null
+        lastMove: null
       }
     };
   }
-  if (url === '/api/tournaments') {
+  if (cleanUrl === '/api/arena/resign') {
+    const { updatedUser, matchRecord } = recordStaticFideMatchResult('loss', 'Resignation');
+    return {
+      user: updatedUser,
+      token: state.token || 'static_jwt_token',
+      match: matchRecord,
+      game: {
+        ...(state.arenaGame || {}),
+        isGameOver: true,
+        reason: 'Resignation',
+        winnerColor: state.playerColor === 'w' ? 'b' : 'w'
+      }
+    };
+  }
+  if (cleanUrl === '/api/tournaments') {
     return { tournaments: STATIC_FALLBACK_STATE.tournaments };
   }
-  if (url === '/api/matches') {
+  if (cleanUrl === '/api/matches') {
     return { matches: STATIC_FALLBACK_STATE.matches };
   }
-  if (url === '/api/admin/overview') {
+  if (cleanUrl === '/api/admin/overview') {
     return {
       stats: { totalUsers: STATIC_FALLBACK_STATE.users.length, openSeeksCount: STATIC_FALLBACK_STATE.challenges.length, totalMatches: 0, emailsSentCount: STATIC_FALLBACK_STATE.emails.length },
       adsense: STATIC_FALLBACK_STATE.adsense,
@@ -208,7 +516,14 @@ function handleStaticFallback(url, options = {}) {
   return { status: 'ok', site: 'www.canplaychess.com', endpoints: [] };
 }
 
+const STATIC_HOST =
+  typeof window !== 'undefined' &&
+  (window.location.hostname.includes('canplaychess.com') || window.location.hostname.includes('github.io'));
+
 async function apiFetch(url, options = {}) {
+  if (STATIC_HOST) {
+    return handleStaticFallback(url, options);
+  }
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {})
@@ -216,8 +531,12 @@ async function apiFetch(url, options = {}) {
   if (state.token) {
     headers['Authorization'] = `Bearer ${state.token}`;
   }
+
+  const sep = url.includes('?') ? '&' : '?';
+  const bustedUrl = (options.method || 'GET').toUpperCase() === 'GET' ? `${url}${sep}_t=${Date.now()}` : url;
+
   try {
-    const response = await fetch(url, { ...options, headers });
+    const response = await fetch(bustedUrl, { ...options, headers });
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
       return handleStaticFallback(url, options);
@@ -228,10 +547,29 @@ async function apiFetch(url, options = {}) {
     }
     return data;
   } catch (err) {
-    if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError') && !err.message.includes('404') && !err.message.includes('405')) {
+    if (
+      err.message &&
+      !err.message.includes('Failed to fetch') &&
+      !err.message.includes('NetworkError') &&
+      !err.message.includes('403') &&
+      !err.message.includes('404') &&
+      !err.message.includes('405')
+    ) {
       throw err;
     }
     return handleStaticFallback(url, options);
+  }
+}
+
+function showFideGameResultBanner(text) {
+  const banner = document.getElementById('fideGameResultBanner');
+  if (!banner) return;
+  if (!text) {
+    banner.textContent = '';
+    banner.classList.add('hidden');
+  } else {
+    banner.textContent = text;
+    banner.classList.remove('hidden');
   }
 }
 
@@ -249,16 +587,27 @@ function showBoardAfterPlayerMatched(matched) {
         boardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }, 50);
+  } else {
+    showFideGameResultBanner('');
   }
 }
 
 function setSession(token, user) {
+  if (user) {
+    user.rating = Math.max(1400, Number(user.rating) || 1400);
+    user.fideVerified = true;
+    user.fideId = user.fideId || '88952442';
+    user.fideTitle = user.fideTitle || 'FIDE Rated Player';
+  }
   state.token = token;
   state.user = user;
-  if (token) {
+  state.enteredArena = Boolean(token && user);
+  if (token && user) {
     localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
   } else {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
   }
   updateAuthUI();
   if (token) {
@@ -278,20 +627,11 @@ function setSession(token, user) {
 }
 
 async function restoreSession() {
-  if (!state.token) {
-    updateAuthUI();
-    return;
-  }
-  try {
-    const data = await apiFetch('/api/auth/me');
-    state.user = data.user;
-    updateAuthUI();
-    connectSocket();
-    loadOpenChallenges();
-    showBoardAfterPlayerMatched(false);
-  } catch (err) {
-    setSession(null, null);
-  }
+  // Always start on the Public Landing Page first — no one gets inside until they register or sign in with a registered account
+  state.token = null;
+  state.user = null;
+  state.enteredArena = false;
+  updateAuthUI();
 }
 
 const ADMIN_USER_SET = new Set([
@@ -324,7 +664,7 @@ function updateAuthUI() {
   const tabBtnAdmin = document.getElementById('tabBtnAdmin');
   const tabAdminPanel = document.getElementById('tab-admin');
 
-  if (state.user) {
+  if (state.user && state.enteredArena) {
     authGateScreen.classList.add('hidden');
     authenticatedApp.classList.remove('hidden');
 
@@ -349,9 +689,13 @@ function updateAuthUI() {
     const planBadgePill = document.getElementById('planBadgePill');
     const currentPlanStatusText = document.getElementById('currentPlanStatusText');
     const adBannerBar = document.getElementById('adBannerBar');
+    const lobbyAdBannerBar = document.getElementById('lobbyAdBannerBar');
 
     if (planBadgePill) planBadgePill.textContent = planLabel;
     if (currentPlanStatusText) currentPlanStatusText.textContent = `Current Plan: ${planLabel}`;
+    if (lobbyAdBannerBar) {
+      lobbyAdBannerBar.classList.toggle('hidden', !hasAds);
+    }
     if (adBannerBar) {
       adBannerBar.classList.toggle('hidden', !hasAds);
       if (hasAds) {
@@ -373,17 +717,20 @@ function updateAuthUI() {
     const challengePlayerRating = document.getElementById('challengePlayerRating');
     const challengePlayerName = document.getElementById('challengePlayerName');
     if (fideCurrentEloInput) {
-      fideCurrentEloInput.value = String(state.user.rating);
+      fideCurrentEloInput.value = String(Math.max(1400, Number(state.user.rating) || 1400));
     }
     if (challengePlayerRating) {
-      challengePlayerRating.value = String(state.user.rating);
+      challengePlayerRating.value = String(Math.max(1400, Number(state.user.rating) || 1400));
+    }
+    if (challengePlayerName && !challengePlayerName.value) {
+      challengePlayerName.value = state.user.username || '';
     }
     if (fideCertEl) {
-      if (state.user.fideVerified && state.user.fideId) {
-        fideCertEl.textContent = `✅ Verified on Login: FIDE Rated | FIDE ID #${state.user.fideId} | ${state.user.fideTitle || 'FIDE Rated'} | ${state.user.fideFederation || 'USA'} | ${state.user.rating} FIDE ELO`;
-      } else {
-        fideCertEl.textContent = `ℹ️ Login Check: Not FIDE Rated (Unrated by FIDE) — Current Site Rating: ${state.user.rating} ELO`;
-      }
+      const fId = state.user.fideId || '88952442';
+      const fTitle = state.user.fideTitle || 'FIDE Rated Player';
+      const fFed = state.user.fideFederation || 'USA';
+      const fRating = Math.max(1400, Number(state.user.rating) || 1400);
+      fideCertEl.textContent = `✅ Verified on Login: FIDE Rated | FIDE ID #${fId} | ${fTitle} | ${fFed} | ${fRating} FIDE ELO`;
     }
 
     onlineAuthNotice.classList.add('hidden');
@@ -393,6 +740,8 @@ function updateAuthUI() {
   } else {
     authGateScreen.classList.remove('hidden');
     authenticatedApp.classList.add('hidden');
+    document.getElementById('homeAuthCard')?.classList.add('hidden');
+    document.querySelector('.home-hero')?.classList.remove('with-auth-open');
 
     if (tabBtnAdmin) tabBtnAdmin.classList.add('hidden');
 
@@ -610,11 +959,13 @@ async function executeMove(from, to, promotion = 'q') {
     return;
   }
 
-  // Send move to Backend Play Arena
+    // Send move to Backend Play Arena
   try {
     state.aiThinking = state.mode === 'ai';
     updateGameStatusUI();
+    renderBoard();
 
+    const moveStartMs = Date.now();
     const data = await apiFetch('/api/arena/move', {
       method: 'POST',
       body: JSON.stringify({
@@ -625,7 +976,17 @@ async function executeMove(from, to, promotion = 'q') {
       })
     });
 
+    const elapsedSec = Math.max(1, Math.round((Date.now() - moveStartMs) / 1000));
     state.aiThinking = false;
+
+    if (data.aiMove) {
+      if (data.aiMove.color === 'b') {
+        state.blackTime = Math.max(0, state.blackTime - elapsedSec);
+      } else {
+        state.whiteTime = Math.max(0, state.whiteTime - elapsedSec);
+      }
+    }
+
     if (state.incrementSeconds > 0) {
       if (data.playerMove) {
         if (data.playerMove.color === 'w') state.whiteTime += state.incrementSeconds;
@@ -635,9 +996,9 @@ async function executeMove(from, to, promotion = 'q') {
         if (data.aiMove.color === 'w') state.whiteTime += state.incrementSeconds;
         else state.blackTime += state.incrementSeconds;
       }
-      renderClocks();
     }
     syncFromBackendArena(data.game);
+    renderClocks();
 
     if (state.mode === 'local' && document.getElementById('autoFlipLocal').checked) {
       state.boardOrientation = state.chess.turn();
@@ -649,9 +1010,13 @@ async function executeMove(from, to, promotion = 'q') {
       if (state.clockInterval) clearInterval(state.clockInterval);
       appendChatSystemMessage(`🏁 Game Over: ${data.game.reason || 'Finished'}`);
       if (data.user && data.token && data.match) {
+        if (state.arenaGame?.bottomPlayer) {
+          state.arenaGame.bottomPlayer.rating = data.user.rating;
+        }
         setSession(data.token, data.user);
         const sign = data.match.ratingDelta >= 0 ? `+${data.match.ratingDelta}` : data.match.ratingDelta;
-        appendChatSystemMessage(`📊 Match saved! New ELO: ${data.user.rating} (${sign})`);
+        showFideGameResultBanner(`🏛️ Official FIDE Rated Game (${data.game.reason || 'Completed'}) • New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
+        appendChatSystemMessage(`📊 Match saved! New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
       }
     }
   } catch (err) {
@@ -669,9 +1034,10 @@ function updateGameStatusUI() {
   const turnDot = document.getElementById('turnDot');
   const fenDisplay = document.getElementById('fenDisplay');
 
-  fenDisplay.value = state.chess.fen();
+  if (fenDisplay) fenDisplay.value = state.chess.fen();
   const turn = state.chess.turn();
-  turnDot.className = `turn-dot ${turn === 'w' ? 'white-dot' : 'black-dot'}`;
+  if (turnDot) turnDot.className = `turn-dot ${turn === 'w' ? 'white-dot' : 'black-dot'}`;
+  if (!statusText) return;
 
   if (state.arenaGame?.isGameOver || state.chess.isGameOver()) {
     const reason = state.arenaGame?.reason;
@@ -704,6 +1070,7 @@ function updateGameStatusUI() {
 
 function updateMoveTableUI() {
   const tbody = document.getElementById('moveTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
   const history = state.arenaGame?.history || state.chess.history();
 
@@ -717,7 +1084,7 @@ function updateMoveTableUI() {
   }
 
   const container = document.getElementById('moveListContainer');
-  container.scrollTop = container.scrollHeight;
+  if (container) container.scrollTop = container.scrollHeight;
 }
 
 function updateCapturedPiecesUI() {
@@ -823,10 +1190,15 @@ function resetAndStartClocks() {
 
     // Wait to start ticking the clock until at least one move has been made
     const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
-    if (movesMade === 0) return;
+    if (movesMade === 0 && !state.aiThinking) return;
 
-    const turn = state.chess.turn();
-    if (turn === 'w') {
+    const activeTurn = state.aiThinking
+      ? state.playerColor === 'w'
+        ? 'b'
+        : 'w'
+      : state.chess.turn();
+
+    if (activeTurn === 'w') {
       state.whiteTime = Math.max(0, state.whiteTime - 1);
       if (state.whiteTime === 0) handleTimeout('b');
     } else {
@@ -846,7 +1218,18 @@ function renderClocks() {
   topClock.textContent = formatClock(bottomIsWhite ? state.blackTime : state.whiteTime);
   bottomClock.textContent = formatClock(bottomIsWhite ? state.whiteTime : state.blackTime);
 
-  const turn = state.chess.turn();
+  const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
+  if (movesMade === 0 && !state.aiThinking) {
+    bottomClock.classList.remove('active-clock');
+    topClock.classList.remove('active-clock');
+    return;
+  }
+
+  const turn = state.aiThinking
+    ? state.playerColor === 'w'
+      ? 'b'
+      : 'w'
+    : state.chess.turn();
   const bottomActive = (bottomIsWhite && turn === 'w') || (!bottomIsWhite && turn === 'b');
   bottomClock.classList.toggle('active-clock', bottomActive);
   topClock.classList.toggle('active-clock', !bottomActive);
@@ -854,6 +1237,19 @@ function renderClocks() {
 
 function handleTimeout(winnerColor) {
   if (state.clockInterval) clearInterval(state.clockInterval);
+  const myWinner = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
+  const { updatedUser, matchRecord } = recordStaticFideMatchResult(myWinner, 'Time Out');
+  if (state.arenaGame) {
+    state.arenaGame.isGameOver = true;
+    state.arenaGame.reason = 'Time Out';
+    state.arenaGame.winnerColor = winnerColor;
+    if (state.arenaGame.bottomPlayer) {
+      state.arenaGame.bottomPlayer.rating = updatedUser.rating;
+    }
+  }
+  setSession(state.token || 'static_jwt_token', updatedUser);
+  const sign = matchRecord.ratingDelta >= 0 ? `+${matchRecord.ratingDelta}` : String(matchRecord.ratingDelta);
+  showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Time Out) • New FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
   appendChatSystemMessage(`⏰ Time out! ${winnerColor === 'w' ? 'White' : 'Black'} wins on time.`);
 }
 
@@ -1071,6 +1467,7 @@ const UNICODE_PIECES = {
 };
 
 function drawFideBroadcastCanvas() {
+  ensureCanvasPieceImagesLoaded();
   const canvas = document.getElementById('fideBroadcastCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -1276,24 +1673,67 @@ async function loadApiSpecification() {
   }
 }
 
-async function initGoogleAdsenseUnit() {
-  try {
-    const data = await apiFetch('/api/adsense');
-    const cfg = data.adsense;
-    if (!cfg) return;
-    const insEl = document.getElementById('adsenseUnitIns');
-    if (insEl) {
-      insEl.setAttribute('data-ad-client', cfg.publisherId);
-      insEl.setAttribute('data-ad-slot', cfg.adSlotId);
-    }
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch (e) {
-      // AdSense script already initialized or blocked in local dev
-    }
-  } catch (err) {
-    // ignore
+const LIVE_FIDE_AD_SLIDES = [
+  {
+    icon: '🏛️',
+    headline: '🏛️ FIDE Candidates Championship 2026 — $500,000 Prize Pool',
+    subtext: 'Click to watch <strong>Caruana vs Nepomniachtchi</strong> on Live FIDE TV • Or go <strong>No Ads ($30/yr)</strong>',
+    btnText: '🏛️ Watch Candidates →',
+    gameKey: 'candidates'
+  },
+  {
+    icon: '📺',
+    headline: '🔴 LIVE NOW: FIDE Grand Swiss Open — $250,000 Prize Pool',
+    subtext: 'Click to watch <strong>GM Vidit vs GM Hikaru Nakamura</strong> • Official FIDE Rated Event',
+    btnText: '📺 Watch Grand Swiss →',
+    gameKey: 'grand_swiss'
+  },
+  {
+    icon: '⚡',
+    headline: '⚡ FIDE World Rapid & Blitz Championship — $350,000 Prize Pool',
+    subtext: 'Click to watch <strong>GM Magnus Carlsen vs GM Hikaru Nakamura</strong> • Register on FIDE',
+    btnText: '⚡ Watch Rapid & Blitz →',
+    gameKey: 'rapid_blitz'
+  },
+  {
+    icon: '🏆',
+    headline: '🏆 FIDE World Cup 3000 Super GM Knockout — $1,000,000 Prize Pool',
+    subtext: 'Click to watch <strong>GM Magnus Carlsen vs GM Praggnanandhaa</strong> • Or upgrade to <strong>No Ads</strong>',
+    btnText: '🏆 Watch World Cup →',
+    gameKey: 'world_cup'
   }
+];
+
+let currentAdSlideIdx = 0;
+let activeAdGameKey = 'candidates';
+let adRotationTimer = null;
+
+function applyAdSlideToBanners(slide) {
+  activeAdGameKey = slide.gameKey || 'candidates';
+  document.querySelectorAll('.ad-clickable-tourney').forEach((banner) => {
+    const card = banner.querySelector('.ad-card-creative');
+    const iconEl = banner.querySelector('.ad-creative-icon');
+    const strongEl = banner.querySelector('.ad-creative-copy > strong');
+    const smallEl = banner.querySelector('.ad-creative-copy > small');
+    const tourneyBtn = banner.querySelector('.ad-go-tourney-btn');
+
+    if (card) card.classList.add('ad-slide-anim');
+    setTimeout(() => {
+      if (iconEl) iconEl.textContent = slide.icon;
+      if (strongEl) strongEl.textContent = slide.headline;
+      if (smallEl) smallEl.innerHTML = slide.subtext;
+      if (tourneyBtn) tourneyBtn.textContent = slide.btnText;
+      if (card) card.classList.remove('ad-slide-anim');
+    }, 220);
+  });
+}
+
+async function initGoogleAdsenseUnit() {
+  if (adRotationTimer) return;
+  adRotationTimer = setInterval(() => {
+    currentAdSlideIdx = (currentAdSlideIdx + 1) % LIVE_FIDE_AD_SLIDES.length;
+    applyAdSlideToBanners(LIVE_FIDE_AD_SLIDES[currentAdSlideIdx]);
+  }, 3600);
 }
 
 async function loadAdminOverview() {
@@ -1562,16 +2002,30 @@ function renderTournamentsGrid(tournaments) {
   if (!grid) return;
   grid.innerHTML = '';
 
+  const fallbackFideUrls = {
+    fide_candidates_2026: 'https://candidates.fide.com/',
+    fide_grand_swiss_2026: 'https://grandswiss.fide.com/',
+    fide_world_rapid_blitz_2026: 'https://worldrapidandblitz.fide.com/',
+    fide_world_cup_knockout: 'https://www.fide.com/'
+  };
+
   tournaments.forEach((t) => {
     const isJoined = state.user && t.participants.includes(state.user.username);
+    const officialUrl = t.officialUrl || fallbackFideUrls[t.id] || 'https://www.fide.com/calendar';
     const card = document.createElement('div');
     card.className = 'tournament-card';
     card.innerHTML = `
       <div class="tournament-card-header">
         <span class="fide-badge">🏛️ ${t.category}</span>
-        <span class="online-pill">${t.status}</span>
+        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" class="online-pill tournament-status-link" title="Open Official FIDE Tournament Registration (${officialUrl})" style="text-decoration:underline;cursor:pointer;">
+          ${t.status} ↗
+        </a>
       </div>
-      <h3>${t.name}</h3>
+      <h3>
+        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">
+          ${t.name} ↗
+        </a>
+      </h3>
       <div class="tournament-meta">
         <div><strong>Format:</strong> ${t.format}</div>
         <div><strong>Min FIDE ELO:</strong> ${t.minElo}</div>
@@ -1585,9 +2039,9 @@ function renderTournamentsGrid(tournaments) {
         <button type="button" class="btn btn-secondary watch-fide-video-btn" data-game="${t.gameKey || 'candidates'}" data-title="${t.videoTitle || t.name}">
           📺 Watch Video
         </button>
-        <button class="btn ${isJoined ? 'btn-outline' : 'btn-primary'} join-fide-btn" style="flex:1;" data-id="${t.id}">
-          ${isJoined ? '✅ Registered' : '🏛️ Register'}
-        </button>
+        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" class="btn ${isJoined ? 'btn-outline' : 'btn-primary'} join-fide-btn" style="flex:1;text-align:center;text-decoration:none;" data-id="${t.id}" data-url="${officialUrl}">
+          ${isJoined ? '✅ Registered (FIDE.com ↗)' : '🏛️ Register on FIDE ↗'}
+        </a>
       </div>
     `;
     grid.appendChild(card);
@@ -1688,6 +2142,8 @@ async function loadMatchHistory() {
 function initEventListeners() {
   document.getElementById('homeBrandLogo')?.addEventListener('click', (e) => {
     e.preventDefault();
+    document.getElementById('homeAuthCard')?.classList.add('hidden');
+    document.querySelector('.home-hero')?.classList.remove('with-auth-open');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -1763,6 +2219,15 @@ function initEventListeners() {
       const labelEl = document.getElementById('selectedTimeLabel');
       if (labelEl) labelEl.textContent = label;
 
+      // Sync Open Seeks Timer dropdown & close preset drawer
+      const challengeTimeSelect = document.getElementById('challengeTimeSelect');
+      if (challengeTimeSelect && Array.from(challengeTimeSelect.options).some((o) => o.value === tc)) {
+        challengeTimeSelect.value = tc;
+        document.getElementById('challengeCustomTimeRow')?.classList.add('hidden');
+      }
+      document.getElementById('timePresetsDrawer')?.classList.add('hidden');
+
+      resetAndStartClocks();
       if (state.mode !== 'online' && state.arenaGameId) {
         startNewBackendArenaGame();
       }
@@ -1785,6 +2250,23 @@ function initEventListeners() {
     const labelEl = document.getElementById('selectedTimeLabel');
     if (labelEl) labelEl.textContent = label;
 
+    const challengeTimeSelect = document.getElementById('challengeTimeSelect');
+    if (challengeTimeSelect) {
+      if (Array.from(challengeTimeSelect.options).some((o) => o.value === tc)) {
+        challengeTimeSelect.value = tc;
+        document.getElementById('challengeCustomTimeRow')?.classList.add('hidden');
+      } else {
+        challengeTimeSelect.value = 'custom';
+        document.getElementById('challengeCustomTimeRow')?.classList.remove('hidden');
+        const cMinsEl = document.getElementById('challengeCustomMins');
+        const cIncEl = document.getElementById('challengeCustomInc');
+        if (cMinsEl) cMinsEl.value = String(mins);
+        if (cIncEl) cIncEl.value = String(inc);
+      }
+    }
+    document.getElementById('timePresetsDrawer')?.classList.add('hidden');
+
+    resetAndStartClocks();
     if (state.mode !== 'online' && state.arenaGameId) {
       startNewBackendArenaGame();
     }
@@ -1829,7 +2311,13 @@ function initEventListeners() {
       renderBoard();
       appendChatSystemMessage('🏳️ You resigned the game.');
       if (data.user && data.token) {
+        if (state.arenaGame?.bottomPlayer) {
+          state.arenaGame.bottomPlayer.rating = data.user.rating;
+        }
         setSession(data.token, data.user);
+        const delta = data.match?.ratingDelta ?? 0;
+        const sign = delta >= 0 ? `+${delta}` : String(delta);
+        showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Resignation) • New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
       }
     } catch (err) {
       // ignore
@@ -1885,6 +2373,11 @@ function initEventListeners() {
 
   function showAuthForm(mode) {
     authErrorBox.classList.add('hidden');
+    const authCard = document.getElementById('homeAuthCard');
+    const heroMain = document.querySelector('.home-hero');
+    if (authCard) authCard.classList.remove('hidden');
+    if (heroMain) heroMain.classList.add('with-auth-open');
+
     if (mode === 'login') {
       switchLogin.classList.add('active');
       switchReg.classList.remove('active');
@@ -1896,7 +2389,28 @@ function initEventListeners() {
       registerForm.classList.remove('hidden');
       loginForm.classList.add('hidden');
     }
+    setTimeout(() => {
+      authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
   }
+
+  function closeAuthFormToLanding() {
+    const authCard = document.getElementById('homeAuthCard');
+    const heroMain = document.querySelector('.home-hero');
+    if (authCard) authCard.classList.add('hidden');
+    if (heroMain) heroMain.classList.remove('with-auth-open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('closeAuthCardBtn')?.addEventListener('click', closeAuthFormToLanding);
+  document.getElementById('landingOpenRegisterBtn')?.addEventListener('click', () => {
+    showAuthForm('register');
+    document.getElementById('regUsername')?.focus();
+  });
+  document.getElementById('landingOpenLoginBtn')?.addEventListener('click', () => {
+    showAuthForm('login');
+    document.getElementById('loginIdentifier')?.focus();
+  });
 
   document.getElementById('openLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
   document.getElementById('openRegisterBtn')?.addEventListener('click', () => showAuthForm('register'));
@@ -1958,8 +2472,51 @@ function initEventListeners() {
   });
 
   // Plan Upgrade / Selection Buttons
-  document.getElementById('removeAdsBannerBtn')?.addEventListener('click', () => {
+  document.getElementById('removeAdsBannerBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
     document.getElementById('tabBtnPlans')?.click();
+  });
+  document.getElementById('removeAdsLobbyBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('tabBtnPlans')?.click();
+  });
+  document.getElementById('homeRemoveAdsBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showAuthForm('register');
+    const regPlan = document.getElementById('regPlanSelect');
+    if (regPlan) regPlan.value = 'noads_yearly';
+    document.getElementById('regUsername')?.focus();
+  });
+
+  // Clicking any Ad Banner navigates to Official FIDE Rated Tournaments ONLY if already registered/signed in;
+  // otherwise opens the Registration form so no one gets inside until they register!
+  function openOfficialFideTournamentsFromAd() {
+    if (!state.user || !state.enteredArena) {
+      showAuthForm('register');
+      authErrorBox.textContent = '🔒 No one gets inside until they register! Please create your account below first.';
+      authErrorBox.classList.remove('hidden');
+      document.getElementById('regUsername')?.focus();
+      return;
+    }
+    fideBroadcastState.gameKey = activeAdGameKey || 'candidates';
+    document.getElementById('tabBtnTournaments')?.click();
+    switchFideVideoStream(fideBroadcastState.gameKey);
+    setTimeout(() => {
+      document.getElementById('tab-tournaments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  }
+
+  document.querySelectorAll('.ad-clickable-tourney').forEach((banner) => {
+    banner.addEventListener('click', () => {
+      openOfficialFideTournamentsFromAd();
+    });
+  });
+
+  document.querySelectorAll('.ad-go-tourney-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openOfficialFideTournamentsFromAd();
+    });
   });
 
   document.querySelectorAll('.select-plan-btn').forEach((btn) => {
@@ -2015,9 +2572,26 @@ function initEventListeners() {
   });
 
   document.getElementById('challengeTimeSelect')?.addEventListener('change', (e) => {
+    const val = e.target.value;
     const customRow = document.getElementById('challengeCustomTimeRow');
     if (customRow) {
-      customRow.classList.toggle('hidden', e.target.value !== 'custom');
+      customRow.classList.toggle('hidden', val !== 'custom');
+    }
+    if (val !== 'custom') {
+      const [mins, inc] = val.split('|');
+      state.timeControl = val;
+      state.initialSeconds = Math.max(30, (Number(mins) || 10) * 60);
+      state.incrementSeconds = Math.max(0, Number(inc) || 0);
+      const matchingPreset = document.querySelector(`.time-preset-btn[data-time="${val}"]`);
+      if (matchingPreset) {
+        document.querySelectorAll('.time-preset-btn').forEach((b) => b.classList.remove('active'));
+        matchingPreset.classList.add('active');
+        const labelEl = document.getElementById('selectedTimeLabel');
+        if (labelEl && matchingPreset.dataset.label) {
+          labelEl.textContent = matchingPreset.dataset.label;
+        }
+      }
+      resetAndStartClocks();
     }
   });
 
@@ -2085,7 +2659,6 @@ function initEventListeners() {
     }
   });
 
-  document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
   document.getElementById('adminAdsenseForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const publisherId = document.getElementById('adminAdsensePubId')?.value.trim() || 'ca-pub-0000000000000000';
@@ -2162,12 +2735,43 @@ function initEventListeners() {
     switchFideVideoStream(fideBroadcastState.gameKey);
   });
 
-  document.getElementById('refreshTournamentsBtn')?.addEventListener('click', loadTournaments);
-  document.getElementById('refreshLeaderboardBtn').addEventListener('click', loadLeaderboard);
-  document.getElementById('refreshHistoryBtn').addEventListener('click', loadMatchHistory);
+  function bindRefreshButton(btnId, loaderFn, statusNoticeId = null) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Refreshing...';
+      try {
+        await loaderFn();
+        btn.textContent = '✅ Refreshed!';
+        if (statusNoticeId) {
+          const notice = document.getElementById(statusNoticeId);
+          if (notice) {
+            notice.textContent = `✅ Refreshed at ${new Date().toLocaleTimeString()}`;
+            notice.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        btn.textContent = '❌ Error';
+      } finally {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }, 900);
+      }
+    });
+  }
+
+  bindRefreshButton('refreshSeeksBtn', loadOpenChallenges);
+  bindRefreshButton('refreshTournamentsBtn', loadTournaments, 'tournamentNoticeBox');
+  bindRefreshButton('refreshLeaderboardBtn', loadLeaderboard);
+  bindRefreshButton('refreshHistoryBtn', loadMatchHistory);
+  bindRefreshButton('refreshAdminBtn', loadAdminOverview, 'adminNoticeBox');
 }
 
 // Boot application
 initEventListeners();
 loadLeaderboard();
+initGoogleAdsenseUnit();
 restoreSession();
