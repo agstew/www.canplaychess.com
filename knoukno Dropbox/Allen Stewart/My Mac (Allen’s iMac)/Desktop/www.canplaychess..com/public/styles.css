@@ -28,6 +28,19 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
 }
 
 html,
@@ -40,6 +53,8 @@ body {
   overflow-x: clip;
   display: flex;
   flex-direction: column;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .hidden {
@@ -671,10 +686,11 @@ body:not(.is-admin) .admin-only {
   grid-template-columns: minmax(0, 1fr) 260px;
 }
 
-/* When on the New Board Page (#board after clicking "♟️ Start Game"): Show Board on Left + Right-Side Timer/Draw/Resign Box + Ads on Right */
+/* When on the New Board Page (#board / #arena): Show Board on Left + Right-Side Timer/Draw/Resign Box + One Ad Pushed Far Right */
 .board-standalone-view.board-page-mode {
-  grid-template-columns: auto minmax(260px, 520px);
-  max-width: 1060px;
+  grid-template-columns: auto 1fr;
+  max-width: 1380px;
+  width: 100%;
 }
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
@@ -682,7 +698,15 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode .board-right-side-columns {
-  grid-template-columns: minmax(220px, 260px) minmax(200px, 240px);
+  grid-template-columns: 265px 250px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.board-standalone-view.board-page-mode #adBannerBar {
+  justify-self: end;
+  margin-left: auto;
+  width: 250px;
 }
 
 .board-right-match-box {
@@ -1200,7 +1224,12 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 .board-square-wrap {
   position: relative;
   width: var(--board-custom-size, 360px);
-  max-width: 100%;
+  height: var(--board-custom-size, 360px);
+  min-width: var(--board-custom-size, 360px);
+  min-height: var(--board-custom-size, 360px);
+  max-width: var(--board-custom-size, 360px);
+  max-height: var(--board-custom-size, 360px);
+  flex-shrink: 0;
   margin: 0 auto;
   aspect-ratio: 1 / 1;
   background: #231911;
@@ -1209,24 +1238,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 }
 
 .board-resize-handle {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(251, 191, 36, 0.85);
-  color: #fbbf24;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: nwse-resize;
-  z-index: 12;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  user-select: none;
-  touch-action: none;
-  transition: transform 0.12s ease, background 0.15s ease;
+  display: none !important;
 }
 
 .board-resize-handle:hover {
@@ -1373,8 +1385,8 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   border-radius: 6px;
   overflow: hidden;
   user-select: none;

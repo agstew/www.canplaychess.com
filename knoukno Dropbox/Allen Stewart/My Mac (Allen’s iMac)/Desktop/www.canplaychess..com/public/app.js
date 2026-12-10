@@ -1448,7 +1448,7 @@ function showBoardAfterPlayerMatched(matched) {
     }
     if (typeof window.applyCustomBoardSize === 'function') {
       const savedPx = Number(localStorage.getItem('canplaychess_board_size')) || 360;
-      window.applyCustomBoardSize(savedPx > 460 ? 360 : savedPx);
+      window.applyCustomBoardSize(Math.max(240, Math.min(640, savedPx)));
     }
     updatePlayerBars();
     renderBoard();
@@ -1969,7 +1969,7 @@ function loadAdminData() {
   loadApiSpecification();
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
@@ -2089,11 +2089,13 @@ window.navigateToRoute = navigateToRoute;
 // =========================================================
 const REACT_NAV_ITEMS = [
   { id: 'tabBtnArena', route: 'arena', label: '♟︎ Play Arena' },
+  { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
   { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
+  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' },
   { id: 'tabBtnAdmin', route: 'admin', label: '🛡️ Admin', adminOnly: true }
 ];
 
@@ -2196,6 +2198,18 @@ function CanPlayChessReactNavbar() {
       { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
       REACT_NAV_ITEMS.map((item) => {
         if (item.adminOnly && !adminAllowed) return null;
+        if (item.externalHref) {
+          return React.createElement(
+            'a',
+            {
+              key: item.route,
+              href: item.externalHref,
+              id: item.id,
+              className: 'nav-tab'
+            },
+            item.label
+          );
+        }
         const isActive =
           currentView === item.route ||
           (currentView === 'board' && item.route === 'arena') ||
@@ -3169,10 +3183,12 @@ async function executeMove(from, to, promotion = 'q') {
     if (state.aiThinkAbortId !== myAbortId) return;
     state.aiThinking = false;
 
-    if (data.aiMove && statusBadge) {
+    if (data.aiMove) {
       playChessMoveSound(data.aiMove.captured ? 'capture' : 'move');
       const oppNameLabel = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'AI';
-      statusBadge.textContent = `✅ ${oppNameLabel} Played ${data.aiMove.san}`;
+      if (statusBadge) {
+        statusBadge.textContent = `✅ ${oppNameLabel} Played ${data.aiMove.san}`;
+      }
       showFideGameResultBanner(`♟︎ You played ${previewMove?.san || from + '-' + to} • ${oppNameLabel} played ${data.aiMove.san} — Your Turn!`);
     } else if (statusBadge) {
       statusBadge.textContent = `⚡ ${lvlInfo.seconds}s Think • ${lvlInfo.rating} FIDE`;
@@ -3312,9 +3328,12 @@ function updatePlayerBars() {
   const topRateBadge = document.getElementById('topPlayerRateBadge');
   const bottomRateBadge = document.getElementById('bottomPlayerRateBadge');
   const isCasual = state.rateMode === 'casual';
-  if (bottomRateBadge) {
-    bottomRateBadge.textContent = isCasual ? '☕ Casual' : '🏛️ FIDE Rated';
-  }
+  document.querySelectorAll('.rate-mode-btn').forEach((b) => {
+    const active = b.dataset.rate === (isCasual ? 'casual' : 'rated');
+    b.classList.toggle('active', active);
+    b.classList.toggle('btn-primary', active);
+    b.classList.toggle('btn-secondary', !active);
+  });
   if (!topName || !bottomName) return;
 
   const myName = state.user ? state.user.username : 'You (Guest)';
@@ -3322,7 +3341,8 @@ function updatePlayerBars() {
 
   bottomAvatar.textContent = state.playerColor === 'b' ? '♚' : '♔';
   bottomName.textContent = myName;
-  bottomElo.textContent = `${myElo} FIDE`;
+  bottomElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
+  bottomElo.classList.toggle('hidden', isCasual);
 
   // Keep Top Player Bar opponent blank until a person picks one from Play Online — All People (or starts a game)
   if (!state.opponentPicked && !state.activeOnlinePerson) {
@@ -3333,22 +3353,20 @@ function updatePlayerBars() {
       topElo.classList.add('hidden');
     }
     if (topRateBadge) {
-      topRateBadge.textContent = '';
       topRateBadge.classList.add('hidden');
     }
     return;
   }
 
-  if (topElo) topElo.classList.remove('hidden');
+  if (topElo) topElo.classList.toggle('hidden', isCasual);
   if (topRateBadge) {
     topRateBadge.classList.remove('hidden');
-    topRateBadge.textContent = isCasual ? '☕ Casual Game' : '🏛️ FIDE Rated Game';
   }
 
   if (state.activeOnlinePerson) {
     if (topAvatar) topAvatar.textContent = state.playerColor === 'b' ? '♔' : '♚';
     topName.textContent = state.activeOnlinePerson.name;
-    if (topElo) topElo.textContent = `${state.activeOnlinePerson.rating || 1406} FIDE`;
+    if (topElo) topElo.textContent = isCasual ? 'Unrated' : `${state.activeOnlinePerson.rating || 1406} FIDE`;
     return;
   }
 
@@ -3359,11 +3377,13 @@ function updatePlayerBars() {
 
     topAvatar.textContent = topData.avatar;
     topName.textContent = topData.name;
-    topElo.textContent = `${topData.rating} FIDE`;
+    topElo.textContent = isCasual ? 'Unrated' : `${topData.rating} FIDE`;
+    topElo.classList.toggle('hidden', isCasual);
 
     bottomAvatar.textContent = bottomData.avatar;
     bottomName.textContent = bottomData.name;
-    bottomElo.textContent = `${bottomData.rating} FIDE`;
+    bottomElo.textContent = isCasual ? 'Unrated' : `${bottomData.rating} FIDE`;
+    bottomElo.classList.toggle('hidden', isCasual);
     return;
   }
 
@@ -3375,11 +3395,13 @@ function updatePlayerBars() {
 
     topAvatar.textContent = '🤖';
     topName.textContent = aiLabel;
-    topElo.textContent = `${aiElo} FIDE`;
+    topElo.textContent = isCasual ? 'Unrated' : `${aiElo} FIDE`;
+    topElo.classList.toggle('hidden', isCasual);
   } else if (state.mode === 'local') {
     topAvatar.textContent = '♚';
     topName.textContent = 'Player 2 (Black)';
-    topElo.textContent = `${myElo} FIDE`;
+    topElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
+    topElo.classList.toggle('hidden', isCasual);
   }
 }
 
@@ -5377,16 +5399,21 @@ function initEventListeners() {
     if (frame) {
       frame.style.setProperty('--board-custom-size', `${clamped}px`);
       frame.style.width = `${clamped + 56}px`;
+      frame.style.minWidth = `${clamped + 56}px`;
       frame.style.maxWidth = `${clamped + 56}px`;
     }
     if (wrap) {
       wrap.style.setProperty('--board-custom-size', `${clamped}px`);
       wrap.style.width = `${clamped}px`;
       wrap.style.height = `${clamped}px`;
-      wrap.style.maxWidth = '100%';
+      wrap.style.minWidth = `${clamped}px`;
+      wrap.style.minHeight = `${clamped}px`;
+      wrap.style.maxWidth = `${clamped}px`;
+      wrap.style.maxHeight = `${clamped}px`;
     }
     if (row) {
       row.style.setProperty('--board-custom-size', `${clamped}px`);
+      row.style.width = `${clamped + 38}px`;
       row.style.maxWidth = `${clamped + 38}px`;
     }
     if (badge) {
@@ -5398,71 +5425,20 @@ function initEventListeners() {
 
   document.getElementById('boardSmallerBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const wrap = document.getElementById('boardSquareWrap');
-    const base = wrap && wrap.getBoundingClientRect().width > 100
-      ? Math.round(wrap.getBoundingClientRect().width)
-      : (currentBoardSizePx || 360);
-    applyCustomBoardSize(base - 40);
+    applyCustomBoardSize((currentBoardSizePx || 360) - 40);
   });
 
   document.getElementById('boardBiggerBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const wrap = document.getElementById('boardSquareWrap');
-    const base = wrap && wrap.getBoundingClientRect().width > 100
-      ? Math.round(wrap.getBoundingClientRect().width)
-      : (currentBoardSizePx || 360);
-    applyCustomBoardSize(base + 40);
+    applyCustomBoardSize((currentBoardSizePx || 360) + 40);
   });
 
+  // Hide corner #boardResizeHandle so clicking h1/corner squares never resizes the board mid-game
   const resizeHandle = document.getElementById('boardResizeHandle');
   if (resizeHandle) {
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let startWidth = 360;
-    let moved = false;
-
-    resizeHandle.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragging = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      const wrap = document.getElementById('boardSquareWrap');
-      startWidth = wrap && wrap.getBoundingClientRect().width > 100
-        ? Math.round(wrap.getBoundingClientRect().width)
-        : (currentBoardSizePx || 360);
-      resizeHandle.setPointerCapture?.(e.pointerId);
-    });
-
-    resizeHandle.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const delta = Math.max(e.clientX - startX, e.clientY - startY);
-      if (Math.abs(delta) > 4) moved = true;
-      applyCustomBoardSize(startWidth + delta);
-    });
-
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (!moved) {
-        const wrap = document.getElementById('boardSquareWrap');
-        const cur = wrap && wrap.getBoundingClientRect().width > 100
-          ? Math.round(wrap.getBoundingClientRect().width)
-          : (currentBoardSizePx || 360);
-        const presets = [280, 320, 360, 420, 480, 560];
-        const nextPreset = presets.find((p) => p > cur + 12) || presets[0];
-        applyCustomBoardSize(nextPreset);
-      }
-      try {
-        resizeHandle.releasePointerCapture?.(e.pointerId);
-      } catch (err) {
-        // ignore
-      }
-    };
-    resizeHandle.addEventListener('pointerup', endDrag);
-    resizeHandle.addEventListener('pointercancel', endDrag);
+    resizeHandle.classList.add('hidden');
+    resizeHandle.hidden = true;
+    resizeHandle.style.display = 'none';
   }
   applyCustomBoardSize(currentBoardSizePx || 360);
 
@@ -6235,7 +6211,7 @@ function initEventListeners() {
   });
 
   function setGameRateMode(mode) {
-    const cleanMode = mode === 'casual' ? 'casual' : 'rated';
+    const cleanMode = mode === 'casual' || mode === 'unrated' ? 'casual' : 'rated';
     state.rateMode = cleanMode;
     document.querySelectorAll('.rate-mode-btn').forEach((b) => {
       const active = b.dataset.rate === cleanMode;
@@ -6246,6 +6222,11 @@ function initEventListeners() {
     const rateSelect = document.getElementById('gameRateSelect');
     if (rateSelect) rateSelect.value = cleanMode;
     updatePlayerBars();
+    showFideGameResultBanner(
+      cleanMode === 'casual'
+        ? '⚪ Match Mode set to Unrated (No ELO Rating Change)'
+        : '🏛️ Match Mode set to Rated (Official FIDE ELO Rated Match)'
+    );
   }
 
   document.querySelectorAll('.rate-mode-btn').forEach((btn) => {
@@ -6395,7 +6376,7 @@ function initEventListeners() {
 
     if (paFriendTbody) {
       if (allPeople.length === 0) {
-        paFriendTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.65rem;">No friends added yet.</td></tr>';
+        paFriendTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.65rem;">No one in the list yet.</td></tr>';
       } else {
         paFriendTbody.innerHTML = allPeople
           .map(
@@ -6711,12 +6692,14 @@ function initEventListeners() {
       b.classList.toggle('btn-secondary', !isMatch);
     });
     document.querySelectorAll('.online-page-tc-select, #addPersonTcSelect, #boardAddPersonTc').forEach((sel) => {
-      if (!Array.from(sel.options).some((o) => o.value === cleanTc)) {
-        const opt = document.createElement('option');
-        opt.value = cleanTc;
-        opt.textContent = targetLabel;
-        sel.insertBefore(opt, sel.firstChild);
+      let existingOpt = Array.from(sel.options).find((o) => o.value === cleanTc);
+      if (!existingOpt) {
+        existingOpt = document.createElement('option');
+        existingOpt.value = cleanTc;
+        existingOpt.dataset.customOpt = 'true';
+        sel.insertBefore(existingOpt, sel.firstChild);
       }
+      existingOpt.textContent = targetLabel;
       sel.value = cleanTc;
     });
     currentOnlinePageTc = cleanTc;
@@ -6750,13 +6733,24 @@ function initEventListeners() {
     sel.addEventListener('change', (e) => {
       const val = e.target.value || '15|10';
       if (val === 'custom') {
-        const box = sel.closest('aside, section, div');
-        const mInput = box?.querySelector('input[placeholder="Mins"]') || document.getElementById('boardRightCustomMins');
-        const iInput = box?.querySelector('input[placeholder="+Sec"]') || document.getElementById('boardRightCustomInc');
+        const container = sel.closest('aside, section') || document;
+        const mInput =
+          container.querySelector('input[placeholder="Mins"], #paCustomMins') ||
+          document.getElementById('boardRightCustomMins');
+        const iInput =
+          container.querySelector('input[placeholder="+Sec"], #paCustomInc') ||
+          document.getElementById('boardRightCustomInc');
         const mins = Math.max(1, Math.min(180, Number(mInput?.value) || 10));
         const inc = Math.max(0, Math.min(180, Number(iInput?.value) || 0));
         applySelectedTimeControlEverywhere(`${mins}|${inc}`);
-        mInput?.focus();
+        if (mInput) {
+          mInput.style.borderColor = '#fbbf24';
+          mInput.style.boxShadow = '0 0 0 2px rgba(251,191,36,0.45)';
+          setTimeout(() => {
+            mInput.focus();
+            mInput.select?.();
+          }, 20);
+        }
         return;
       }
       applySelectedTimeControlEverywhere(val);
@@ -6842,29 +6836,197 @@ function initEventListeners() {
     resetAndStartClocks();
   });
 
-  [
+  function handlePlayOnlineGoClick() {
+    const selEl = document.getElementById('peopleBoxTimerSelect') || document.getElementById('playersPageTimerSelect');
+    let tc = selEl?.value || currentOnlinePageTc || state.timeControl || '15|10';
+    if (tc === 'custom') {
+      const mins = Math.max(1, Math.min(180, Number(document.getElementById('peopleBoxCustomMins')?.value) || 10));
+      const inc = Math.max(0, Math.min(180, Number(document.getElementById('peopleBoxCustomInc')?.value) || 5));
+      tc = `${mins}|${inc}`;
+    }
+    applySelectedTimeControlEverywhere(tc);
+
+    const currentUser = AppState.user || state.user;
+    const playerName = currentUser?.username || 'Player';
+    const playerElo = Math.max(1000, Math.min(3000, Number(currentUser?.rating) || 1400));
+    const chosenCol = currentOnlinePageColor || '⚪ White';
+    const isCasual = state.rateMode === 'casual';
+    const tcLabel = formatTcLabel(tc);
+    const statusLabel = `${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
+    const key = playerName.toLowerCase();
+
+    deletedOnlinePeople.delete(key);
+    personColorOverrides.set(key, chosenCol);
+    personTcOverrides.set(key, tc);
+
+    const existingIdx = EXTRA_ONLINE_PEOPLE.findIndex((p) => String(p.name || '').toLowerCase() === key);
+    const entry = {
+      name: playerName,
+      rating: playerElo,
+      category: 'wants_game',
+      statusLabel,
+      tc,
+      tcLabel,
+      color: chosenCol,
+      rateMode: isCasual ? 'casual' : 'rated',
+      gameId: 'm_steelyman1'
+    };
+    if (existingIdx !== -1) {
+      EXTRA_ONLINE_PEOPLE[existingIdx] = entry;
+    } else {
+      EXTRA_ONLINE_PEOPLE.unshift(entry);
+    }
+    savePlayerFriendsToStorage();
+    renderOnlinePeopleDirectory();
+  }
+
+  document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
+  document.getElementById('playersPageGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
+
+  // 🤖 "YOU can play chess?" (Play AI Page) Controls
+  let selectedPlayAiElo = 3000;
+  let selectedPlayAiColor = 'w';
+
+  function syncPlayAiRateUI(eloVal) {
+    const clamped = Math.max(1000, Math.min(3000, Number(eloVal) || 3000));
+    selectedPlayAiElo = clamped;
+    const badgeEl = document.getElementById('playAiSelectedRateBadge');
+    const selectEl = document.getElementById('playAiRatingSelect');
+    const inputEl = document.getElementById('playAiRatingInput');
+    if (badgeEl) badgeEl.textContent = `🤖 AI Rate: ${clamped} FIDE ELO`;
+    if (inputEl && Number(inputEl.value) !== clamped) inputEl.value = String(clamped);
+    if (selectEl && Array.from(selectEl.options).some((o) => Number(o.value) === clamped)) {
+      selectEl.value = String(clamped);
+    }
+    document.querySelectorAll('.play-ai-rate-preset-btn').forEach((btn) => {
+      const active = Number(btn.dataset.elo) === clamped;
+      btn.classList.toggle('active', active);
+      btn.classList.toggle('btn-primary', active);
+      btn.classList.toggle('btn-secondary', !active);
+    });
+  }
+
+  document.querySelectorAll('.play-ai-rate-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncPlayAiRateUI(Number(btn.dataset.elo) || 3000);
+    });
+  });
+
+  document.getElementById('playAiRatingSelect')?.addEventListener('change', (e) => {
+    syncPlayAiRateUI(Number(e.target.value) || 3000);
+  });
+
+  document.getElementById('playAiRatingInput')?.addEventListener('input', (e) => {
+    syncPlayAiRateUI(Number(e.target.value) || 3000);
+  });
+
+  document.querySelectorAll('.play-ai-color-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.play-ai-color-btn').forEach((b) => {
+        b.classList.remove('active', 'btn-primary');
+        b.classList.add('btn-secondary');
+      });
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('active', 'btn-primary');
+      selectedPlayAiColor = btn.dataset.color || 'w';
+    });
+  });
+
+  document.getElementById('playAiGoBtn')?.addEventListener('click', async () => {
+    const aiElo = Math.max(1000, Math.min(3000, Number(document.getElementById('playAiRatingInput')?.value) || selectedPlayAiElo || 3000));
+    const tcSel = document.getElementById('playAiTimerSelect');
+    let tc = tcSel?.value || state.timeControl || '15|10';
+    if (tc === 'custom') {
+      const mins = Math.max(1, Math.min(180, Number(document.getElementById('playAiCustomMins')?.value) || 10));
+      const inc = Math.max(0, Math.min(180, Number(document.getElementById('playAiCustomInc')?.value) || 5));
+      tc = `${mins}|${inc}`;
+    }
+    applySelectedTimeControlEverywhere(tc);
+
+    const chosenColor = selectedPlayAiColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : (selectedPlayAiColor || 'w');
+    const colorSelect = document.getElementById('playerColorSelect');
+    if (colorSelect) colorSelect.value = chosenColor;
+
+    // Map AI ELO (1000-3000) to AI Think Seconds (1-10) and Stockfish Skill (0-20)
+    const secLevel = Math.max(1, Math.min(10, Math.round(((aiElo - 1200) / 1800) * 9) + 1));
+    setAiThinkTimerLevel(secLevel);
+    stockfishSkillLevel = Math.max(1, Math.min(20, Math.round(((aiElo - 1000) / 2000) * 20)));
+    stockfishTargetDepth = aiElo >= 2800 ? 20 : aiElo >= 2400 ? 18 : aiElo >= 2000 ? 15 : 12;
+    if (stockfishWorker) {
+      try {
+        stockfishWorker.postMessage(`setoption name Skill Level value ${stockfishSkillLevel}`);
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    const aiTitle =
+      aiElo >= 2800
+        ? `Stockfish 16.1 Super GM AI`
+        : aiElo >= 2500
+        ? `Stockfish 16.1 GM AI`
+        : aiElo >= 2200
+        ? `Stockfish 16.1 Master AI`
+        : `Stockfish 16.1 AI`;
+
+    state.mode = 'ai';
+    state.opponentPicked = true;
+    state.activeOnlinePerson = { name: aiTitle, rating: aiElo, tc };
+    state.playerColor = chosenColor;
+    state.boardOrientation = chosenColor;
+    navigateTo('board');
+    await startNewBackendArenaGame({ forceNew: true });
+    if (state.arenaGame) {
+      state.arenaGame.topPlayer = { avatar: '🤖', name: aiTitle, rating: aiElo };
+      state.arenaGame.bottomPlayer = {
+        avatar: chosenColor === 'w' ? '♔' : '♚',
+        name: AppState.user?.username || state.user?.username || 'You',
+        rating: AppState.user?.rating || state.user?.rating || 1400
+      };
+      state.playerColor = chosenColor;
+      state.boardOrientation = chosenColor;
+      updatePlayerBars();
+      renderBoard();
+    }
+    showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
+  });
+
+  const CUSTOM_TIMER_GROUPS = [
     ['boardRightSetCustomTcBtn', 'boardRightCustomMins', 'boardRightCustomInc'],
     ['peopleBoxSetCustomTcBtn', 'peopleBoxCustomMins', 'peopleBoxCustomInc'],
+    ['playAiSetCustomTcBtn', 'playAiCustomMins', 'playAiCustomInc'],
     ['playersPageSetCustomTcBtn', 'playersPageCustomMins', 'playersPageCustomInc'],
     ['paSetCustomTimerBtn', 'paCustomMins', 'paCustomInc']
-  ].forEach(([btnId, minsId, incId]) => {
+  ];
+
+  function applyCustomTimerFromInputs(minsId, incId) {
+    const mins = Math.max(1, Math.min(180, Number(document.getElementById(minsId)?.value) || 10));
+    const inc = Math.max(0, Math.min(180, Number(document.getElementById(incId)?.value) || 0));
+    ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'playersPageCustomMins', 'paCustomMins'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.id !== minsId) el.value = String(mins);
+    });
+    ['boardRightCustomInc', 'peopleBoxCustomInc', 'playAiCustomInc', 'playersPageCustomInc', 'paCustomInc'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.id !== incId) el.value = String(inc);
+    });
+    applySelectedTimeControlEverywhere(`${mins}|${inc}`);
+    const paNotice = document.getElementById('playerAdminStatusNotice');
+    if (paNotice) {
+      paNotice.textContent = `✅ Custom Timer set to ⚙️ ${mins} | ${inc}!`;
+      paNotice.classList.remove('hidden');
+    }
+  }
+
+  CUSTOM_TIMER_GROUPS.forEach(([btnId, minsId, incId]) => {
     document.getElementById(btnId)?.addEventListener('click', () => {
-      const mins = Math.max(1, Math.min(180, Number(document.getElementById(minsId)?.value) || 10));
-      const inc = Math.max(0, Math.min(180, Number(document.getElementById(incId)?.value) || 0));
-      ['boardRightCustomMins', 'peopleBoxCustomMins', 'playersPageCustomMins', 'paCustomMins'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = String(mins);
-      });
-      ['boardRightCustomInc', 'peopleBoxCustomInc', 'playersPageCustomInc', 'paCustomInc'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = String(inc);
-      });
-      applySelectedTimeControlEverywhere(`${mins}|${inc}`);
-      const paNotice = document.getElementById('playerAdminStatusNotice');
-      if (paNotice) {
-        paNotice.textContent = `✅ Custom Timer set to ⚙️ ${mins} | ${inc}!`;
-        paNotice.classList.remove('hidden');
-      }
+      applyCustomTimerFromInputs(minsId, incId);
+    });
+    document.getElementById(minsId)?.addEventListener('input', () => {
+      applyCustomTimerFromInputs(minsId, incId);
+    });
+    document.getElementById(incId)?.addEventListener('input', () => {
+      applyCustomTimerFromInputs(minsId, incId);
     });
   });
 
