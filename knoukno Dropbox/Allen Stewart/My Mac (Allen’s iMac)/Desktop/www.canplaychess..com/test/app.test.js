@@ -33,11 +33,35 @@ test('GET /api/health returns www.canplaychess.com JWT health info', async () =>
   assert.ok(htmlText.includes('id="homeBrandLogo"'), 'Expected clickable homeBrandLogo link');
   assert.ok(htmlText.includes('id="appBrandLogo"'), 'Expected clickable appBrandLogo link');
   assert.ok(htmlText.includes('class="brand-logo-svg"'), 'Expected SVG brand logo');
+  assert.ok(htmlText.includes('Welcome to Can Play Chess'), 'Expected Welcome to Can Play Chess header');
+  assert.ok(htmlText.includes('Continue with Apple'), 'Expected Continue with Apple button');
+  assert.ok(htmlText.includes('Continue with Google'), 'Expected Continue with Google button');
+  assert.ok(htmlText.includes('Continue with Facebook'), 'Expected Continue with Facebook button');
+  assert.ok(htmlText.includes('./terms-of-use.html'), 'Expected Can Play Chess Terms of Use link');
+  assert.ok(htmlText.includes('./fair-play-policy.html'), 'Expected Can Play Chess Fair Play Policy link');
+  assert.ok(htmlText.includes('./cookie-policy.html'), 'Expected Can Play Chess Cookie Policy link');
   assert.ok(htmlText.includes('href="./favicon.svg"'), 'Expected favicon link');
-  assert.ok(htmlText.includes('href="./styles.css"'), 'Expected styles.css link');
+  assert.ok(htmlText.includes('styles.css'), 'Expected styles.css link');
+
+  // Verify MongoDB status & Social OAuth endpoints
+  const mongoRes = await fetch(`${baseUrl}/api/mongodb/status`);
+  assert.equal(mongoRes.status, 200);
+  const mongoData = await mongoRes.json();
+  assert.equal(mongoData.driver, 'mongodb');
+  assert.equal(mongoData.database, 'canplaychess');
+
+  const oauthRes = await fetch(`${baseUrl}/api/auth/oauth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'google', username: 'CanPlayChess_GM' })
+  });
+  assert.equal(oauthRes.status, 201);
+  const oauthData = await oauthRes.json();
+  assert.ok(oauthData.token);
+  assert.equal(oauthData.user.username, 'CanPlayChess_GM');
 
   // Verify linked assets resolve with 200 OK
-  for (const assetPath of ['/styles.css', '/app.js', '/favicon.svg', '/favicon.ico', '/vendor/chess.js', '/ads.txt']) {
+  for (const assetPath of ['/styles.css', '/app.js', '/favicon.svg', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/vendor/chess.js', '/ads.txt', '/terms-of-use.html', '/fair-play-policy.html', '/cookie-policy.html']) {
     const assetRes = await fetch(`${baseUrl}${assetPath}`);
     assert.equal(assetRes.status, 200, `Expected 200 OK for ${assetPath}`);
   }

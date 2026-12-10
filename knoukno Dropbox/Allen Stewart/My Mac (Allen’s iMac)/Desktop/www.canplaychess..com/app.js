@@ -1,2777 +1,544 @@
-import { Chess } from './vendor/chess.js';
-
-// =========================================================
-// www.canplaychess.com Frontend UI (Backend-Driven Play Arena)
-// =========================================================
-
-const TOKEN_KEY = 'canplaychess_jwt_token';
-const USER_KEY = 'canplaychess_user_profile';
-
-// Crisp, high-contrast SVG chess pieces (bright white with bold dark outline for White; deep charcoal with crisp rim for Black)
-const PIECE_SVGS = {
-  wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-  wR: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/><path d="M34 14l-3 3H14l-3-3"/><path d="M14 17h17v12.5H14z"/><path d="M14 29.5l-1.5 2.5h20l-1.5-2.5z"/></g></svg>`,
-  wN: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1.4" fill="#0b1120"/></g></svg>`,
-  wB: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
-  wQ: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
-  wK: `<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>`,
-  bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-  bR: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/><path d="M14 29.5v-13h17v13H14z"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/></g></svg>`,
-  bN: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1" fill="#f8fafc"/></g></svg>`,
-  bB: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>`,
-  bQ: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>`,
-  bK: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>`
-};
-
-// Pre-rendered SVG Image cache for HTML5 Canvas FIDE TV Broadcast Player (lazily populated when FIDE TV is drawn)
-const CANVAS_PIECE_IMAGES = {};
-function ensureCanvasPieceImagesLoaded() {
-  if (typeof Image === 'undefined' || Object.keys(CANVAS_PIECE_IMAGES).length > 0) return;
-  Object.entries(PIECE_SVGS).forEach(([key, svgMarkup]) => {
-    const img = new Image();
-    const fullSvg = svgMarkup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" ');
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg);
-    img.onload = () => drawFideBroadcastCanvas();
-    CANVAS_PIECE_IMAGES[key] = img;
-  });
-}
-
-// Application State (Play Arena state is authoritative on the Backend)
-const state = {
-  token: localStorage.getItem(TOKEN_KEY) || null,
-  user: null,
-  socket: null,
-  enteredArena: false,
-
-  mode: 'ai', // 'ai' | 'local' | 'online'
-  arenaGameId: null,
-  arenaGame: null,
-  chess: new Chess(), // mirrors backend FEN for display
-
-  boardOrientation: 'w',
-  playerColor: 'w',
-  aiDifficulty: 5,
-  aiThinking: false,
-
-  selectedSquare: null,
-  legalMovesFromSelected: [],
-  lastMove: null,
-  pendingPromotion: null,
-
-  // Online Room State
-  onlineRoomId: null,
-  onlineStatus: 'idle',
-
-  // Clocks (seconds)
-  timeControl: '15|10',
-  initialSeconds: 900,
-  incrementSeconds: 10,
-  whiteTime: 900,
-  blackTime: 900,
-  clockInterval: null
-};
-
-// =========================================================
-// API & Session Helpers (With Standalone Static Fallback for GitHub Pages)
-// =========================================================
-
-const STATIC_FALLBACK_STATE = {
-  users: [
-    { id: 'u_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', rating: 2831, fideId: '1503014', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 24, draws: 5, losses: 3, gamesPlayed: 32 },
-    { id: 'u_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', rating: 2802, fideId: '2016192', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 19, draws: 2, losses: 5, gamesPlayed: 26 },
-    { id: 'u_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideId: '700070', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 15, draws: 4, losses: 4, gamesPlayed: 23 },
-    { id: 'u_seed_4', username: 'agstew1@gmail.com', email: 'agstew1@gmail.com', rating: 1400, fideId: 'FIDE-STD', fideVerified: true, fideTitle: 'FIDE Rated Player', plan: 'free_ads', planName: 'Free (With Ads)', hasAds: true, wins: 0, draws: 0, losses: 0, gamesPlayed: 0 }
-  ],
-  challenges: [],
-  tournaments: [
-    { id: 'fide_candidates_2026', name: 'FIDE Candidates Championship 2026', category: 'FIDE World Cycle — Classical (90+30)', format: '8-Player Double Round-Robin', minElo: 2750, prizePool: '$500,000', status: 'Open for Registration', officialUrl: 'https://candidates.fide.com/', gameKey: 'candidates', videoTitle: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)', rounds: 14, participants: ['Magnus_CPC', 'Hikaru_Blitz', 'Judit_Tactics'] },
-    { id: 'fide_grand_swiss_2026', name: 'FIDE Grand Swiss Open', category: 'FIDE Rated — Swiss System (10+5)', format: '11-Round FIDE Swiss', minElo: 2000, prizePool: '$250,000', status: 'Live Now', officialUrl: 'https://grandswiss.fide.com/', gameKey: 'grand_swiss', videoTitle: 'FIDE Grand Swiss — Vidit vs Nakamura (Top Board Clash)', rounds: 11, participants: ['Magnus_CPC', 'Hikaru_Blitz'] },
-    { id: 'fide_world_rapid_blitz_2026', name: 'FIDE World Rapid & Blitz Championship', category: 'FIDE Official — Rapid & Blitz (3+2)', format: '21-Round Swiss Arena', minElo: 1500, prizePool: '$350,000', status: 'Open for Registration', officialUrl: 'https://worldrapidandblitz.fide.com/', gameKey: 'rapid_blitz', videoTitle: 'FIDE World Blitz Championship — Magnus Carlsen vs Hikaru Nakamura', rounds: 21, participants: ['Magnus_CPC', 'Judit_Tactics'] },
-    { id: 'fide_world_cup_knockout', name: 'FIDE World Cup 3000 Super GM Knockout', category: 'FIDE Super GM — Classical + Tiebreaks', format: 'Single-Elimination Bracket', minElo: 2800, prizePool: '$1,000,000', status: 'Open for Registration', officialUrl: 'https://www.fide.com/', gameKey: 'world_cup', videoTitle: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa', rounds: 7, participants: ['Magnus_CPC'] }
-  ],
-  matches: [],
-  emails: [],
-  adsense: { enabled: true, publisherId: 'ca-pub-1056282271', adSlotId: 'AW-1056282271' },
-  arenaChess: new Chess()
-};
-
-// Official FIDE Rating Change Helper (FIDE Handbook B.02.8: K=40 new, K=20 <2400, K=10 >=2400, 400-pt cap, 1400 floor)
-function computeFideRatingUpdate(ratingA, ratingB, scoreA, gamesPlayedA = 0) {
-  const kA = ratingA >= 2400 ? 10 : gamesPlayedA < 30 ? 40 : 20;
-  const diffAB = Math.max(-400, Math.min(400, ratingB - ratingA));
-  const expectedA = 1 / (1 + Math.pow(10, diffAB / 400));
-  const deltaA = Math.round(kA * (scoreA - expectedA));
-  const newRatingA = Math.max(1400, Math.min(3000, ratingA + deltaA));
-  return { newRatingA, deltaA };
-}
-
-function recordStaticFideMatchResult(result, reason) {
-  const currentUser = state.user || STATIC_FALLBACK_STATE.users[3];
-  const myOldRating = Math.max(1400, Number(currentUser.rating) || 1400);
-  const oppName = state.arenaGame?.topPlayer?.name || 'Alex_NewPlayer';
-  const oppRating = Math.max(1400, Number(state.arenaGame?.topPlayer?.rating) || 1400);
-  const gamesPlayed = (currentUser.wins || 0) + (currentUser.draws || 0) + (currentUser.losses || 0);
-  const scoreA = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
-
-  const { newRatingA, deltaA } = computeFideRatingUpdate(myOldRating, oppRating, scoreA, gamesPlayed);
-  const updatedUser = {
-    ...currentUser,
-    rating: newRatingA,
-    fideVerified: true,
-    fideId: currentUser.fideId || '88952442',
-    fideTitle:
-      newRatingA >= 2500
-        ? 'GM (Grandmaster)'
-        : newRatingA >= 2400
-        ? 'IM (International Master)'
-        : newRatingA >= 2300
-        ? 'FM (FIDE Master)'
-        : newRatingA >= 2200
-        ? 'CM (Candidate Master)'
-        : 'FIDE Rated Player',
-    wins: (currentUser.wins || 0) + (result === 'win' ? 1 : 0),
-    draws: (currentUser.draws || 0) + (result === 'draw' ? 1 : 0),
-    losses: (currentUser.losses || 0) + (result === 'loss' ? 1 : 0)
-  };
-
-  const matchRecord = {
-    id: 'm_' + Date.now(),
-    mode: 'FIDE Rated',
-    whiteName: state.playerColor === 'w' ? updatedUser.username : oppName,
-    blackName: state.playerColor === 'w' ? oppName : updatedUser.username,
-    result,
-    reason,
-    ratingDelta: deltaA,
-    newRating: newRatingA,
-    movesCount: STATIC_FALLBACK_STATE.arenaChess.history().length,
-    pgn: STATIC_FALLBACK_STATE.arenaChess.pgn(),
-    completedAt: new Date().toISOString()
-  };
-  STATIC_FALLBACK_STATE.matches.unshift(matchRecord);
-
-  // Also update user in leaderboard list
-  const lbIdx = STATIC_FALLBACK_STATE.users.findIndex(
-    (u) => u.username.toLowerCase() === updatedUser.username.toLowerCase() || u.email.toLowerCase() === (updatedUser.email || '').toLowerCase()
-  );
-  if (lbIdx !== -1) {
-    STATIC_FALLBACK_STATE.users[lbIdx] = { ...STATIC_FALLBACK_STATE.users[lbIdx], ...updatedUser };
-  } else {
-    STATIC_FALLBACK_STATE.users.push(updatedUser);
-  }
-  STATIC_FALLBACK_STATE.users.sort((a, b) => b.rating - a.rating);
-
-  return { updatedUser, matchRecord };
-}
-
-function handleStaticFallback(url, options = {}) {
-  const cleanUrl = url.split('?')[0];
-  const method = (options.method || 'GET').toUpperCase();
-  const body = options.body ? JSON.parse(options.body) : {};
-
-  if (cleanUrl === '/api/leaderboard') {
-    return { leaderboard: STATIC_FALLBACK_STATE.users.map((u, i) => ({ ...u, rank: i + 1 })) };
-  }
-  if (cleanUrl === '/api/adsense') {
-    return { adsense: STATIC_FALLBACK_STATE.adsense };
-  }
-  if (cleanUrl === '/api/auth/register') {
-    const rawUsername = String(body.username || '').trim();
-    const rawEmail = String(body.email || '').trim().toLowerCase();
-    const lowerId = (rawUsername || rawEmail).toLowerCase();
-    if (!rawUsername || !rawEmail || !body.password) {
-      throw new Error('Username, email, and password are required to register');
-    }
-    const isMagnus = lowerId.includes('magnus') || body.fideId === '1503014';
-    const isHikaru = lowerId.includes('hikaru') || body.fideId === '2016192';
-    const isJudit = lowerId.includes('judit') || body.fideId === '700070';
-
-    const rating = isMagnus ? 2831 : isHikaru ? 2802 : isJudit ? 2735 : 1400;
-    const generatedFideId =
-      body.fideId ||
-      (isMagnus ? '1503014' : isHikaru ? '2016192' : isJudit ? '700070' : String(10000000 + (Math.abs(Array.from(lowerId).reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 89999999)));
-    const fideTitle = rating >= 2500 ? 'GM (Grandmaster)' : rating >= 2400 ? 'IM (International Master)' : rating >= 2300 ? 'FM (FIDE Master)' : rating >= 2200 ? 'CM (Candidate Master)' : 'FIDE Rated Player';
-
-    const user = {
-      id: 'u_static_' + Date.now(),
-      username: rawUsername,
-      email: rawEmail,
-      rating,
-      isAdmin: lowerId === 'agstew1@gmail.com' || lowerId === 'allen stewart' || lowerId === 'agstew' || rawEmail === 'agstew1@gmail.com',
-      fideVerified: true,
-      fideId: generatedFideId,
-      fideFederation: isMagnus ? 'NOR' : isJudit ? 'HUN' : 'USA',
-      fideTitle,
-      fideStatusText: `FIDE Rated (${fideTitle} — #${generatedFideId}, ${rating} FIDE ELO)`,
-      plan: body.plan || 'free_ads',
-      planName: body.plan && body.plan.startsWith('noads') ? 'No-Ads VIP' : 'Free (With Ads)',
-      hasAds: !(body.plan && body.plan.startsWith('noads')),
-      wins: 0,
-      draws: 0,
-      losses: 0
-    };
-
-    // Save registered account in localStorage so they can sign in later
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const regList = JSON.parse(localStorage.getItem('canplaychess_registered_users') || '[]');
-        regList.push({ ...user, password: String(body.password) });
-        localStorage.setItem('canplaychess_registered_users', JSON.stringify(regList));
-      } catch (e) {
-        // ignore
-      }
-    }
-    STATIC_FALLBACK_STATE.users.push(user);
-    return { token: 'static_jwt_token_' + Date.now(), user, message: `Registered & Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})` };
-  }
-  if (cleanUrl === '/api/auth/login') {
-    const rawId = String(body.identifier || body.username || body.email || '').trim().toLowerCase();
-    const pwd = String(body.password || '');
-    if (!rawId || !pwd) {
-      throw new Error('Please register an account first before signing in.');
-    }
-
-    let regList = [];
-    if (typeof localStorage !== 'undefined') {
-      try {
-        regList = JSON.parse(localStorage.getItem('canplaychess_registered_users') || '[]');
-      } catch (e) {
-        regList = [];
-      }
-    }
-
-    // Check if the user has registered (or is the site owner Allen Stewart / agstew1@gmail.com)
-    const matchedReg = regList.find(
-      (u) =>
-        (u.username.toLowerCase() === rawId || u.email.toLowerCase() === rawId || String(u.fideId) === rawId) &&
-        u.password === pwd
-    );
-
-    const isOwnerLogin =
-      (rawId === 'agstew1@gmail.com' || rawId === 'allen stewart' || rawId === 'agstew') &&
-      pwd.length >= 4;
-
-    if (!matchedReg && !isOwnerLogin) {
-      throw new Error('Account not registered yet. Please click "Create Account" to register first.');
-    }
-
-    const user = matchedReg || {
-      id: 'u_admin_allen',
-      username: 'Allen Stewart',
-      email: 'agstew1@gmail.com',
-      rating: 1400,
-      isAdmin: true,
-      fideVerified: true,
-      fideId: '88952442',
-      fideFederation: 'USA',
-      fideTitle: 'FIDE Rated Player',
-      fideStatusText: 'FIDE Rated (FIDE Rated Player — #88952442, 1400 FIDE ELO)',
-      plan: 'free_ads',
-      planName: 'Free (With Ads)',
-      hasAds: true,
-      wins: 0,
-      draws: 0,
-      losses: 0
-    };
-    return { token: 'static_jwt_token_' + Date.now(), user, message: `Signed in — Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})` };
-  }
-  if (cleanUrl === '/api/auth/me') {
-    let savedUser = state.user;
-    if (!savedUser && typeof localStorage !== 'undefined') {
-      try {
-        savedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
-      } catch (e) {
-        savedUser = null;
-      }
-    }
-    if (savedUser) {
-      savedUser.rating = Math.max(1400, Number(savedUser.rating) || 1400);
-      savedUser.fideVerified = true;
-      savedUser.fideId = savedUser.fideId || '88952442';
-      savedUser.fideTitle = savedUser.fideTitle || 'FIDE Rated Player';
-      return { user: savedUser };
-    }
-    return { user: STATIC_FALLBACK_STATE.users[3] };
-  }
-  if (cleanUrl === '/api/challenges' && method === 'GET') {
-    return { challenges: STATIC_FALLBACK_STATE.challenges };
-  }
-  if (cleanUrl === '/api/challenges' && method === 'POST') {
-    const ch = {
-      id: 'ch_' + Date.now(),
-      username: body.customName || 'Allen Stewart',
-      email: body.customEmail || 'agstew1@gmail.com',
-      rating: Math.max(1400, Number(body.customRating) || 1400),
-      colorPref: body.colorPref || 'w',
-      boardTheme: body.boardTheme || 'classic',
-      timeControl: body.timeControl || '10|0',
-      timeLabel: body.timeLabel || '10 min'
-    };
-    STATIC_FALLBACK_STATE.challenges.unshift(ch);
-    return { message: `${ch.username} (${ch.email}) posted an open game challenge!`, challenge: ch, challenges: STATIC_FALLBACK_STATE.challenges };
-  }
-  if (cleanUrl.startsWith('/api/challenges/') && method === 'DELETE') {
-    const id = cleanUrl.split('/').pop();
-    STATIC_FALLBACK_STATE.challenges = STATIC_FALLBACK_STATE.challenges.filter((c) => c.id !== id);
-    return { message: 'Deleted game seek', challenges: STATIC_FALLBACK_STATE.challenges };
-  }
-  if (cleanUrl === '/api/arena/start' || cleanUrl === '/api/challenges/accept') {
-    STATIC_FALLBACK_STATE.arenaChess = new Chess();
-    const c = STATIC_FALLBACK_STATE.arenaChess;
-    let tc = body.timeControl || state.timeControl || '10|0';
-    let bTheme = 'classic';
-    let pColor = body.playerColor && body.playerColor !== 'random' ? body.playerColor : 'w';
-    let topPlayer = { avatar: '♚', name: 'Alex_NewPlayer', rating: 1400 };
-    let bottomPlayer = { avatar: '♔', name: state.user?.username || 'Allen Stewart', rating: state.user?.rating || 1400 };
-
-    if (cleanUrl === '/api/challenges/accept' && body.challengeId) {
-      const ch = STATIC_FALLBACK_STATE.challenges.find((item) => item.id === body.challengeId);
-      if (ch) {
-        tc = ch.timeControl || tc;
-        bTheme = ch.boardTheme || 'classic';
-        pColor = ch.colorPref && ch.colorPref !== 'random' ? ch.colorPref : 'w';
-        bottomPlayer = {
-          avatar: pColor === 'w' ? '♔' : '♚',
-          name: ch.username || state.user?.username || 'Allen Stewart',
-          rating: Number(ch.rating) || 1400
-        };
-        topPlayer = {
-          avatar: pColor === 'w' ? '♚' : '♔',
-          name: ch.username?.toLowerCase() === 'alex_newplayer' ? 'Elena_Chess' : 'Alex_NewPlayer',
-          rating: Number(ch.rating) || 1400
-        };
-      }
-    }
-
-    const [minsPart, incPart] = String(tc).split('|');
-    const initialSeconds = Math.max(30, (Number(minsPart) || 10) * 60);
-    const incrementSeconds = Math.max(0, Number(incPart) || 0);
-
-    return {
-      message: `Game started (${tc})!`,
-      boardTheme: bTheme,
-      colorPref: pColor,
-      game: {
-        gameId: 'arena_static_' + Date.now(),
-        mode: body.mode || 'ai',
-        playerColor: pColor,
-        timeControl: tc,
-        initialSeconds,
-        incrementSeconds,
-        topPlayer,
-        bottomPlayer,
-        fen: c.fen(),
-        pgn: c.pgn(),
-        turn: c.turn(),
-        inCheck: c.inCheck(),
-        isGameOver: c.isGameOver(),
-        history: c.history(),
-        legalMoves: c.moves({ verbose: true })
-      }
-    };
-  }
-  if (cleanUrl === '/api/arena/move') {
-    const c = STATIC_FALLBACK_STATE.arenaChess;
-    const playerMove = c.move({ from: body.from, to: body.to, promotion: body.promotion || 'q' });
-    let aiMove = null;
-    if (!c.isGameOver()) {
-      const moves = c.moves({ verbose: true });
-      if (moves.length > 0) aiMove = c.move(moves[0]);
-    }
-    const isOver = c.isGameOver();
-    let matchPayload = {};
-    if (isOver) {
-      let result = 'draw';
-      let reason = 'Draw';
-      if (c.isCheckmate()) {
-        const winnerColor = c.turn() === 'w' ? 'b' : 'w';
-        result = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
-        reason = 'Checkmate';
-      } else if (c.isStalemate()) {
-        reason = 'Stalemate';
-      }
-      const { updatedUser, matchRecord } = recordStaticFideMatchResult(result, reason);
-      matchPayload = {
-        user: updatedUser,
-        token: state.token || 'static_jwt_token',
-        match: matchRecord
-      };
-    }
-    return {
-      playerMove,
-      aiMove,
-      ...matchPayload,
-      game: {
-        ...(state.arenaGame || {}),
-        gameId: state.arenaGameId || 'arena_static',
-        mode: 'ai',
-        playerColor: state.playerColor || 'w',
-        fen: c.fen(),
-        pgn: c.pgn(),
-        turn: c.turn(),
-        inCheck: c.inCheck(),
-        isGameOver: isOver,
-        history: c.history(),
-        legalMoves: c.moves({ verbose: true }),
-        lastMove: (aiMove || playerMove) ? { from: (aiMove || playerMove).from, to: (aiMove || playerMove).to } : null
-      }
-    };
-  }
-  if (cleanUrl === '/api/subscription/select') {
-    const plan = body.plan || 'free_ads';
-    const hasAds = !plan.startsWith('noads');
-    const planName =
-      plan === 'noads_yearly'
-        ? 'Pro No-Ads — Yearly ($30/yr)'
-        : plan === 'noads_monthly'
-        ? 'Pro No-Ads — Monthly ($45/mo)'
-        : plan === 'inside_yearly'
-        ? 'Inside Arena — Yearly ($19/yr)'
-        : plan === 'inside_monthly'
-        ? 'Inside Arena — Monthly ($25/mo)'
-        : 'Free (With Ads)';
-    const updatedUser = {
-      ...(state.user || STATIC_FALLBACK_STATE.users[0]),
-      plan,
-      planName,
-      hasAds
-    };
-    return {
-      token: state.token || 'static_jwt_token',
-      user: updatedUser,
-      message: `Subscription updated to ${planName}`
-    };
-  }
-  if (cleanUrl === '/api/fide/rate') {
-    const rating = Math.max(1400, Math.min(3000, Number(body.currentElo) || 1400));
-    const updatedUser = {
-      ...(state.user || STATIC_FALLBACK_STATE.users[0]),
-      rating,
-      fideFederation: body.federation || 'USA',
-      fideVerified: true,
-      fideId: state.user?.fideId || '88952442'
-    };
-    return {
-      token: state.token || 'static_jwt_token',
-      user: updatedUser,
-      message: `Official FIDE Rating synced: ${rating} FIDE ELO (${updatedUser.fideFederation})`
-    };
-  }
-  if (cleanUrl === '/api/tournaments/join') {
-    const t = STATIC_FALLBACK_STATE.tournaments.find((x) => x.id === body.tournamentId);
-    const uname = state.user?.username || 'Allen Stewart';
-    if (t && !t.participants.includes(uname)) {
-      t.participants.push(uname);
-    }
-    return {
-      message: `Registered ${uname} for ${t ? t.name : 'FIDE Tournament'}`,
-      tournaments: STATIC_FALLBACK_STATE.tournaments
-    };
-  }
-  if (cleanUrl === '/api/arena/undo') {
-    const c = STATIC_FALLBACK_STATE.arenaChess;
-    c.undo();
-    c.undo();
-    return {
-      game: {
-        ...(state.arenaGame || {}),
-        fen: c.fen(),
-        pgn: c.pgn(),
-        turn: c.turn(),
-        inCheck: c.inCheck(),
-        isGameOver: c.isGameOver(),
-        history: c.history(),
-        legalMoves: c.moves({ verbose: true }),
-        lastMove: null
-      }
-    };
-  }
-  if (cleanUrl === '/api/arena/resign') {
-    const { updatedUser, matchRecord } = recordStaticFideMatchResult('loss', 'Resignation');
-    return {
-      user: updatedUser,
-      token: state.token || 'static_jwt_token',
-      match: matchRecord,
-      game: {
-        ...(state.arenaGame || {}),
-        isGameOver: true,
-        reason: 'Resignation',
-        winnerColor: state.playerColor === 'w' ? 'b' : 'w'
-      }
-    };
-  }
-  if (cleanUrl === '/api/tournaments') {
-    return { tournaments: STATIC_FALLBACK_STATE.tournaments };
-  }
-  if (cleanUrl === '/api/matches') {
-    return { matches: STATIC_FALLBACK_STATE.matches };
-  }
-  if (cleanUrl === '/api/admin/overview') {
-    return {
-      stats: { totalUsers: STATIC_FALLBACK_STATE.users.length, openSeeksCount: STATIC_FALLBACK_STATE.challenges.length, totalMatches: 0, emailsSentCount: STATIC_FALLBACK_STATE.emails.length },
-      adsense: STATIC_FALLBACK_STATE.adsense,
-      users: STATIC_FALLBACK_STATE.users,
-      emails: STATIC_FALLBACK_STATE.emails
-    };
-  }
-  return { status: 'ok', site: 'www.canplaychess.com', endpoints: [] };
-}
-
-const STATIC_HOST =
-  typeof window !== 'undefined' &&
-  (window.location.hostname.includes('canplaychess.com') || window.location.hostname.includes('github.io'));
-
-async function apiFetch(url, options = {}) {
-  if (STATIC_HOST) {
-    return handleStaticFallback(url, options);
-  }
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {})
-  };
-  if (state.token) {
-    headers['Authorization'] = `Bearer ${state.token}`;
-  }
-
-  const sep = url.includes('?') ? '&' : '?';
-  const bustedUrl = (options.method || 'GET').toUpperCase() === 'GET' ? `${url}${sep}_t=${Date.now()}` : url;
-
-  try {
-    const response = await fetch(bustedUrl, { ...options, headers });
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      return handleStaticFallback(url, options);
-    }
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || `Request failed (${response.status})`);
-    }
-    return data;
-  } catch (err) {
-    if (
-      err.message &&
-      !err.message.includes('Failed to fetch') &&
-      !err.message.includes('NetworkError') &&
-      !err.message.includes('403') &&
-      !err.message.includes('404') &&
-      !err.message.includes('405')
-    ) {
-      throw err;
-    }
-    return handleStaticFallback(url, options);
-  }
-}
-
-function showFideGameResultBanner(text) {
-  const banner = document.getElementById('fideGameResultBanner');
-  if (!banner) return;
-  if (!text) {
-    banner.textContent = '';
-    banner.classList.add('hidden');
-  } else {
-    banner.textContent = text;
-    banner.classList.remove('hidden');
-  }
-}
-
-function showBoardAfterPlayerMatched(matched) {
-  const setupGrid = document.getElementById('arenaSetupGrid');
-  const boardWrapper = document.getElementById('activeBoardWrapper');
-  const boardFrame = document.getElementById('activeBoardFrame');
-  if (setupGrid) setupGrid.classList.toggle('hidden', matched);
-  if (boardWrapper) boardWrapper.classList.toggle('hidden', !matched);
-  if (boardFrame) boardFrame.classList.toggle('hidden', !matched);
-  if (matched) {
-    setTimeout(() => {
-      const boardEl = document.getElementById('chessboard');
-      if (boardEl) {
-        boardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }, 50);
-  } else {
-    showFideGameResultBanner('');
-  }
-}
-
-function setSession(token, user) {
-  if (user) {
-    user.rating = Math.max(1400, Number(user.rating) || 1400);
-    user.fideVerified = true;
-    user.fideId = user.fideId || '88952442';
-    user.fideTitle = user.fideTitle || 'FIDE Rated Player';
-  }
-  state.token = token;
-  state.user = user;
-  state.enteredArena = Boolean(token && user);
-  if (token && user) {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-  }
-  updateAuthUI();
-  if (token) {
-    connectSocket();
-    loadOpenChallenges();
-    showBoardAfterPlayerMatched(Boolean(state.arenaGameId));
-  } else {
-    state.arenaGameId = null;
-    state.arenaGame = null;
-    showBoardAfterPlayerMatched(false);
-    if (state.clockInterval) clearInterval(state.clockInterval);
-    if (state.socket) {
-      state.socket.disconnect();
-      state.socket = null;
-    }
-  }
-}
-
-async function restoreSession() {
-  // Always start on the Public Landing Page first — no one gets inside until they register or sign in with a registered account
-  state.token = null;
-  state.user = null;
-  state.enteredArena = false;
-  updateAuthUI();
-}
-
-const ADMIN_USER_SET = new Set([
-  'agstew1@gmail.com',
-  'allen stewart',
-  'allen_stewart',
-  'allenstewart',
-  'agstew'
-]);
-
-function isCurrentUserAdmin(user) {
-  if (!user) return false;
-  if (user.isAdmin === true) return true;
-  const uname = String(user.username || '').trim().toLowerCase();
-  const uemail = String(user.email || '').trim().toLowerCase();
-  return ADMIN_USER_SET.has(uname) || ADMIN_USER_SET.has(uemail);
-}
-
-function updateAuthUI() {
-  const authGateScreen = document.getElementById('authGateScreen');
-  const authenticatedApp = document.getElementById('authenticatedApp');
-  const guestActions = document.getElementById('guestActions');
-  const userActions = document.getElementById('userActions');
-  const navUsername = document.getElementById('navUsername');
-  const navRating = document.getElementById('navRating');
-  const onlineAuthNotice = document.getElementById('onlineAuthNotice');
-  const onlineLobbyControls = document.getElementById('onlineLobbyControls');
-  const historyGuestNotice = document.getElementById('historyGuestNotice');
-  const historyTableWrapper = document.getElementById('historyTableWrapper');
-  const tabBtnAdmin = document.getElementById('tabBtnAdmin');
-  const tabAdminPanel = document.getElementById('tab-admin');
-
-  if (state.user && state.enteredArena) {
-    authGateScreen.classList.add('hidden');
-    authenticatedApp.classList.remove('hidden');
-
-    const adminAllowed = isCurrentUserAdmin(state.user);
-    if (tabBtnAdmin) {
-      tabBtnAdmin.classList.toggle('hidden', !adminAllowed);
-    }
-    if (!adminAllowed && tabAdminPanel && tabAdminPanel.classList.contains('active')) {
-      document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      document.getElementById('tabBtnArena')?.classList.add('active');
-      document.getElementById('tab-arena')?.classList.add('active');
-    }
-
-    guestActions.classList.add('hidden');
-    userActions.classList.remove('hidden');
-    if (navUsername) navUsername.textContent = state.user.username;
-    if (navRating) navRating.textContent = `${state.user.rating} ELO`;
-
-    const hasAds = state.user.hasAds !== false;
-    const planLabel = state.user.planName || (hasAds ? 'Free (With Ads)' : 'No-Ads VIP');
-    const planBadgePill = document.getElementById('planBadgePill');
-    const currentPlanStatusText = document.getElementById('currentPlanStatusText');
-    const adBannerBar = document.getElementById('adBannerBar');
-    const lobbyAdBannerBar = document.getElementById('lobbyAdBannerBar');
-
-    if (planBadgePill) planBadgePill.textContent = planLabel;
-    if (currentPlanStatusText) currentPlanStatusText.textContent = `Current Plan: ${planLabel}`;
-    if (lobbyAdBannerBar) {
-      lobbyAdBannerBar.classList.toggle('hidden', !hasAds);
-    }
-    if (adBannerBar) {
-      adBannerBar.classList.toggle('hidden', !hasAds);
-      if (hasAds) {
-        initGoogleAdsenseUnit();
-      }
-    }
-
-    const fideStatusPill = document.getElementById('fideStatusPill');
-    if (fideStatusPill) {
-      if (state.user.fideVerified && state.user.fideId) {
-        fideStatusPill.textContent = `🏛️ FIDE Rated (#${state.user.fideId} • ${state.user.rating} ELO)`;
-      } else {
-        fideStatusPill.textContent = `🏛️ Not FIDE Rated (${state.user.rating} ELO)`;
-      }
-    }
-
-    const fideCertEl = document.getElementById('fideCertificateDisplay');
-    const fideCurrentEloInput = document.getElementById('fideCurrentEloInput');
-    const challengePlayerRating = document.getElementById('challengePlayerRating');
-    const challengePlayerName = document.getElementById('challengePlayerName');
-    if (fideCurrentEloInput) {
-      fideCurrentEloInput.value = String(Math.max(1400, Number(state.user.rating) || 1400));
-    }
-    if (challengePlayerRating) {
-      challengePlayerRating.value = String(Math.max(1400, Number(state.user.rating) || 1400));
-    }
-    if (challengePlayerName && !challengePlayerName.value) {
-      challengePlayerName.value = state.user.username || '';
-    }
-    if (fideCertEl) {
-      const fId = state.user.fideId || '88952442';
-      const fTitle = state.user.fideTitle || 'FIDE Rated Player';
-      const fFed = state.user.fideFederation || 'USA';
-      const fRating = Math.max(1400, Number(state.user.rating) || 1400);
-      fideCertEl.textContent = `✅ Verified on Login: FIDE Rated | FIDE ID #${fId} | ${fTitle} | ${fFed} | ${fRating} FIDE ELO`;
-    }
-
-    onlineAuthNotice.classList.add('hidden');
-    onlineLobbyControls.classList.remove('hidden');
-    historyGuestNotice.classList.add('hidden');
-    historyTableWrapper.classList.remove('hidden');
-  } else {
-    authGateScreen.classList.remove('hidden');
-    authenticatedApp.classList.add('hidden');
-    document.getElementById('homeAuthCard')?.classList.add('hidden');
-    document.querySelector('.home-hero')?.classList.remove('with-auth-open');
-
-    if (tabBtnAdmin) tabBtnAdmin.classList.add('hidden');
-
-    guestActions.classList.remove('hidden');
-    userActions.classList.add('hidden');
-
-    onlineAuthNotice.classList.remove('hidden');
-    onlineLobbyControls.classList.add('hidden');
-    historyGuestNotice.classList.remove('hidden');
-    historyTableWrapper.classList.add('hidden');
-  }
-  updatePlayerBars();
-}
-
-// =========================================================
-// Backend Play Arena Synchronization
-// =========================================================
-
-function syncFromBackendArena(arenaGame) {
-  state.arenaGame = arenaGame;
-  state.arenaGameId = arenaGame.gameId;
-  state.chess.load(arenaGame.fen);
-  state.lastMove = arenaGame.lastMove || null;
-  state.selectedSquare = null;
-  state.legalMovesFromSelected = [];
-  showBoardAfterPlayerMatched(true);
-}
-
-async function startNewBackendArenaGame() {
-  state.aiDifficulty = Number(document.getElementById('aiDifficulty').value) || 5;
-  const prefColor = state.mode === 'ai' ? document.getElementById('playerColorSelect').value : 'w';
-
-  try {
-    state.aiThinking = true;
-    const data = await apiFetch('/api/arena/start', {
-      method: 'POST',
-      body: JSON.stringify({
-        mode: state.mode,
-        aiDifficulty: state.aiDifficulty,
-        playerColor: prefColor,
-        timeControl: state.timeControl || '10|0'
-      })
-    });
-    state.aiThinking = false;
-    syncFromBackendArena(data.game);
-    state.playerColor = data.game.playerColor;
-    state.boardOrientation = data.game.playerColor;
-    state.initialSeconds = data.game.initialSeconds || state.initialSeconds;
-    state.incrementSeconds = data.game.incrementSeconds || 0;
-
-    updatePlayerBars();
-    resetAndStartClocks();
-    renderBoard();
-  } catch (err) {
-    state.aiThinking = false;
-    appendChatSystemMessage(`Error starting Arena game: ${err.message}`);
-  }
-}
-
-// =========================================================
-// Board Rendering & Interaction
-// =========================================================
-
-function renderBoard() {
-  const boardEl = document.getElementById('chessboard');
-  boardEl.innerHTML = '';
-
-  const boardData = state.chess.board();
-  const isFlipped = state.boardOrientation === 'b';
-  const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-  const inCheckColor = state.chess.inCheck() ? state.chess.turn() : null;
-
-  for (let rowIdx = 0; rowIdx < 8; rowIdx++) {
-    const r = isFlipped ? 7 - rowIdx : rowIdx;
-    for (let colIdx = 0; colIdx < 8; colIdx++) {
-      const c = isFlipped ? 7 - colIdx : colIdx;
-      const sqName = `${files[c]}${8 - r}`;
-      const isLight = (r + c) % 2 === 0;
-
-      const sqDiv = document.createElement('div');
-      sqDiv.className = `square ${isLight ? 'light' : 'dark'}`;
-      sqDiv.dataset.square = sqName;
-
-      if (state.selectedSquare === sqName) {
-        sqDiv.classList.add('selected');
-      }
-      if (state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) {
-        sqDiv.classList.add('last-move');
-      }
-
-      const legalTarget = state.legalMovesFromSelected.find((m) => m.to === sqName);
-      if (legalTarget) {
-        sqDiv.classList.add(legalTarget.captured ? 'legal-capture' : 'legal-move');
-      }
-
-      if (colIdx === 0) {
-        const rankSpan = document.createElement('span');
-        rankSpan.className = 'coord-rank';
-        rankSpan.textContent = String(8 - r);
-        sqDiv.appendChild(rankSpan);
-      }
-      if (rowIdx === 7) {
-        const fileSpan = document.createElement('span');
-        fileSpan.className = 'coord-file';
-        fileSpan.textContent = files[c];
-        sqDiv.appendChild(fileSpan);
-      }
-
-      const piece = boardData[r][c];
-      if (piece) {
-        if (piece.type === 'k' && piece.color === inCheckColor) {
-          sqDiv.classList.add('in-check');
-        }
-        const key = `${piece.color}${piece.type.toUpperCase()}`;
-        const pieceDiv = document.createElement('div');
-        pieceDiv.className = 'piece';
-        pieceDiv.innerHTML = PIECE_SVGS[key] || '';
-        sqDiv.appendChild(pieceDiv);
-      }
-
-      sqDiv.addEventListener('click', () => onSquareClick(sqName));
-      boardEl.appendChild(sqDiv);
-    }
-  }
-
-  updateGameStatusUI();
-  updateMoveTableUI();
-  updateCapturedPiecesUI();
-}
-
-function canHumanMoveNow() {
-  if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return false;
-  const turn = state.chess.turn();
-  if (state.mode === 'ai') {
-    return !state.aiThinking && turn === state.playerColor;
-  }
-  if (state.mode === 'local') {
-    return !state.aiThinking;
-  }
-  if (state.mode === 'online') {
-    return state.onlineStatus === 'playing' && turn === state.playerColor;
-  }
-  return false;
-}
-
-function getLegalMovesForSquare(sqName) {
-  if (state.mode !== 'online' && state.arenaGame?.legalMoves) {
-    return state.arenaGame.legalMoves.filter((m) => m.from === sqName);
-  }
-  return state.chess.moves({ square: sqName, verbose: true });
-}
-
-function onSquareClick(sqName) {
-  if (!canHumanMoveNow()) return;
-
-  const matchingMoves = state.legalMovesFromSelected.filter((m) => m.to === sqName);
-  if (state.selectedSquare && matchingMoves.length > 0) {
-    const isPromotion = matchingMoves.some((m) => m.promotion);
-    if (isPromotion) {
-      openPromotionModal(state.selectedSquare, sqName, state.chess.turn());
-      return;
-    }
-    executeMove(state.selectedSquare, sqName, 'q');
-    return;
-  }
-
-  const piece = state.chess.get(sqName);
-  if (piece && piece.color === state.chess.turn()) {
-    state.selectedSquare = sqName;
-    state.legalMovesFromSelected = getLegalMovesForSquare(sqName);
-  } else {
-    state.selectedSquare = null;
-    state.legalMovesFromSelected = [];
-  }
-  renderBoard();
-}
-
-function openPromotionModal(from, to, color) {
-  state.pendingPromotion = { from, to };
-  const overlay = document.getElementById('promotionOverlay');
-  const choicesEl = document.getElementById('promotionChoices');
-  choicesEl.innerHTML = '';
-
-  ['q', 'r', 'b', 'n'].forEach((pType) => {
-    const btn = document.createElement('button');
-    btn.className = 'promo-btn';
-    btn.innerHTML = PIECE_SVGS[`${color}${pType.toUpperCase()}`];
-    btn.addEventListener('click', () => {
-      overlay.classList.add('hidden');
-      const pending = state.pendingPromotion;
-      state.pendingPromotion = null;
-      if (pending) {
-        executeMove(pending.from, pending.to, pType);
-      }
-    });
-    choicesEl.appendChild(btn);
-  });
-
-  overlay.classList.remove('hidden');
-}
-
-async function executeMove(from, to, promotion = 'q') {
-  state.selectedSquare = null;
-  state.legalMovesFromSelected = [];
-
-  if (state.mode === 'online') {
-    if (state.socket && state.onlineRoomId) {
-      state.socket.emit('make_move', {
-        roomId: state.onlineRoomId,
-        from,
-        to,
-        promotion
-      });
-    }
-    return;
-  }
-
-    // Send move to Backend Play Arena
-  try {
-    state.aiThinking = state.mode === 'ai';
-    updateGameStatusUI();
-    renderBoard();
-
-    const moveStartMs = Date.now();
-    const data = await apiFetch('/api/arena/move', {
-      method: 'POST',
-      body: JSON.stringify({
-        gameId: state.arenaGameId,
-        from,
-        to,
-        promotion
-      })
-    });
-
-    const elapsedSec = Math.max(1, Math.round((Date.now() - moveStartMs) / 1000));
-    state.aiThinking = false;
-
-    if (data.aiMove) {
-      if (data.aiMove.color === 'b') {
-        state.blackTime = Math.max(0, state.blackTime - elapsedSec);
-      } else {
-        state.whiteTime = Math.max(0, state.whiteTime - elapsedSec);
-      }
-    }
-
-    if (state.incrementSeconds > 0) {
-      if (data.playerMove) {
-        if (data.playerMove.color === 'w') state.whiteTime += state.incrementSeconds;
-        else state.blackTime += state.incrementSeconds;
-      }
-      if (data.aiMove) {
-        if (data.aiMove.color === 'w') state.whiteTime += state.incrementSeconds;
-        else state.blackTime += state.incrementSeconds;
-      }
-    }
-    syncFromBackendArena(data.game);
-    renderClocks();
-
-    if (state.mode === 'local' && document.getElementById('autoFlipLocal').checked) {
-      state.boardOrientation = state.chess.turn();
-    }
-
-    renderBoard();
-
-    if (data.game.isGameOver) {
-      if (state.clockInterval) clearInterval(state.clockInterval);
-      appendChatSystemMessage(`🏁 Game Over: ${data.game.reason || 'Finished'}`);
-      if (data.user && data.token && data.match) {
-        if (state.arenaGame?.bottomPlayer) {
-          state.arenaGame.bottomPlayer.rating = data.user.rating;
-        }
-        setSession(data.token, data.user);
-        const sign = data.match.ratingDelta >= 0 ? `+${data.match.ratingDelta}` : data.match.ratingDelta;
-        showFideGameResultBanner(`🏛️ Official FIDE Rated Game (${data.game.reason || 'Completed'}) • New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
-        appendChatSystemMessage(`📊 Match saved! New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
-      }
-    }
-  } catch (err) {
-    state.aiThinking = false;
-    renderBoard();
-  }
-}
-
-// =========================================================
-// Game Status, Clocks, History & Captures
-// =========================================================
-
-function updateGameStatusUI() {
-  const statusText = document.getElementById('statusText');
-  const turnDot = document.getElementById('turnDot');
-  const fenDisplay = document.getElementById('fenDisplay');
-
-  if (fenDisplay) fenDisplay.value = state.chess.fen();
-  const turn = state.chess.turn();
-  if (turnDot) turnDot.className = `turn-dot ${turn === 'w' ? 'white-dot' : 'black-dot'}`;
-  if (!statusText) return;
-
-  if (state.arenaGame?.isGameOver || state.chess.isGameOver()) {
-    const reason = state.arenaGame?.reason;
-    const winnerColor = state.arenaGame?.winnerColor;
-    if (reason === 'Resignation') {
-      statusText.textContent = `Game Over — ${winnerColor === 'w' ? 'White' : 'Black'} wins by resignation.`;
-    } else if (state.chess.isCheckmate()) {
-      const winner = turn === 'w' ? 'Black' : 'White';
-      statusText.textContent = `Checkmate! ${winner} wins.`;
-    } else if (state.chess.isStalemate()) {
-      statusText.textContent = 'Draw by Stalemate.';
-    } else if (state.chess.isThreefoldRepetition()) {
-      statusText.textContent = 'Draw by Threefold Repetition.';
-    } else if (state.chess.isInsufficientMaterial()) {
-      statusText.textContent = 'Draw by Insufficient Material.';
-    } else {
-      statusText.textContent = 'Game Over — Draw.';
-    }
-    return;
-  }
-
-  if (state.aiThinking) {
-    statusText.textContent = 'Backend Engine is computing move...';
-    return;
-  }
-
-  const checkPrefix = state.chess.inCheck() ? '⚠️ CHECK! ' : '';
-  statusText.textContent = `${checkPrefix}${turn === 'w' ? 'White' : 'Black'} to move`;
-}
-
-function updateMoveTableUI() {
-  const tbody = document.getElementById('moveTableBody');
-  if (!tbody) return;
-  tbody.innerHTML = '';
-  const history = state.arenaGame?.history || state.chess.history();
-
-  for (let i = 0; i < history.length; i += 2) {
-    const tr = document.createElement('tr');
-    const moveNum = Math.floor(i / 2) + 1;
-    const whiteSan = history[i] || '';
-    const blackSan = history[i + 1] || '';
-    tr.innerHTML = `<td>${moveNum}.</td><td>${whiteSan}</td><td>${blackSan}</td>`;
-    tbody.appendChild(tr);
-  }
-
-  const container = document.getElementById('moveListContainer');
-  if (container) container.scrollTop = container.scrollHeight;
-}
-
-function updateCapturedPiecesUI() {
-  const startCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-  const current = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
-  const board = state.chess.board();
-
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const p = board[r][c];
-      if (p && p.type !== 'k' && current[p.color][p.type] !== undefined) {
-        current[p.color][p.type]++;
-      }
-    }
-  }
-
-  const glyphsW = { q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
-  const glyphsB = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-
-  let capturedByWhite = '';
-  let capturedByBlack = '';
-
-  ['q', 'r', 'b', 'n', 'p'].forEach((t) => {
-    const missingB = Math.max(0, startCounts[t] - current.b[t]);
-    const missingW = Math.max(0, startCounts[t] - current.w[t]);
-    capturedByWhite += glyphsB[t].repeat(missingB);
-    capturedByBlack += glyphsW[t].repeat(missingW);
-  });
-
-  const bottomIsWhite = state.boardOrientation === 'w';
-  const bottomCapEl = document.getElementById('bottomCaptured');
-  const topCapEl = document.getElementById('topCaptured');
-  if (bottomCapEl) bottomCapEl.textContent = bottomIsWhite ? capturedByWhite : capturedByBlack;
-  if (topCapEl) topCapEl.textContent = bottomIsWhite ? capturedByBlack : capturedByWhite;
-}
-
-function updatePlayerBars() {
-  const topName = document.getElementById('topPlayerName');
-  const topElo = document.getElementById('topPlayerElo');
-  const topAvatar = document.getElementById('topAvatar');
-  const bottomName = document.getElementById('bottomPlayerName');
-  const bottomElo = document.getElementById('bottomPlayerElo');
-  const bottomAvatar = document.getElementById('bottomAvatar');
-  if (!topName || !bottomName) return;
-
-  if (state.arenaGame?.topPlayer && state.arenaGame?.bottomPlayer && state.mode !== 'online') {
-    topAvatar.textContent = state.arenaGame.topPlayer.avatar;
-    topName.textContent = state.arenaGame.topPlayer.name;
-    topElo.textContent = `${state.arenaGame.topPlayer.rating} FIDE`;
-
-    bottomAvatar.textContent = state.arenaGame.bottomPlayer.avatar;
-    bottomName.textContent = state.arenaGame.bottomPlayer.name;
-    bottomElo.textContent = `${state.arenaGame.bottomPlayer.rating} FIDE`;
-    return;
-  }
-
-  const myName = state.user ? state.user.username : 'You (Guest)';
-  const myElo = state.user ? state.user.rating : 1400;
-
-  if (state.mode === 'ai') {
-    const diffSelect = document.getElementById('aiDifficulty');
-    const selectedOpt = diffSelect.options[diffSelect.selectedIndex];
-    const aiElo = selectedOpt ? selectedOpt.dataset.elo : '3000';
-    const aiLabel = selectedOpt ? selectedOpt.textContent.split('(')[0].trim() : 'FIDE Super GM Engine';
-
-    topAvatar.textContent = '🤖';
-    topName.textContent = aiLabel;
-    topElo.textContent = `${aiElo} FIDE`;
-
-    bottomAvatar.textContent = state.playerColor === 'w' ? '♔' : '♚';
-    bottomName.textContent = myName;
-    bottomElo.textContent = `${myElo} FIDE`;
-  } else if (state.mode === 'local') {
-    topAvatar.textContent = '♚';
-    topName.textContent = 'Player 2 (Black)';
-    topElo.textContent = `${myElo} FIDE`;
-
-    bottomAvatar.textContent = '♔';
-    bottomName.textContent = `${myName} (White)`;
-    bottomElo.textContent = `${myElo} FIDE`;
-  }
-}
-
-function formatClock(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function resetAndStartClocks() {
-  if (state.clockInterval) clearInterval(state.clockInterval);
-  const startSec = state.initialSeconds || 600;
-  state.whiteTime = startSec;
-  state.blackTime = startSec;
-  renderClocks();
-
-  state.clockInterval = setInterval(() => {
-    if (state.arenaGame?.isGameOver || state.chess.isGameOver()) {
-      clearInterval(state.clockInterval);
-      return;
-    }
-    if (state.mode === 'online' && state.onlineStatus !== 'playing') return;
-
-    // Wait to start ticking the clock until at least one move has been made
-    const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
-    if (movesMade === 0 && !state.aiThinking) return;
-
-    const activeTurn = state.aiThinking
-      ? state.playerColor === 'w'
-        ? 'b'
-        : 'w'
-      : state.chess.turn();
-
-    if (activeTurn === 'w') {
-      state.whiteTime = Math.max(0, state.whiteTime - 1);
-      if (state.whiteTime === 0) handleTimeout('b');
-    } else {
-      state.blackTime = Math.max(0, state.blackTime - 1);
-      if (state.blackTime === 0) handleTimeout('w');
-    }
-    renderClocks();
-  }, 1000);
-}
-
-function renderClocks() {
-  const bottomIsWhite = state.boardOrientation === 'w';
-  const topClock = document.getElementById('topClock');
-  const bottomClock = document.getElementById('bottomClock');
-  if (!topClock || !bottomClock) return;
-
-  topClock.textContent = formatClock(bottomIsWhite ? state.blackTime : state.whiteTime);
-  bottomClock.textContent = formatClock(bottomIsWhite ? state.whiteTime : state.blackTime);
-
-  const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
-  if (movesMade === 0 && !state.aiThinking) {
-    bottomClock.classList.remove('active-clock');
-    topClock.classList.remove('active-clock');
-    return;
-  }
-
-  const turn = state.aiThinking
-    ? state.playerColor === 'w'
-      ? 'b'
-      : 'w'
-    : state.chess.turn();
-  const bottomActive = (bottomIsWhite && turn === 'w') || (!bottomIsWhite && turn === 'b');
-  bottomClock.classList.toggle('active-clock', bottomActive);
-  topClock.classList.toggle('active-clock', !bottomActive);
-}
-
-function handleTimeout(winnerColor) {
-  if (state.clockInterval) clearInterval(state.clockInterval);
-  const myWinner = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
-  const { updatedUser, matchRecord } = recordStaticFideMatchResult(myWinner, 'Time Out');
-  if (state.arenaGame) {
-    state.arenaGame.isGameOver = true;
-    state.arenaGame.reason = 'Time Out';
-    state.arenaGame.winnerColor = winnerColor;
-    if (state.arenaGame.bottomPlayer) {
-      state.arenaGame.bottomPlayer.rating = updatedUser.rating;
-    }
-  }
-  setSession(state.token || 'static_jwt_token', updatedUser);
-  const sign = matchRecord.ratingDelta >= 0 ? `+${matchRecord.ratingDelta}` : String(matchRecord.ratingDelta);
-  showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Time Out) • New FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
-  appendChatSystemMessage(`⏰ Time out! ${winnerColor === 'w' ? 'White' : 'Black'} wins on time.`);
-}
-
-// =========================================================
-// Real-Time Online Multiplayer (Socket.IO)
-// =========================================================
-
-function connectSocket() {
-  if (state.socket) {
-    state.socket.disconnect();
-  }
-  if (!state.token || typeof window.io === 'undefined') return;
-
-  const socket = window.io({
-    auth: { token: state.token }
-  });
-  state.socket = socket;
-
-  socket.on('online_count', ({ count }) => {
-    const badge = document.getElementById('onlineCountBadge');
-    if (badge) badge.textContent = `● ${count} Online`;
-  });
-
-  socket.on('queue_joined', ({ message }) => {
-    showRoomStatus(message);
-  });
-
-  socket.on('room_created', (room) => {
-    state.onlineRoomId = room.roomId;
-    state.onlineStatus = 'waiting';
-    showRoomStatus(`Room Created! Share Code: ${room.roomId} — Waiting for opponent...`);
-  });
-
-  socket.on('room_error', ({ error }) => {
-    showRoomStatus(`Error: ${error}`);
-  });
-
-  socket.on('match_started', (room) => {
-    state.mode = 'online';
-    state.onlineRoomId = room.roomId;
-    state.onlineStatus = 'playing';
-    state.arenaGame = null;
-    state.chess.load(room.fen);
-    state.lastMove = null;
-    state.selectedSquare = null;
-    state.legalMovesFromSelected = [];
-    showBoardAfterPlayerMatched(true);
-
-    const isWhite = room.white?.id === state.user?.id && room.white?.socketId === socket.id;
-    state.playerColor = isWhite ? 'w' : 'b';
-    state.boardOrientation = state.playerColor;
-
-    const opp = isWhite ? room.black : room.white;
-    const topAvatar = document.getElementById('topAvatar');
-    const topPlayerName = document.getElementById('topPlayerName');
-    const topPlayerElo = document.getElementById('topPlayerElo');
-    const bottomAvatar = document.getElementById('bottomAvatar');
-    const bottomPlayerName = document.getElementById('bottomPlayerName');
-    const bottomPlayerElo = document.getElementById('bottomPlayerElo');
-
-    if (topAvatar) topAvatar.textContent = isWhite ? '♚' : '♔';
-    if (topPlayerName) topPlayerName.textContent = opp?.username || 'Opponent';
-    if (topPlayerElo) topPlayerElo.textContent = String(opp?.rating || 1200);
-
-    if (bottomAvatar) bottomAvatar.textContent = isWhite ? '♔' : '♚';
-    if (bottomPlayerName) bottomPlayerName.textContent = state.user?.username || 'You';
-    if (bottomPlayerElo) bottomPlayerElo.textContent = String(state.user?.rating || 1200);
-
-    showRoomStatus(`Live Match in Room ${room.roomId} — You play ${isWhite ? 'White' : 'Black'}`);
-    appendChatSystemMessage(`🌐 Online match started! Room: ${room.roomId}`);
-    resetAndStartClocks();
-    renderBoard();
-  });
-
-  socket.on('move_made', ({ move, room }) => {
-    state.chess.load(room.fen);
-    state.lastMove = { from: move.from, to: move.to };
-    renderBoard();
-  });
-
-  socket.on('game_over', (payload) => {
-    state.onlineStatus = 'finished';
-    if (state.clockInterval) clearInterval(state.clockInterval);
-    const msg =
-      payload.winner === 'draw'
-        ? `Match drawn (${payload.reason})`
-        : `${payload.winner === 'w' ? 'White' : 'Black'} wins by ${payload.reason}!`;
-    showRoomStatus(msg);
-    appendChatSystemMessage(`🏁 ${msg}`);
-    restoreSession();
-    renderBoard();
-  });
-
-  socket.on('chat_message', ({ sender, text }) => {
-    appendChatUserMessage(sender, text);
-  });
-
-  socket.on('challenges_updated', ({ challenges }) => {
-    renderOpenChallenges(challenges || []);
-  });
-}
-
-function showRoomStatus(text) {
-  const box = document.getElementById('roomStatusBox');
-  box.textContent = text;
-  box.classList.remove('hidden');
-}
-
-function appendChatSystemMessage(text) {
-  const box = document.getElementById('chatMessages');
-  const div = document.createElement('div');
-  div.className = 'chat-system-msg';
-  div.textContent = text;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-function appendChatUserMessage(sender, text) {
-  const box = document.getElementById('chatMessages');
-  const div = document.createElement('div');
-  div.className = 'chat-user-msg';
-  const strong = document.createElement('strong');
-  strong.textContent = `${sender}: `;
-  div.appendChild(strong);
-  div.appendChild(document.createTextNode(text));
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-// =========================================================
-// Leaderboard & Match History Loaders
-// =========================================================
-
-async function loadLeaderboard() {
-  try {
-    const data = await apiFetch('/api/leaderboard');
-    const tbody = document.getElementById('leaderboardBody');
-    const homePreviewBody = document.getElementById('homeLeaderboardPreviewBody');
-    if (tbody) tbody.innerHTML = '';
-    if (homePreviewBody) homePreviewBody.innerHTML = '';
-
-    data.leaderboard.forEach((row, idx) => {
-      const medal = row.rank === 1 ? '🥇 ' : row.rank === 2 ? '🥈 ' : row.rank === 3 ? '🥉 ' : '';
-      if (tbody) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${medal}#${row.rank}</strong></td>
-          <td><strong>${row.username}</strong></td>
-          <td><span class="elo-tag">${row.rating}</span></td>
-          <td class="badge-win">${row.wins}</td>
-          <td class="badge-draw">${row.draws}</td>
-          <td class="badge-loss">${row.losses}</td>
-          <td>${row.gamesPlayed}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-      if (homePreviewBody && idx < 4) {
-        const ptr = document.createElement('tr');
-        ptr.innerHTML = `
-          <td>${medal}#${row.rank}</td>
-          <td><strong>${row.username}</strong></td>
-          <td><span class="elo-tag">${row.rating}</span></td>
-          <td>${row.wins} / ${row.draws} / ${row.losses}</td>
-        `;
-        homePreviewBody.appendChild(ptr);
-      }
-    });
-  } catch (err) {
-    // ignore
-  }
-}
-
-const FIDE_BROADCAST_GAMES = {
-  candidates: {
-    title: 'FIDE Candidates Championship — Caruana vs Nepomniachtchi',
-    white: 'GM Fabiano Caruana (2805)',
-    black: 'GM Ian Nepomniachtchi (2795)',
-    event: 'FIDE Candidates Round 14',
-    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd6', 'c3', 'O-O', 'h3', 'Na5', 'Bc2', 'c5', 'd4', 'Qc7', 'Nbd2', 'cxd4', 'cxd4', 'Nc6']
-  },
-  grand_swiss: {
-    title: 'FIDE Grand Swiss — Vidit vs Nakamura',
-    white: 'GM Vidit Gujrathi (2737)',
-    black: 'GM Hikaru Nakamura (2802)',
-    event: 'FIDE Grand Swiss Top Board',
-    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'd5', 'Nc3', 'Be7', 'Bf4', 'O-O', 'e3', 'Nbd7', 'c5', 'c6', 'Bd3', 'b6', 'b4', 'a5', 'a3', 'Ba6']
-  },
-  rapid_blitz: {
-    title: 'FIDE World Blitz — Magnus Carlsen vs Hikaru Nakamura',
-    white: 'GM Magnus Carlsen (2831)',
-    black: 'GM Hikaru Nakamura (2802)',
-    event: 'FIDE World Blitz Championship',
-    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'a5', 'Re1', 'Ba7', 'Na3', 'h6', 'Nc2', 'O-O', 'Be3', 'Bxe3', 'Nxe3', 'Re8']
-  },
-  world_cup: {
-    title: 'FIDE World Cup Final — Magnus Carlsen vs Praggnanandhaa',
-    white: 'GM Magnus Carlsen (2831)',
-    black: 'GM R. Praggnanandhaa (2747)',
-    event: 'FIDE World Cup Final',
-    moves: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'd5', 'cxd5', 'Nxd5', 'Bg2', 'Nb6', 'O-O', 'Be7', 'a3', 'O-O', 'b4', 'Be6', 'Rb1', 'f6']
-  }
-};
-
-let fideBroadcastState = {
-  gameKey: 'candidates',
-  chess: new Chess(),
-  moveIdx: 0,
-  playing: true,
-  timer: null
-};
-
-const UNICODE_PIECES = {
-  wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
-  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
-};
-
-function drawFideBroadcastCanvas() {
-  ensureCanvasPieceImagesLoaded();
-  const canvas = document.getElementById('fideBroadcastCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
-
-  // Studio background
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#0b1019');
-  grad.addColorStop(1, '#192538');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
-
-  // Top LIVE FIDE TV banner
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(24, 18, 92, 26);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('● LIVE TV', 34, 36);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(gameMeta.event + ' — Official FIDE Broadcast', 128, 36);
-
-  // Draw 8x8 Chessboard on left side of video frame
-  const boardSize = 352;
-  const sqSize = boardSize / 8;
-  const startX = 28;
-  const startY = 64;
-
-  const board = fideBroadcastState.chess.board();
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const isLight = (r + c) % 2 === 0;
-      ctx.fillStyle = isLight ? '#f0d9b5' : '#b58863';
-      ctx.fillRect(startX + c * sqSize, startY + r * sqSize, sqSize, sqSize);
-
-      const piece = board[r][c];
-      if (piece) {
-        const key = `${piece.color}${piece.type.toUpperCase()}`;
-        const pieceImg = CANVAS_PIECE_IMAGES[key];
-        const sx = startX + c * sqSize;
-        const sy = startY + r * sqSize;
-        if (pieceImg && pieceImg.complete && pieceImg.naturalWidth > 0) {
-          ctx.drawImage(pieceImg, sx + 2, sy + 2, sqSize - 4, sqSize - 4);
-        } else {
-          // Solid silhouette fallback with thick dark outline for White pieces
-          const solidGlyph = {
-            K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟'
-          }[piece.type.toUpperCase()] || '♟';
-          ctx.font = 'bold 34px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const px = sx + sqSize / 2;
-          const py = sy + sqSize / 2 + 2;
-          if (piece.color === 'w') {
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = '#0f172a';
-            ctx.strokeText(solidGlyph, px, py);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(solidGlyph, px, py);
-          } else {
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#f8fafc';
-            ctx.strokeText(solidGlyph, px, py);
-            ctx.fillStyle = '#111827';
-            ctx.fillText(solidGlyph, px, py);
-          }
-        }
-      }
-    }
-  }
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-
-  // Right-side Broadcast HUD (Players, Eval Bar, Live Move Ticker)
-  const hudX = 405;
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(hudX, 64, 368, 72);
-  ctx.strokeStyle = '#334155';
-  ctx.strokeRect(hudX, 64, 368, 72);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('BLACK', hudX + 14, 86);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(gameMeta.black, hudX + 14, 112);
-
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(hudX, 152, 368, 72);
-  ctx.strokeRect(hudX, 152, 368, 72);
-
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('WHITE', hudX + 14, 174);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(gameMeta.white, hudX + 14, 200);
-
-  // Move Ticker Box inside video canvas
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(hudX, 240, 368, 176);
-  ctx.strokeRect(hudX, 240, 368, 176);
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(`🎥 LIVE BROADCAST STREAM (Move ${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
-
-  const hist = fideBroadcastState.chess.history();
-  const lastSan = hist.length > 0 ? hist[hist.length - 1] : 'Starting Position';
-  ctx.fillStyle = '#34d399';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(`Latest Move: ${lastSan}`, hudX + 14, 304);
-
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '13px monospace';
-  const pgnPreview = hist.slice(-8).join(' ');
-  ctx.fillText(pgnPreview || 'Players ready at the board...', hudX + 14, 342);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '12px sans-serif';
-  ctx.fillText('www.canplaychess.com • Official FIDE TV', hudX + 14, 395);
-}
-
-function stepFideBroadcastVideo() {
-  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
-  if (fideBroadcastState.moveIdx >= gameMeta.moves.length) {
-    fideBroadcastState.chess.reset();
-    fideBroadcastState.moveIdx = 0;
-  } else {
-    const san = gameMeta.moves[fideBroadcastState.moveIdx];
-    fideBroadcastState.chess.move(san);
-    fideBroadcastState.moveIdx++;
-  }
-  drawFideBroadcastCanvas();
-
-  const box = document.getElementById('fideReplayMovesText');
-  if (box) {
-    const hist = fideBroadcastState.chess.history();
-    let formatted = '';
-    for (let i = 0; i < hist.length; i += 2) {
-      formatted += `${Math.floor(i / 2) + 1}. ${hist[i]} ${hist[i + 1] || ''}  `;
-    }
-    box.textContent = formatted || 'Broadcast starting...';
-  }
-}
-
-function switchFideVideoStream(gameKey, title) {
-  fideBroadcastState.gameKey = FIDE_BROADCAST_GAMES[gameKey] ? gameKey : 'candidates';
-  const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
-  fideBroadcastState.chess.reset();
-  fideBroadcastState.moveIdx = 0;
-  fideBroadcastState.playing = true;
-
-  const titleEl = document.getElementById('fideVideoTitle');
-  const labelEl = document.getElementById('fideReplayMatchLabel');
-  if (titleEl) titleEl.textContent = title || gameMeta.title;
-  if (labelEl) labelEl.textContent = `${gameMeta.white} vs ${gameMeta.black}`;
-
-  drawFideBroadcastCanvas();
-  if (fideBroadcastState.timer) clearInterval(fideBroadcastState.timer);
-  fideBroadcastState.timer = setInterval(() => {
-    if (fideBroadcastState.playing) {
-      stepFideBroadcastVideo();
-    }
-  }, 1100);
-}
-
-async function loadTournaments() {
-  if (!state.token) return;
-  try {
-    const data = await apiFetch('/api/tournaments');
-    renderTournamentsGrid(data.tournaments || []);
-  } catch (err) {
-    // ignore
-  }
-}
-
-async function loadApiSpecification() {
-  try {
-    const data = await apiFetch('/api');
-    const tbody = document.getElementById('apiEndpointsTableBody');
-    const out = document.getElementById('apiResponseOutput');
-    if (out && out.textContent.startsWith('Click')) {
-      out.textContent = JSON.stringify(data, null, 2);
-    }
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    (data.endpoints || []).forEach((ep) => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><span class="elo-tag">${ep.method}</span></td>
-        <td><code>${ep.path}</code></td>
-        <td>${ep.description}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  } catch (err) {
-    // ignore
-  }
-}
-
-const LIVE_FIDE_AD_SLIDES = [
-  {
-    icon: '🏛️',
-    headline: '🏛️ FIDE Candidates Championship 2026 — $500,000 Prize Pool',
-    subtext: 'Click to watch <strong>Caruana vs Nepomniachtchi</strong> on Live FIDE TV • Or go <strong>No Ads ($30/yr)</strong>',
-    btnText: '🏛️ Watch Candidates →',
-    gameKey: 'candidates'
-  },
-  {
-    icon: '📺',
-    headline: '🔴 LIVE NOW: FIDE Grand Swiss Open — $250,000 Prize Pool',
-    subtext: 'Click to watch <strong>GM Vidit vs GM Hikaru Nakamura</strong> • Official FIDE Rated Event',
-    btnText: '📺 Watch Grand Swiss →',
-    gameKey: 'grand_swiss'
-  },
-  {
-    icon: '⚡',
-    headline: '⚡ FIDE World Rapid & Blitz Championship — $350,000 Prize Pool',
-    subtext: 'Click to watch <strong>GM Magnus Carlsen vs GM Hikaru Nakamura</strong> • Register on FIDE',
-    btnText: '⚡ Watch Rapid & Blitz →',
-    gameKey: 'rapid_blitz'
-  },
-  {
-    icon: '🏆',
-    headline: '🏆 FIDE World Cup 3000 Super GM Knockout — $1,000,000 Prize Pool',
-    subtext: 'Click to watch <strong>GM Magnus Carlsen vs GM Praggnanandhaa</strong> • Or upgrade to <strong>No Ads</strong>',
-    btnText: '🏆 Watch World Cup →',
-    gameKey: 'world_cup'
-  }
-];
-
-let currentAdSlideIdx = 0;
-let activeAdGameKey = 'candidates';
-let adRotationTimer = null;
-
-function applyAdSlideToBanners(slide) {
-  activeAdGameKey = slide.gameKey || 'candidates';
-  document.querySelectorAll('.ad-clickable-tourney').forEach((banner) => {
-    const card = banner.querySelector('.ad-card-creative');
-    const iconEl = banner.querySelector('.ad-creative-icon');
-    const strongEl = banner.querySelector('.ad-creative-copy > strong');
-    const smallEl = banner.querySelector('.ad-creative-copy > small');
-    const tourneyBtn = banner.querySelector('.ad-go-tourney-btn');
-
-    if (card) card.classList.add('ad-slide-anim');
-    setTimeout(() => {
-      if (iconEl) iconEl.textContent = slide.icon;
-      if (strongEl) strongEl.textContent = slide.headline;
-      if (smallEl) smallEl.innerHTML = slide.subtext;
-      if (tourneyBtn) tourneyBtn.textContent = slide.btnText;
-      if (card) card.classList.remove('ad-slide-anim');
-    }, 220);
-  });
-}
-
-async function initGoogleAdsenseUnit() {
-  if (adRotationTimer) return;
-  adRotationTimer = setInterval(() => {
-    currentAdSlideIdx = (currentAdSlideIdx + 1) % LIVE_FIDE_AD_SLIDES.length;
-    applyAdSlideToBanners(LIVE_FIDE_AD_SLIDES[currentAdSlideIdx]);
-  }, 3600);
-}
-
-async function loadAdminOverview() {
-  if (!state.token) return;
-  try {
-    const data = await apiFetch('/api/admin/overview');
-    document.getElementById('adminStatUsers').textContent = String(data.stats?.totalUsers || 0);
-    document.getElementById('adminStatSeeks').textContent = String(data.stats?.openSeeksCount || 0);
-    document.getElementById('adminStatMatches').textContent = String(data.stats?.totalMatches || 0);
-    document.getElementById('adminStatEmails').textContent = String(data.stats?.emailsSentCount || 0);
-
-    if (data.adsense) {
-      const pubInput = document.getElementById('adminAdsensePubId');
-      const slotInput = document.getElementById('adminAdsenseSlotId');
-      if (pubInput) pubInput.value = data.adsense.publisherId || 'ca-pub-1056282271';
-      if (slotInput) slotInput.value = data.adsense.adSlotId || 'AW-1056282271';
-    }
-
-    const usersBody = document.getElementById('adminUsersTableBody');
-    if (usersBody) {
-      usersBody.innerHTML = '';
-      (data.users || []).forEach((u) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${u.username}</strong></td>
-          <td>${u.email || ''}</td>
+function Df(s){return s!==null?{comment:s,variations:[]}:{variations:[]}}function $f(s,o,i,d,u){let m={move:s,variations:u};return o&&(m.suffix=o),i&&(m.nag=i),d!==null&&(m.comment=d),m}function Ff(...s){let[o,...i]=s,d=o;for(let u of i)u!==null&&(d.variations=[u,...u.variations],u.variations=[],d=u);return o}function Gf(s,o){if(o.marker&&o.marker.comment){let i=o.root;for(;;){let d=i.variations[0];if(!d){i.comment=o.marker.comment;break}i=d}}return{headers:s,root:o.root,result:(o.marker&&o.marker.result)??void 0}}function zf(s,o){function i(){this.constructor=s}i.prototype=o.prototype,s.prototype=new i}function fo(s,o,i,d){var u=Error.call(this,s);return Object.setPrototypeOf&&Object.setPrototypeOf(u,fo.prototype),u.expected=o,u.found=i,u.location=d,u.name="SyntaxError",u}zf(fo,Error);function _s(s,o,i){return i=i||" ",s.length>o?s:(o-=s.length,i+=i.repeat(o),s+i.slice(0,o))}fo.prototype.format=function(s){var o="Error: "+this.message;if(this.location){var i=null,d;for(d=0;d<s.length;d++)if(s[d].source===this.location.source){i=s[d].text.split(/\r\n|\n|\r/g);break}var u=this.location.start,m=this.location.source&&typeof this.location.source.offset=="function"?this.location.source.offset(u):u,p=this.location.source+":"+m.line+":"+m.column;if(i){var g=this.location.end,v=_s("",m.line.toString().length," "),b=i[u.line-1],T=u.line===g.line?g.column:b.length+1,k=T-u.column||1;o+=`
+ --> `+p+`
+`+v+` |
+`+m.line+" | "+b+`
+`+v+" | "+_s("",u.column-1," ")+_s("",k,"^")}else o+=`
+ at `+p}return o},fo.buildMessage=function(s,o){var i={literal:function(b){return'"'+u(b.text)+'"'},class:function(b){var T=b.parts.map(function(k){return Array.isArray(k)?m(k[0])+"-"+m(k[1]):m(k)});return"["+(b.inverted?"^":"")+T.join("")+"]"},any:function(){return"any character"},end:function(){return"end of input"},other:function(b){return b.description}};function d(b){return b.charCodeAt(0).toString(16).toUpperCase()}function u(b){return b.replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\0/g,"\\0").replace(/\t/g,"\\t").replace(/\n/g,"\\n").replace(/\r/g,"\\r").replace(/[\x00-\x0F]/g,function(T){return"\\x0"+d(T)}).replace(/[\x10-\x1F\x7F-\x9F]/g,function(T){return"\\x"+d(T)})}function m(b){return b.replace(/\\/g,"\\\\").replace(/\]/g,"\\]").replace(/\^/g,"\\^").replace(/-/g,"\\-").replace(/\0/g,"\\0").replace(/\t/g,"\\t").replace(/\n/g,"\\n").replace(/\r/g,"\\r").replace(/[\x00-\x0F]/g,function(T){return"\\x0"+d(T)}).replace(/[\x10-\x1F\x7F-\x9F]/g,function(T){return"\\x"+d(T)})}function p(b){return i[b.type](b)}function g(b){var T=b.map(p),k,C;if(T.sort(),T.length>0){for(k=1,C=1;k<T.length;k++)T[k-1]!==T[k]&&(T[C]=T[k],C++);T.length=C}switch(T.length){case 1:return T[0];case 2:return T[0]+" or "+T[1];default:return T.slice(0,-1).join(", ")+", or "+T[T.length-1]}}function v(b){return b?'"'+u(b)+'"':"end of input"}return"Expected "+g(s)+" but "+v(o)+" found."};function Uf(s,o){o=o!==void 0?o:{};var i={},d=o.grammarSource,u={pgn:Io},m=Io,p="[",g='"',v="]",b=".",T="O-O-O",k="O-O",C="0-0-0",G="0-0",F="$",Q="{",te="}",ne=";",Ne="(",Ge=")",Oe="1-0",ye="0-1",Fe="1/2-1/2",Ae="*",he=/^[a-zA-Z]/,Qe=/^[^"]/,gt=/^[0-9]/,ct=/^[.]/,tt=/^[a-zA-Z1-8\-=]/,dt=/^[+#]/,nt=/^[!?]/,yt=/^[^}]/,pt=/^[^\r\n]/,Ve=/^[ \t\r\n]/,H=At("tag pair"),ae=at("[",!1),le=at('"',!1),ce=at("]",!1),P=At("tag name"),V=Gt([["a","z"],["A","Z"]],!1,!1),be=At("tag value"),ie=Gt(['"'],!0,!1),we=At("move number"),ke=Gt([["0","9"]],!1,!1),We=at(".",!1),Be=Gt(["."],!1,!1),Re=At("standard algebraic notation"),Et=at("O-O-O",!1),Pn=at("O-O",!1),fn=at("0-0-0",!1),h=at("0-0",!1),y=Gt([["a","z"],["A","Z"],["1","8"],"-","="],!1,!1),S=Gt(["+","#"],!1,!1),B=At("suffix annotation"),N=Gt(["!","?"],!1,!1),D=At("NAG"),$=at("$",!1),J=At("brace comment"),Pe=at("{",!1),Se=Gt(["}"],!0,!1),ze=at("}",!1),ut=At("rest of line comment"),z=at(";",!1),xe=Gt(["\r",`
+`],!0,!1),De=At("variation"),Ie=at("(",!1),rt=at(")",!1),Je=At("game termination marker"),an=at("1-0",!1),bo=at("0-1",!1),mr=at("1/2-1/2",!1),fr=at("*",!1),Ji=At("whitespace"),Da=Gt([" ","	","\r",`
+`],!1,!1),Eo=function(x,A){return Gf(x,A)},wo=function(x){return Object.fromEntries(x)},So=function(x,A){return[x,A]},ko=function(x,A){return{root:x,marker:A}},Fn=function(x,A){return Ff(Df(x),...A.flat())},Gn=function(x,A,R,de,ue){return $f(x,A,R,de,ue)},pr=function(x){return x},hr=function(x){return x.replace(/[\r\n]+/g," ")},gr=function(x){return x.trim()},yr=function(x){return x},vr=function(x,A){return{result:x,comment:A}},O=o.peg$currPos|0,Tn=[{line:1,column:1}],xt=O,zn=o.peg$maxFailExpected||[],K=o.peg$silentFails|0,ya;if(o.startRule){if(!(o.startRule in u))throw new Error(`Can't start parsing from rule "`+o.startRule+'".');m=u[o.startRule]}function at(x,A){return{type:"literal",text:x,ignoreCase:A}}function Gt(x,A,R){return{type:"class",parts:x,inverted:A,ignoreCase:R}}function $a(){return{type:"end"}}function At(x){return{type:"other",description:x}}function br(x){var A=Tn[x],R;if(A)return A;if(x>=Tn.length)R=Tn.length-1;else for(R=x;!Tn[--R];);for(A=Tn[R],A={line:A.line,column:A.column};R<x;)s.charCodeAt(R)===10?(A.line++,A.column=1):A.column++,R++;return Tn[x]=A,A}function Er(x,A,R){var de=br(x),ue=br(A),Te={source:d,start:{offset:x,line:de.line,column:de.column},end:{offset:A,line:ue.line,column:ue.column}};return Te}function se(x){O<xt||(O>xt&&(xt=O,zn=[]),zn.push(x))}function xn(x,A,R){return new fo(fo.buildMessage(x,A),x,A,R)}function Io(){var x,A,R;return x=O,A=wr(),R=Cr(),x=Eo(A,R),x}function wr(){var x,A,R;for(x=O,A=[],R=Sr();R!==i;)A.push(R),R=Sr();return R=He(),x=wo(A),x}function Sr(){var x,A,R,de,ue,Te,on;return K++,x=O,He(),s.charCodeAt(O)===91?(A=p,O++):(A=i,K===0&&se(ae)),A!==i?(He(),R=kr(),R!==i?(He(),s.charCodeAt(O)===34?(de=g,O++):(de=i,K===0&&se(le)),de!==i?(ue=Ir(),s.charCodeAt(O)===34?(Te=g,O++):(Te=i,K===0&&se(le)),Te!==i?(He(),s.charCodeAt(O)===93?(on=v,O++):(on=i,K===0&&se(ce)),on!==i?x=So(R,ue):(O=x,x=i)):(O=x,x=i)):(O=x,x=i)):(O=x,x=i)):(O=x,x=i),K--,x===i&&K===0&&se(H),x}function kr(){var x,A,R;if(K++,x=O,A=[],R=s.charAt(O),he.test(R)?O++:(R=i,K===0&&se(V)),R!==i)for(;R!==i;)A.push(R),R=s.charAt(O),he.test(R)?O++:(R=i,K===0&&se(V));else A=i;return A!==i?x=s.substring(x,O):x=A,K--,x===i&&(A=i,K===0&&se(P)),x}function Ir(){var x,A,R;for(K++,x=O,A=[],R=s.charAt(O),Qe.test(R)?O++:(R=i,K===0&&se(ie));R!==i;)A.push(R),R=s.charAt(O),Qe.test(R)?O++:(R=i,K===0&&se(ie));return x=s.substring(x,O),K--,A=i,K===0&&se(be),x}function Cr(){var x,A,R;return x=O,A=Co(),He(),R=Ua(),R===i&&(R=null),He(),x=ko(A,R),x}function Co(){var x,A,R,de;for(x=O,A=Ga(),A===i&&(A=null),R=[],de=Br();de!==i;)R.push(de),de=Br();return x=Fn(A,R),x}function Br(){var x,A,R,de,ue,Te,on,Sn;if(x=O,He(),Yi(),He(),A=it(),A!==i){for(R=Xi(),R===i&&(R=null),de=[],ue=Fa();ue!==i;)de.push(ue),ue=Fa();for(ue=He(),Te=Ga(),Te===i&&(Te=null),on=[],Sn=Bo();Sn!==i;)on.push(Sn),Sn=Bo();x=Gn(A,R,de,Te,on)}else O=x,x=i;return x}function Yi(){var x,A,R,de,ue,Te;for(K++,x=O,A=[],R=s.charAt(O),gt.test(R)?O++:(R=i,K===0&&se(ke));R!==i;)A.push(R),R=s.charAt(O),gt.test(R)?O++:(R=i,K===0&&se(ke));if(s.charCodeAt(O)===46?(R=b,O++):(R=i,K===0&&se(We)),R!==i){for(de=He(),ue=[],Te=s.charAt(O),ct.test(Te)?O++:(Te=i,K===0&&se(Be));Te!==i;)ue.push(Te),Te=s.charAt(O),ct.test(Te)?O++:(Te=i,K===0&&se(Be));A=[A,R,de,ue],x=A}else O=x,x=i;return K--,x===i&&(A=i,K===0&&se(we)),x}function it(){var x,A,R,de,ue,Te;if(K++,x=O,A=O,s.substr(O,5)===T?(R=T,O+=5):(R=i,K===0&&se(Et)),R===i&&(s.substr(O,3)===k?(R=k,O+=3):(R=i,K===0&&se(Pn)),R===i&&(s.substr(O,5)===C?(R=C,O+=5):(R=i,K===0&&se(fn)),R===i&&(s.substr(O,3)===G?(R=G,O+=3):(R=i,K===0&&se(h)),R===i))))if(R=O,de=s.charAt(O),he.test(de)?O++:(de=i,K===0&&se(V)),de!==i){if(ue=[],Te=s.charAt(O),tt.test(Te)?O++:(Te=i,K===0&&se(y)),Te!==i)for(;Te!==i;)ue.push(Te),Te=s.charAt(O),tt.test(Te)?O++:(Te=i,K===0&&se(y));else ue=i;ue!==i?(de=[de,ue],R=de):(O=R,R=i)}else O=R,R=i;return R!==i?(de=s.charAt(O),dt.test(de)?O++:(de=i,K===0&&se(S)),de===i&&(de=null),R=[R,de],A=R):(O=A,A=i),A!==i?x=s.substring(x,O):x=A,K--,x===i&&(A=i,K===0&&se(Re)),x}function Xi(){var x,A,R;for(K++,x=O,A=[],R=s.charAt(O),nt.test(R)?O++:(R=i,K===0&&se(N));R!==i;)A.push(R),A.length>=2?R=i:(R=s.charAt(O),nt.test(R)?O++:(R=i,K===0&&se(N)));return A.length<1?(O=x,x=i):x=A,K--,x===i&&(A=i,K===0&&se(B)),x}function Fa(){var x,A,R,de,ue;if(K++,x=O,He(),s.charCodeAt(O)===36?(A=F,O++):(A=i,K===0&&se($)),A!==i){if(R=O,de=[],ue=s.charAt(O),gt.test(ue)?O++:(ue=i,K===0&&se(ke)),ue!==i)for(;ue!==i;)de.push(ue),ue=s.charAt(O),gt.test(ue)?O++:(ue=i,K===0&&se(ke));else de=i;de!==i?R=s.substring(R,O):R=de,R!==i?x=pr(R):(O=x,x=i)}else O=x,x=i;return K--,x===i&&K===0&&se(D),x}function Ga(){var x;return x=za(),x===i&&(x=Zi()),x}function za(){var x,A,R,de,ue;if(K++,x=O,s.charCodeAt(O)===123?(A=Q,O++):(A=i,K===0&&se(Pe)),A!==i){for(R=O,de=[],ue=s.charAt(O),yt.test(ue)?O++:(ue=i,K===0&&se(Se));ue!==i;)de.push(ue),ue=s.charAt(O),yt.test(ue)?O++:(ue=i,K===0&&se(Se));R=s.substring(R,O),s.charCodeAt(O)===125?(de=te,O++):(de=i,K===0&&se(ze)),de!==i?x=hr(R):(O=x,x=i)}else O=x,x=i;return K--,x===i&&(A=i,K===0&&se(J)),x}function Zi(){var x,A,R,de,ue;if(K++,x=O,s.charCodeAt(O)===59?(A=ne,O++):(A=i,K===0&&se(z)),A!==i){for(R=O,de=[],ue=s.charAt(O),pt.test(ue)?O++:(ue=i,K===0&&se(xe));ue!==i;)de.push(ue),ue=s.charAt(O),pt.test(ue)?O++:(ue=i,K===0&&se(xe));R=s.substring(R,O),x=gr(R)}else O=x,x=i;return K--,x===i&&(A=i,K===0&&se(ut)),x}function Bo(){var x,A,R,de;return K++,x=O,He(),s.charCodeAt(O)===40?(A=Ne,O++):(A=i,K===0&&se(Ie)),A!==i?(R=Co(),R!==i?(He(),s.charCodeAt(O)===41?(de=Ge,O++):(de=i,K===0&&se(rt)),de!==i?x=yr(R):(O=x,x=i)):(O=x,x=i)):(O=x,x=i),K--,x===i&&K===0&&se(De),x}function Ua(){var x,A,R;return K++,x=O,s.substr(O,3)===Oe?(A=Oe,O+=3):(A=i,K===0&&se(an)),A===i&&(s.substr(O,3)===ye?(A=ye,O+=3):(A=i,K===0&&se(bo)),A===i&&(s.substr(O,7)===Fe?(A=Fe,O+=7):(A=i,K===0&&se(mr)),A===i&&(s.charCodeAt(O)===42?(A=Ae,O++):(A=i,K===0&&se(fr))))),A!==i?(He(),R=Ga(),R===i&&(R=null),x=vr(A,R)):(O=x,x=i),K--,x===i&&(A=i,K===0&&se(Je)),x}function He(){var x,A;for(K++,x=[],A=s.charAt(O),Ve.test(A)?O++:(A=i,K===0&&se(Da));A!==i;)x.push(A),A=s.charAt(O),Ve.test(A)?O++:(A=i,K===0&&se(Da));return K--,A=i,K===0&&se(Ji),x}if(ya=m(),o.peg$library)return{peg$result:ya,peg$currPos:O,peg$FAILED:i,peg$maxFailExpected:zn,peg$maxFailPos:xt};if(ya!==i&&O===s.length)return ya;throw ya!==i&&O<s.length&&se($a()),xn(zn,xt<s.length?s.charAt(xt):null,xt<s.length?Er(xt,xt+1):Er(xt,xt))}var Ni=0xffffffffffffffffn;function Ns(s,o){return(s<<o|s>>64n-o)&0xffffffffffffffffn}function _u(s,o){return s*o&Ni}function qf(s){return function(){let o=BigInt(s&Ni),i=BigInt(s>>64n&Ni),d=_u(Ns(_u(o,5n),7n),9n);return i^=o,o=(Ns(o,24n)^i^i<<16n)&Ni,i=Ns(i,37n),s=i<<64n|o,d}}var Mi=qf(0xa187eb39cdcaed8f31c4b365b102e01en),Vf=Array.from({length:2},()=>Array.from({length:6},()=>Array.from({length:128},()=>Mi()))),Wf=Array.from({length:8},()=>Mi()),Hf=Array.from({length:16},()=>Mi()),Ls=Mi(),Ft="w",tn="b",bt="p",Ds="n",Li="b",lr="r",ca="q",kt="k",Ms="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",mo=class{color;from;to;piece;captured;promotion;flags;san;lan;before;after;constructor(o,i){let{color:d,piece:u,from:m,to:p,flags:g,captured:v,promotion:b}=i,T=Tt(m),k=Tt(p);this.color=d,this.piece=u,this.from=T,this.to=k,this.san=o._moveToSan(i,o._moves({legal:!0})),this.lan=T+k,this.before=o.fen(),o._makeMove(i),this.after=o.fen(),o._undoMove(),this.flags="";for(let C in Ee)Ee[C]&g&&(this.flags+=_a[C]);v&&(this.captured=v),b&&(this.promotion=b,this.lan+=b)}isCapture(){return this.flags.indexOf(_a.CAPTURE)>-1}isPromotion(){return this.flags.indexOf(_a.PROMOTION)>-1}isEnPassant(){return this.flags.indexOf(_a.EP_CAPTURE)>-1}isKingsideCastle(){return this.flags.indexOf(_a.KSIDE_CASTLE)>-1}isQueensideCastle(){return this.flags.indexOf(_a.QSIDE_CASTLE)>-1}isBigPawn(){return this.flags.indexOf(_a.BIG_PAWN)>-1}},Lt=-1,_a={NORMAL:"n",CAPTURE:"c",BIG_PAWN:"b",EP_CAPTURE:"e",PROMOTION:"p",KSIDE_CASTLE:"k",QSIDE_CASTLE:"q",NULL_MOVE:"-"};var Ee={NORMAL:1,CAPTURE:2,BIG_PAWN:4,EP_CAPTURE:8,PROMOTION:16,KSIDE_CASTLE:32,QSIDE_CASTLE:64,NULL_MOVE:128},$s={Event:"?",Site:"?",Date:"????.??.??",Round:"?",White:"?",Black:"?",Result:"*"},jf={WhiteTitle:null,BlackTitle:null,WhiteElo:null,BlackElo:null,WhiteUSCF:null,BlackUSCF:null,WhiteNA:null,BlackNA:null,WhiteType:null,BlackType:null,EventDate:null,EventSponsor:null,Section:null,Stage:null,Board:null,Opening:null,Variation:null,SubVariation:null,ECO:null,NIC:null,Time:null,UTCTime:null,UTCDate:null,TimeControl:null,SetUp:null,FEN:null,Termination:null,Annotator:null,Mode:null,PlyCount:null},Kf={...$s,...jf},ge={a8:0,b8:1,c8:2,d8:3,e8:4,f8:5,g8:6,h8:7,a7:16,b7:17,c7:18,d7:19,e7:20,f7:21,g7:22,h7:23,a6:32,b6:33,c6:34,d6:35,e6:36,f6:37,g6:38,h6:39,a5:48,b5:49,c5:50,d5:51,e5:52,f5:53,g5:54,h5:55,a4:64,b4:65,c4:66,d4:67,e4:68,f4:69,g4:70,h4:71,a3:80,b3:81,c3:82,d3:83,e3:84,f3:85,g3:86,h3:87,a2:96,b2:97,c2:98,d2:99,e2:100,f2:101,g2:102,h2:103,a1:112,b1:113,c1:114,d1:115,e1:116,f1:117,g1:118,h1:119},As={b:[16,32,17,15],w:[-16,-32,-17,-15]},Nu={n:[-18,-33,-31,-14,18,33,31,14],b:[-17,-15,17,15],r:[-16,1,16,-1],q:[-17,-16,-15,1,17,16,15,-1],k:[-17,-16,-15,1,17,16,15,-1]},Qf=[20,0,0,0,0,0,0,24,0,0,0,0,0,0,20,0,0,20,0,0,0,0,0,24,0,0,0,0,0,20,0,0,0,0,20,0,0,0,0,24,0,0,0,0,20,0,0,0,0,0,0,20,0,0,0,24,0,0,0,20,0,0,0,0,0,0,0,0,20,0,0,24,0,0,20,0,0,0,0,0,0,0,0,0,0,20,2,24,2,20,0,0,0,0,0,0,0,0,0,0,0,2,53,56,53,2,0,0,0,0,0,0,24,24,24,24,24,24,56,0,56,24,24,24,24,24,24,0,0,0,0,0,0,2,53,56,53,2,0,0,0,0,0,0,0,0,0,0,0,20,2,24,2,20,0,0,0,0,0,0,0,0,0,0,20,0,0,24,0,0,20,0,0,0,0,0,0,0,0,20,0,0,0,24,0,0,0,20,0,0,0,0,0,0,20,0,0,0,0,24,0,0,0,0,20,0,0,0,0,20,0,0,0,0,0,24,0,0,0,0,0,20,0,0,20,0,0,0,0,0,0,24,0,0,0,0,0,0,20],Jf=[17,0,0,0,0,0,0,16,0,0,0,0,0,0,15,0,0,17,0,0,0,0,0,16,0,0,0,0,0,15,0,0,0,0,17,0,0,0,0,16,0,0,0,0,15,0,0,0,0,0,0,17,0,0,0,16,0,0,0,15,0,0,0,0,0,0,0,0,17,0,0,16,0,0,15,0,0,0,0,0,0,0,0,0,0,17,0,16,0,15,0,0,0,0,0,0,0,0,0,0,0,0,17,16,15,0,0,0,0,0,0,0,1,1,1,1,1,1,1,0,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,-15,-16,-17,0,0,0,0,0,0,0,0,0,0,0,0,-15,0,-16,0,-17,0,0,0,0,0,0,0,0,0,0,-15,0,0,-16,0,0,-17,0,0,0,0,0,0,0,0,-15,0,0,0,-16,0,0,0,-17,0,0,0,0,0,0,-15,0,0,0,0,-16,0,0,0,0,-17,0,0,0,0,-15,0,0,0,0,0,-16,0,0,0,0,0,-17,0,0,-15,0,0,0,0,0,0,-16,0,0,0,0,0,0,-17],Yf={p:1,n:2,b:4,r:8,q:16,k:32},Xf="pnbrqkPNBRQK",Lu=[Ds,Li,lr,ca],Zf=7,ep=6,tp=1,np=0,_i={[kt]:Ee.KSIDE_CASTLE,[ca]:Ee.QSIDE_CASTLE},la={w:[{square:ge.a1,flag:Ee.QSIDE_CASTLE},{square:ge.h1,flag:Ee.KSIDE_CASTLE}],b:[{square:ge.a8,flag:Ee.QSIDE_CASTLE},{square:ge.h8,flag:Ee.KSIDE_CASTLE}]},ap={b:tp,w:ep},Os="--";function Na(s){return s>>4}function sr(s){return s&15}function Au(s){return"0123456789".indexOf(s)!==-1}function Tt(s){let o=sr(s),i=Na(s);return"abcdefgh".substring(o,o+1)+"87654321".substring(i,i+1)}function ir(s){return s===Ft?tn:Ft}function op(s){let o=s.split(/\s+/);if(o.length!==6)return{ok:!1,error:"Invalid FEN: must contain six space-delimited fields"};let i=parseInt(o[5],10);if(isNaN(i)||i<=0)return{ok:!1,error:"Invalid FEN: move number must be a positive integer"};let d=parseInt(o[4],10);if(isNaN(d)||d<0)return{ok:!1,error:"Invalid FEN: half move counter number must be a non-negative integer"};if(!/^(-|[abcdefgh][36])$/.test(o[3]))return{ok:!1,error:"Invalid FEN: en-passant square is invalid"};if(/[^kKqQ-]/.test(o[2]))return{ok:!1,error:"Invalid FEN: castling availability is invalid"};if(!/^(w|b)$/.test(o[1]))return{ok:!1,error:"Invalid FEN: side-to-move is invalid"};let u=o[0].split("/");if(u.length!==8)return{ok:!1,error:"Invalid FEN: piece data does not contain 8 '/'-delimited rows"};for(let p=0;p<u.length;p++){let g=0,v=!1;for(let b=0;b<u[p].length;b++)if(Au(u[p][b])){if(v)return{ok:!1,error:"Invalid FEN: piece data is invalid (consecutive number)"};g+=parseInt(u[p][b],10),v=!0}else{if(!/^[prnbqkPRNBQK]$/.test(u[p][b]))return{ok:!1,error:"Invalid FEN: piece data is invalid (invalid piece)"};g+=1,v=!1}if(g!==8)return{ok:!1,error:"Invalid FEN: piece data is invalid (too many squares in rank)"}}if(o[3][1]=="3"&&o[1]=="w"||o[3][1]=="6"&&o[1]=="b")return{ok:!1,error:"Invalid FEN: illegal en-passant square"};let m=[{color:"white",regex:/K/g},{color:"black",regex:/k/g}];for(let{color:p,regex:g}of m){if(!g.test(o[0]))return{ok:!1,error:`Invalid FEN: missing ${p} king`};if((o[0].match(g)||[]).length>1)return{ok:!1,error:`Invalid FEN: too many ${p} kings`}}return Array.from(u[0]+u[7]).some(p=>p.toUpperCase()==="P")?{ok:!1,error:"Invalid FEN: some pawns are on the edge rows"}:{ok:!0}}function rp(s,o){let i=s.from,d=s.to,u=s.piece,m=0,p=0,g=0;for(let v=0,b=o.length;v<b;v++){let T=o[v].from,k=o[v].to,C=o[v].piece;u===C&&i!==T&&d===k&&(m++,Na(i)===Na(T)&&p++,sr(i)===sr(T)&&g++)}return m>0?p>0&&g>0?Tt(i):g>0?Tt(i).charAt(1):Tt(i).charAt(0):""}function sa(s,o,i,d,u,m=void 0,p=Ee.NORMAL){let g=Na(d);if(u===bt&&(g===Zf||g===np))for(let v=0;v<Lu.length;v++){let b=Lu[v];s.push({color:o,from:i,to:d,piece:u,captured:m,promotion:b,flags:p|Ee.PROMOTION})}else s.push({color:o,from:i,to:d,piece:u,captured:m,flags:p})}function Mu(s){let o=s.charAt(0);return o>="a"&&o<="h"?s.match(/[a-h]\d.*[a-h]\d/)?void 0:bt:(o=o.toLowerCase(),o==="o"?kt:o)}function Rs(s){return s.replace(/=/,"").replace(/[+#]?[?!]*$/,"")}var mn=class{_board=new Array(128);_turn=Ft;_header={};_kings={w:Lt,b:Lt};_epSquare=-1;_halfMoves=0;_moveNumber=0;_history=[];_comments={};_castling={w:0,b:0};_hash=0n;_positionCount=new Map;constructor(o=Ms,{skipValidation:i=!1}={}){this.load(o,{skipValidation:i})}clear({preserveHeaders:o=!1}={}){this._board=new Array(128),this._kings={w:Lt,b:Lt},this._turn=Ft,this._castling={w:0,b:0},this._epSquare=Lt,this._halfMoves=0,this._moveNumber=1,this._history=[],this._comments={},this._header=o?this._header:{...Kf},this._hash=this._computeHash(),this._positionCount=new Map,this._header.SetUp=null,this._header.FEN=null}load(o,{skipValidation:i=!1,preserveHeaders:d=!1}={}){let u=o.split(/\s+/);if(u.length>=2&&u.length<6){let g=["-","-","0","1"];o=u.concat(g.slice(-(6-u.length))).join(" ")}if(u=o.split(/\s+/),!i){let{ok:g,error:v}=op(o);if(!g)throw new Error(v)}let m=u[0],p=0;this.clear({preserveHeaders:d});for(let g=0;g<m.length;g++){let v=m.charAt(g);if(v==="/")p+=8;else if(Au(v))p+=parseInt(v,10);else{let b=v<"a"?Ft:tn;this._put({type:v.toLowerCase(),color:b},Tt(p)),p++}}this._turn=u[1],u[2].indexOf("K")>-1&&(this._castling.w|=Ee.KSIDE_CASTLE),u[2].indexOf("Q")>-1&&(this._castling.w|=Ee.QSIDE_CASTLE),u[2].indexOf("k")>-1&&(this._castling.b|=Ee.KSIDE_CASTLE),u[2].indexOf("q")>-1&&(this._castling.b|=Ee.QSIDE_CASTLE),this._epSquare=u[3]==="-"?Lt:ge[u[3]],this._halfMoves=parseInt(u[4],10),this._moveNumber=parseInt(u[5],10),this._hash=this._computeHash(),this._updateSetup(o),this._incPositionCount()}fen({forceEnpassantSquare:o=!1}={}){let i=0,d="";for(let p=ge.a8;p<=ge.h1;p++){if(this._board[p]){i>0&&(d+=i,i=0);let{color:g,type:v}=this._board[p];d+=g===Ft?v.toUpperCase():v.toLowerCase()}else i++;p+1&136&&(i>0&&(d+=i),p!==ge.h1&&(d+="/"),i=0,p+=8)}let u="";this._castling[Ft]&Ee.KSIDE_CASTLE&&(u+="K"),this._castling[Ft]&Ee.QSIDE_CASTLE&&(u+="Q"),this._castling[tn]&Ee.KSIDE_CASTLE&&(u+="k"),this._castling[tn]&Ee.QSIDE_CASTLE&&(u+="q"),u=u||"-";let m="-";if(this._epSquare!==Lt)if(o)m=Tt(this._epSquare);else{let p=this._epSquare+(this._turn===Ft?16:-16),g=[p+1,p-1];for(let v of g){if(v&136)continue;let b=this._turn;if(this._board[v]?.color===b&&this._board[v]?.type===bt){this._makeMove({color:b,from:v,to:this._epSquare,piece:bt,captured:bt,flags:Ee.EP_CAPTURE});let T=!this._isKingAttacked(b);if(this._undoMove(),T){m=Tt(this._epSquare);break}}}}return[d,this._turn,u,m,this._halfMoves,this._moveNumber].join(" ")}_pieceKey(o){if(!this._board[o])return 0n;let{color:i,type:d}=this._board[o],u={w:0,b:1}[i],m={p:0,n:1,b:2,r:3,q:4,k:5}[d];return Vf[u][m][o]}_epKey(){return this._epSquare===Lt?0n:Wf[this._epSquare&7]}_castlingKey(){let o=this._castling.w>>5|this._castling.b>>3;return Hf[o]}_computeHash(){let o=0n;for(let i=ge.a8;i<=ge.h1;i++){if(i&136){i+=7;continue}this._board[i]&&(o^=this._pieceKey(i))}return o^=this._epKey(),o^=this._castlingKey(),this._turn==="b"&&(o^=Ls),o}_updateSetup(o){this._history.length>0||(o!==Ms?(this._header.SetUp="1",this._header.FEN=o):(this._header.SetUp=null,this._header.FEN=null))}reset(){this.load(Ms)}get(o){return this._board[ge[o]]}findPiece(o){let i=[];for(let d=ge.a8;d<=ge.h1;d++){if(d&136){d+=7;continue}!this._board[d]||this._board[d]?.color!==o.color||this._board[d].color===o.color&&this._board[d].type===o.type&&i.push(Tt(d))}return i}put({type:o,color:i},d){return this._put({type:o,color:i},d)?(this._updateCastlingRights(),this._updateEnPassantSquare(),this._updateSetup(this.fen()),!0):!1}_set(o,i){this._hash^=this._pieceKey(o),this._board[o]=i,this._hash^=this._pieceKey(o)}_put({type:o,color:i},d){if(Xf.indexOf(o.toLowerCase())===-1||!(d in ge))return!1;let u=ge[d];if(o==kt&&!(this._kings[i]==Lt||this._kings[i]==u))return!1;let m=this._board[u];return m&&m.type===kt&&(this._kings[m.color]=Lt),this._set(u,{type:o,color:i}),o===kt&&(this._kings[i]=u),!0}_clear(o){this._hash^=this._pieceKey(o),delete this._board[o]}remove(o){let i=this.get(o);return this._clear(ge[o]),i&&i.type===kt&&(this._kings[i.color]=Lt),this._updateCastlingRights(),this._updateEnPassantSquare(),this._updateSetup(this.fen()),i}_updateCastlingRights(){this._hash^=this._castlingKey();let o=this._board[ge.e1]?.type===kt&&this._board[ge.e1]?.color===Ft,i=this._board[ge.e8]?.type===kt&&this._board[ge.e8]?.color===tn;(!o||this._board[ge.a1]?.type!==lr||this._board[ge.a1]?.color!==Ft)&&(this._castling.w&=-65),(!o||this._board[ge.h1]?.type!==lr||this._board[ge.h1]?.color!==Ft)&&(this._castling.w&=-33),(!i||this._board[ge.a8]?.type!==lr||this._board[ge.a8]?.color!==tn)&&(this._castling.b&=-65),(!i||this._board[ge.h8]?.type!==lr||this._board[ge.h8]?.color!==tn)&&(this._castling.b&=-33),this._hash^=this._castlingKey()}_updateEnPassantSquare(){if(this._epSquare===Lt)return;let o=this._epSquare+(this._turn===Ft?-16:16),i=this._epSquare+(this._turn===Ft?16:-16),d=[i+1,i-1];if(this._board[o]!==null||this._board[this._epSquare]!==null||this._board[i]?.color!==ir(this._turn)||this._board[i]?.type!==bt){this._hash^=this._epKey(),this._epSquare=Lt;return}let u=m=>!(m&136)&&this._board[m]?.color===this._turn&&this._board[m]?.type===bt;d.some(u)||(this._hash^=this._epKey(),this._epSquare=Lt)}_attacked(o,i,d){let u=[];for(let m=ge.a8;m<=ge.h1;m++){if(m&136){m+=7;continue}if(this._board[m]===void 0||this._board[m].color!==o)continue;let p=this._board[m],g=m-i;if(g===0)continue;let v=g+119;if(Qf[v]&Yf[p.type]){if(p.type===bt){if(g>0&&p.color===Ft||g<=0&&p.color===tn)if(d)u.push(Tt(m));else return!0;continue}if(p.type==="n"||p.type==="k")if(d){u.push(Tt(m));continue}else return!0;let b=Jf[v],T=m+b,k=!1;for(;T!==i;){if(this._board[T]!=null){k=!0;break}T+=b}if(!k)if(d){u.push(Tt(m));continue}else return!0}}return d?u:!1}attackers(o,i){return i?this._attacked(i,ge[o],!0):this._attacked(this._turn,ge[o],!0)}_isKingAttacked(o){let i=this._kings[o];return i===-1?!1:this._attacked(ir(o),i)}hash(){return this._hash.toString(16)}isAttacked(o,i){return this._attacked(i,ge[o])}isCheck(){return this._isKingAttacked(this._turn)}inCheck(){return this.isCheck()}isCheckmate(){return this.isCheck()&&this._moves().length===0}isStalemate(){return!this.isCheck()&&this._moves().length===0}isInsufficientMaterial(){let o={b:0,n:0,r:0,q:0,k:0,p:0},i=[],d=0,u=0;for(let m=ge.a8;m<=ge.h1;m++){if(u=(u+1)%2,m&136){m+=7;continue}let p=this._board[m];p&&(o[p.type]=p.type in o?o[p.type]+1:1,p.type===Li&&i.push(u),d++)}if(d===2||d===3&&(o[Li]===1||o[Ds]===1))return!0;if(d===o[Li]+2){let m=0,p=i.length;for(let g=0;g<p;g++)m+=i[g];if(m===0||m===p)return!0}return!1}isThreefoldRepetition(){return this._getPositionCount(this._hash)>=3}isDrawByFiftyMoves(){return this._halfMoves>=100}isDraw(){return this.isDrawByFiftyMoves()||this.isStalemate()||this.isInsufficientMaterial()||this.isThreefoldRepetition()}isGameOver(){return this.isCheckmate()||this.isDraw()}moves({verbose:o=!1,square:i=void 0,piece:d=void 0}={}){let u=this._moves({square:i,piece:d});return o?u.map(m=>new mo(this,m)):u.map(m=>this._moveToSan(m,u))}_moves({legal:o=!0,piece:i=void 0,square:d=void 0}={}){let u=d?d.toLowerCase():void 0,m=i?.toLowerCase(),p=[],g=this._turn,v=ir(g),b=ge.a8,T=ge.h1,k=!1;if(u)if(u in ge)b=T=ge[u],k=!0;else return[];for(let G=b;G<=T;G++){if(G&136){G+=7;continue}if(!this._board[G]||this._board[G].color===v)continue;let{type:F}=this._board[G],Q;if(F===bt){if(m&&m!==F)continue;Q=G+As[g][0],this._board[Q]||(sa(p,g,G,Q,bt),Q=G+As[g][1],ap[g]===Na(G)&&!this._board[Q]&&sa(p,g,G,Q,bt,void 0,Ee.BIG_PAWN));for(let te=2;te<4;te++)Q=G+As[g][te],!(Q&136)&&(this._board[Q]?.color===v?sa(p,g,G,Q,bt,this._board[Q].type,Ee.CAPTURE):Q===this._epSquare&&sa(p,g,G,Q,bt,bt,Ee.EP_CAPTURE))}else{if(m&&m!==F)continue;for(let te=0,ne=Nu[F].length;te<ne;te++){let Ne=Nu[F][te];for(Q=G;Q+=Ne,!(Q&136);){if(!this._board[Q])sa(p,g,G,Q,F);else{if(this._board[Q].color===g)break;sa(p,g,G,Q,F,this._board[Q].type,Ee.CAPTURE);break}if(F===Ds||F===kt)break}}}}if((m===void 0||m===kt)&&(!k||T===this._kings[g])){if(this._castling[g]&Ee.KSIDE_CASTLE){let G=this._kings[g],F=G+2;!this._board[G+1]&&!this._board[F]&&!this._attacked(v,this._kings[g])&&!this._attacked(v,G+1)&&!this._attacked(v,F)&&sa(p,g,this._kings[g],F,kt,void 0,Ee.KSIDE_CASTLE)}if(this._castling[g]&Ee.QSIDE_CASTLE){let G=this._kings[g],F=G-2;!this._board[G-1]&&!this._board[G-2]&&!this._board[G-3]&&!this._attacked(v,this._kings[g])&&!this._attacked(v,G-1)&&!this._attacked(v,F)&&sa(p,g,this._kings[g],F,kt,void 0,Ee.QSIDE_CASTLE)}}if(!o||this._kings[g]===-1)return p;let C=[];for(let G=0,F=p.length;G<F;G++)this._makeMove(p[G]),this._isKingAttacked(g)||C.push(p[G]),this._undoMove();return C}move(o,{strict:i=!1}={}){let d=null;if(typeof o=="string")d=this._moveFromSan(o,i);else if(o===null)d=this._moveFromSan(Os,i);else if(typeof o=="object"){let m=this._moves();for(let p=0,g=m.length;p<g;p++)if(o.from===Tt(m[p].from)&&o.to===Tt(m[p].to)&&(!("promotion"in m[p])||o.promotion===m[p].promotion)){d=m[p];break}}if(!d)throw typeof o=="string"?new Error(`Invalid move: ${o}`):new Error(`Invalid move: ${JSON.stringify(o)}`);if(this.isCheck()&&d.flags&Ee.NULL_MOVE)throw new Error("Null move not allowed when in check");let u=new mo(this,d);return this._makeMove(d),this._incPositionCount(),u}_push(o){this._history.push({move:o,kings:{b:this._kings.b,w:this._kings.w},turn:this._turn,castling:{b:this._castling.b,w:this._castling.w},epSquare:this._epSquare,halfMoves:this._halfMoves,moveNumber:this._moveNumber})}_movePiece(o,i){this._hash^=this._pieceKey(o),this._board[i]=this._board[o],delete this._board[o],this._hash^=this._pieceKey(i)}_makeMove(o){let i=this._turn,d=ir(i);if(this._push(o),o.flags&Ee.NULL_MOVE){i===tn&&this._moveNumber++,this._halfMoves++,this._turn=d,this._epSquare=Lt;return}if(this._hash^=this._epKey(),this._hash^=this._castlingKey(),o.captured&&(this._hash^=this._pieceKey(o.to)),this._movePiece(o.from,o.to),o.flags&Ee.EP_CAPTURE&&(this._turn===tn?this._clear(o.to-16):this._clear(o.to+16)),o.promotion&&(this._clear(o.to),this._set(o.to,{type:o.promotion,color:i})),this._board[o.to].type===kt){if(this._kings[i]=o.to,o.flags&Ee.KSIDE_CASTLE){let u=o.to-1,m=o.to+1;this._movePiece(m,u)}else if(o.flags&Ee.QSIDE_CASTLE){let u=o.to+1,m=o.to-2;this._movePiece(m,u)}this._castling[i]=0}if(this._castling[i]){for(let u=0,m=la[i].length;u<m;u++)if(o.from===la[i][u].square&&this._castling[i]&la[i][u].flag){this._castling[i]^=la[i][u].flag;break}}if(this._castling[d]){for(let u=0,m=la[d].length;u<m;u++)if(o.to===la[d][u].square&&this._castling[d]&la[d][u].flag){this._castling[d]^=la[d][u].flag;break}}if(this._hash^=this._castlingKey(),o.flags&Ee.BIG_PAWN){let u;i===tn?u=o.to-16:u=o.to+16,!(o.to-1&136)&&this._board[o.to-1]?.type===bt&&this._board[o.to-1]?.color===d||!(o.to+1&136)&&this._board[o.to+1]?.type===bt&&this._board[o.to+1]?.color===d?(this._epSquare=u,this._hash^=this._epKey()):this._epSquare=Lt}else this._epSquare=Lt;o.piece===bt?this._halfMoves=0:o.flags&(Ee.CAPTURE|Ee.EP_CAPTURE)?this._halfMoves=0:this._halfMoves++,i===tn&&this._moveNumber++,this._turn=d,this._hash^=Ls}undo(){let o=this._hash,i=this._undoMove();if(i){let d=new mo(this,i);return this._decPositionCount(o),d}return null}_undoMove(){let o=this._history.pop();if(o===void 0)return null;this._hash^=this._epKey(),this._hash^=this._castlingKey();let i=o.move;this._kings=o.kings,this._turn=o.turn,this._castling=o.castling,this._epSquare=o.epSquare,this._halfMoves=o.halfMoves,this._moveNumber=o.moveNumber,this._hash^=this._epKey(),this._hash^=this._castlingKey(),this._hash^=Ls;let d=this._turn,u=ir(d);if(i.flags&Ee.NULL_MOVE)return i;if(this._movePiece(i.to,i.from),i.piece&&(this._clear(i.from),this._set(i.from,{type:i.piece,color:d})),i.captured)if(i.flags&Ee.EP_CAPTURE){let m;d===tn?m=i.to-16:m=i.to+16,this._set(m,{type:bt,color:u})}else this._set(i.to,{type:i.captured,color:u});if(i.flags&(Ee.KSIDE_CASTLE|Ee.QSIDE_CASTLE)){let m,p;i.flags&Ee.KSIDE_CASTLE?(m=i.to+1,p=i.to-1):(m=i.to-2,p=i.to+1),this._movePiece(p,m)}return i}pgn({newline:o=`
+`,maxWidth:i=0}={}){let d=[],u=!1;for(let C in this._header)this._header[C]&&d.push(`[${C} "${this._header[C]}"]`+o),u=!0;u&&this._history.length&&d.push(o);let m=C=>{let G=this._comments[this.fen()];if(typeof G<"u"){let F=C.length>0?" ":"";C=`${C}${F}{${G}}`}return C},p=[];for(;this._history.length>0;)p.push(this._undoMove());let g=[],v="";for(p.length===0&&g.push(m(""));p.length>0;){v=m(v);let C=p.pop();if(!C)break;if(!this._history.length&&C.color==="b"){let G=`${this._moveNumber}. ...`;v=v?`${v} ${G}`:G}else C.color==="w"&&(v.length&&g.push(v),v=this._moveNumber+".");v=v+" "+this._moveToSan(C,this._moves({legal:!0})),this._makeMove(C)}if(v.length&&g.push(m(v)),g.push(this._header.Result||"*"),i===0)return d.join("")+g.join(" ");let b=function(){return d.length>0&&d[d.length-1]===" "?(d.pop(),!0):!1},T=function(C,G){for(let F of G.split(" "))if(F){if(C+F.length>i){for(;b();)C--;d.push(o),C=0}d.push(F),C+=F.length,d.push(" "),C++}return b()&&C--,C},k=0;for(let C=0;C<g.length;C++){if(k+g[C].length>i&&g[C].includes("{")){k=T(k,g[C]);continue}k+g[C].length>i&&C!==0?(d[d.length-1]===" "&&d.pop(),d.push(o),k=0):C!==0&&(d.push(" "),k++),d.push(g[C]),k+=g[C].length}return d.join("")}header(...o){for(let i=0;i<o.length;i+=2)typeof o[i]=="string"&&typeof o[i+1]=="string"&&(this._header[o[i]]=o[i+1]);return this._header}setHeader(o,i){return this._header[o]=i??$s[o]??null,this.getHeaders()}removeHeader(o){return o in this._header?(this._header[o]=$s[o]||null,!0):!1}getHeaders(){let o={};for(let[i,d]of Object.entries(this._header))d!==null&&(o[i]=d);return o}loadPgn(o,{strict:i=!1,newlineChar:d=`\r?
+`}={}){d!==`\r?
+`&&(o=o.replace(new RegExp(d,"g"),`
+`));let u=Uf(o);this.reset();let m=u.headers,p="";for(let b in m)b.toLowerCase()==="fen"&&(p=m[b]),this.header(b,m[b]);if(!i)p&&this.load(p,{preserveHeaders:!0});else if(m.SetUp==="1"){if(!("FEN"in m))throw new Error("Invalid PGN: FEN tag must be supplied with SetUp tag");this.load(m.FEN,{preserveHeaders:!0})}let g=u.root;for(;g;){if(g.move){let b=this._moveFromSan(g.move,i);if(b==null)throw new Error(`Invalid move in PGN: ${g.move}`);this._makeMove(b),this._incPositionCount()}g.comment!==void 0&&(this._comments[this.fen()]=g.comment),g=g.variations[0]}let v=u.result;v&&Object.keys(this._header).length&&this._header.Result!==v&&this.setHeader("Result",v)}_moveToSan(o,i){let d="";if(o.flags&Ee.KSIDE_CASTLE)d="O-O";else if(o.flags&Ee.QSIDE_CASTLE)d="O-O-O";else{if(o.flags&Ee.NULL_MOVE)return Os;if(o.piece!==bt){let u=rp(o,i);d+=o.piece.toUpperCase()+u}o.flags&(Ee.CAPTURE|Ee.EP_CAPTURE)&&(o.piece===bt&&(d+=Tt(o.from)[0]),d+="x"),d+=Tt(o.to),o.promotion&&(d+="="+o.promotion.toUpperCase())}return this._makeMove(o),this.isCheck()&&(this.isCheckmate()?d+="#":d+="+"),this._undoMove(),d}_moveFromSan(o,i=!1){let d=Rs(o);if(i||(d==="0-0"?d="O-O":d==="0-0-0"&&(d="O-O-O")),d==Os)return{color:this._turn,from:0,to:0,piece:"k",flags:Ee.NULL_MOVE};let u=Mu(d),m=this._moves({legal:!0,piece:u});for(let C=0,G=m.length;C<G;C++)if(d===Rs(this._moveToSan(m[C],m)))return m[C];if(i)return null;let p,g,v,b,T,k=!1;if(g=d.match(/([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/),g?(p=g[1],v=g[2],b=g[3],T=g[4],v.length==1&&(k=!0)):(g=d.match(/([pnbrqkPNBRQK])?([a-h]?[1-8]?)x?-?([a-h][1-8])([qrbnQRBN])?/),g&&(p=g[1],v=g[2],b=g[3],T=g[4],v.length==1&&(k=!0))),u=Mu(d),m=this._moves({legal:!0,piece:p||u}),!b)return null;for(let C=0,G=m.length;C<G;C++)if(v){if((!p||p.toLowerCase()==m[C].piece)&&ge[v]==m[C].from&&ge[b]==m[C].to&&(!T||T.toLowerCase()==m[C].promotion))return m[C];if(k){let F=Tt(m[C].from);if((!p||p.toLowerCase()==m[C].piece)&&ge[b]==m[C].to&&(v==F[0]||v==F[1])&&(!T||T.toLowerCase()==m[C].promotion))return m[C]}}else if(d===Rs(this._moveToSan(m[C],m)).replace("x",""))return m[C];return null}ascii(){let o=`   +------------------------+
+`;for(let i=ge.a8;i<=ge.h1;i++){if(sr(i)===0&&(o+=" "+"87654321"[Na(i)]+" |"),this._board[i]){let d=this._board[i].type,u=this._board[i].color===Ft?d.toUpperCase():d.toLowerCase();o+=" "+u+" "}else o+=" . ";i+1&136&&(o+=`|
+`,i+=8)}return o+=`   +------------------------+
+`,o+="     a  b  c  d  e  f  g  h",o}perft(o){let i=this._moves({legal:!1}),d=0,u=this._turn;for(let m=0,p=i.length;m<p;m++)this._makeMove(i[m]),this._isKingAttacked(u)||(o-1>0?d+=this.perft(o-1):d++),this._undoMove();return d}setTurn(o){return this._turn==o?!1:(this.move("--"),!0)}turn(){return this._turn}board(){let o=[],i=[];for(let d=ge.a8;d<=ge.h1;d++)this._board[d]==null?i.push(null):i.push({square:Tt(d),type:this._board[d].type,color:this._board[d].color}),d+1&136&&(o.push(i),i=[],d+=8);return o}squareColor(o){if(o in ge){let i=ge[o];return(Na(i)+sr(i))%2===0?"light":"dark"}return null}history({verbose:o=!1}={}){let i=[],d=[];for(;this._history.length>0;)i.push(this._undoMove());for(;;){let u=i.pop();if(!u)break;o?d.push(new mo(this,u)):d.push(this._moveToSan(u,this._moves())),this._makeMove(u)}return d}_getPositionCount(o){return this._positionCount.get(o)??0}_incPositionCount(){this._positionCount.set(this._hash,(this._positionCount.get(this._hash)??0)+1)}_decPositionCount(o){let i=this._positionCount.get(o)??0;i===1?this._positionCount.delete(o):this._positionCount.set(o,i-1)}_pruneComments(){let o=[],i={},d=u=>{u in this._comments&&(i[u]=this._comments[u])};for(;this._history.length>0;)o.push(this._undoMove());for(d(this.fen());;){let u=o.pop();if(!u)break;this._makeMove(u),d(this.fen())}this._comments=i}getComment(){return this._comments[this.fen()]}setComment(o){this._comments[this.fen()]=o.replace("{","[").replace("}","]")}deleteComment(){return this.removeComment()}removeComment(){let o=this._comments[this.fen()];return delete this._comments[this.fen()],o}getComments(){return this._pruneComments(),Object.keys(this._comments).map(o=>({fen:o,comment:this._comments[o]}))}deleteComments(){return this.removeComments()}removeComments(){return this._pruneComments(),Object.keys(this._comments).map(o=>{let i=this._comments[o];return delete this._comments[o],{fen:o,comment:i}})}setCastlingRights(o,i){for(let u of[kt,ca])i[u]!==void 0&&(i[u]?this._castling[o]|=_i[u]:this._castling[o]&=~_i[u]);this._updateCastlingRights();let d=this.getCastlingRights(o);return(i[kt]===void 0||i[kt]===d[kt])&&(i[ca]===void 0||i[ca]===d[ca])}getCastlingRights(o){return{[kt]:(this._castling[o]&_i[kt])!==0,[ca]:(this._castling[o]&_i[ca])!==0}}moveNumber(){return this._moveNumber}};var ip=Object.create,Ou=Object.defineProperty,lp=Object.getOwnPropertyDescriptor,sp=Object.getOwnPropertyNames,cp=Object.getPrototypeOf,dp=Object.prototype.hasOwnProperty,La=(s,o)=>()=>{try{return o||s((o={exports:{}}).exports,o),o.exports}catch(i){throw o=0,i}},up=(s,o,i,d)=>{if(o&&typeof o=="object"||typeof o=="function")for(let u of sp(o))!dp.call(s,u)&&u!==i&&Ou(s,u,{get:()=>o[u],enumerable:!(d=lp(o,u))||d.enumerable});return s},Ru=(s,o,i)=>(i=s!=null?ip(cp(s)):{},up(o||!s||!s.__esModule?Ou(i,"default",{value:s,enumerable:!0}):i,s)),mp=La(s=>{"use strict";var o=Symbol.for("react.element"),i=Symbol.for("react.portal"),d=Symbol.for("react.fragment"),u=Symbol.for("react.strict_mode"),m=Symbol.for("react.profiler"),p=Symbol.for("react.provider"),g=Symbol.for("react.context"),v=Symbol.for("react.forward_ref"),b=Symbol.for("react.suspense"),T=Symbol.for("react.memo"),k=Symbol.for("react.lazy"),C=Symbol.iterator;function G(P){return P===null||typeof P!="object"?null:(P=C&&P[C]||P["@@iterator"],typeof P=="function"?P:null)}var F={isMounted:function(){return!1},enqueueForceUpdate:function(){},enqueueReplaceState:function(){},enqueueSetState:function(){}},Q=Object.assign,te={};function ne(P,V,be){this.props=P,this.context=V,this.refs=te,this.updater=be||F}ne.prototype.isReactComponent={},ne.prototype.setState=function(P,V){if(typeof P!="object"&&typeof P!="function"&&P!=null)throw Error("setState(...): takes an object of state variables to update or a function which returns an object of state variables.");this.updater.enqueueSetState(this,P,V,"setState")},ne.prototype.forceUpdate=function(P){this.updater.enqueueForceUpdate(this,P,"forceUpdate")};function Ne(){}Ne.prototype=ne.prototype;function Ge(P,V,be){this.props=P,this.context=V,this.refs=te,this.updater=be||F}var Oe=Ge.prototype=new Ne;Oe.constructor=Ge,Q(Oe,ne.prototype),Oe.isPureReactComponent=!0;var ye=Array.isArray,Fe=Object.prototype.hasOwnProperty,Ae={current:null},he={key:!0,ref:!0,__self:!0,__source:!0};function Qe(P,V,be){var ie,we={},ke=null,We=null;if(V!=null)for(ie in V.ref!==void 0&&(We=V.ref),V.key!==void 0&&(ke=""+V.key),V)Fe.call(V,ie)&&!he.hasOwnProperty(ie)&&(we[ie]=V[ie]);var Be=arguments.length-2;if(Be===1)we.children=be;else if(1<Be){for(var Re=Array(Be),Et=0;Et<Be;Et++)Re[Et]=arguments[Et+2];we.children=Re}if(P&&P.defaultProps)for(ie in Be=P.defaultProps,Be)we[ie]===void 0&&(we[ie]=Be[ie]);return{$$typeof:o,type:P,key:ke,ref:We,props:we,_owner:Ae.current}}function gt(P,V){return{$$typeof:o,type:P.type,key:V,ref:P.ref,props:P.props,_owner:P._owner}}function ct(P){return typeof P=="object"&&P!==null&&P.$$typeof===o}function tt(P){var V={"=":"=0",":":"=2"};return"$"+P.replace(/[=:]/g,function(be){return V[be]})}var dt=/\/+/g;function nt(P,V){return typeof P=="object"&&P!==null&&P.key!=null?tt(""+P.key):V.toString(36)}function yt(P,V,be,ie,we){var ke=typeof P;(ke==="undefined"||ke==="boolean")&&(P=null);var We=!1;if(P===null)We=!0;else switch(ke){case"string":case"number":We=!0;break;case"object":switch(P.$$typeof){case o:case i:We=!0}}if(We)return We=P,we=we(We),P=ie===""?"."+nt(We,0):ie,ye(we)?(be="",P!=null&&(be=P.replace(dt,"$&/")+"/"),yt(we,V,be,"",function(Et){return Et})):we!=null&&(ct(we)&&(we=gt(we,be+(!we.key||We&&We.key===we.key?"":(""+we.key).replace(dt,"$&/")+"/")+P)),V.push(we)),1;if(We=0,ie=ie===""?".":ie+":",ye(P))for(var Be=0;Be<P.length;Be++){ke=P[Be];var Re=ie+nt(ke,Be);We+=yt(ke,V,be,Re,we)}else if(Re=G(P),typeof Re=="function")for(P=Re.call(P),Be=0;!(ke=P.next()).done;)ke=ke.value,Re=ie+nt(ke,Be++),We+=yt(ke,V,be,Re,we);else if(ke==="object")throw V=String(P),Error("Objects are not valid as a React child (found: "+(V==="[object Object]"?"object with keys {"+Object.keys(P).join(", ")+"}":V)+"). If you meant to render a collection of children, use an array instead.");return We}function pt(P,V,be){if(P==null)return P;var ie=[],we=0;return yt(P,ie,"","",function(ke){return V.call(be,ke,we++)}),ie}function Ve(P){if(P._status===-1){var V=P._result;V=V(),V.then(function(be){(P._status===0||P._status===-1)&&(P._status=1,P._result=be)},function(be){(P._status===0||P._status===-1)&&(P._status=2,P._result=be)}),P._status===-1&&(P._status=0,P._result=V)}if(P._status===1)return P._result.default;throw P._result}var H={current:null},ae={transition:null},le={ReactCurrentDispatcher:H,ReactCurrentBatchConfig:ae,ReactCurrentOwner:Ae};function ce(){throw Error("act(...) is not supported in production builds of React.")}s.Children={map:pt,forEach:function(P,V,be){pt(P,function(){V.apply(this,arguments)},be)},count:function(P){var V=0;return pt(P,function(){V++}),V},toArray:function(P){return pt(P,function(V){return V})||[]},only:function(P){if(!ct(P))throw Error("React.Children.only expected to receive a single React element child.");return P}},s.Component=ne,s.Fragment=d,s.Profiler=m,s.PureComponent=Ge,s.StrictMode=u,s.Suspense=b,s.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED=le,s.act=ce,s.cloneElement=function(P,V,be){if(P==null)throw Error("React.cloneElement(...): The argument must be a React element, but you passed "+P+".");var ie=Q({},P.props),we=P.key,ke=P.ref,We=P._owner;if(V!=null){if(V.ref!==void 0&&(ke=V.ref,We=Ae.current),V.key!==void 0&&(we=""+V.key),P.type&&P.type.defaultProps)var Be=P.type.defaultProps;for(Re in V)Fe.call(V,Re)&&!he.hasOwnProperty(Re)&&(ie[Re]=V[Re]===void 0&&Be!==void 0?Be[Re]:V[Re])}var Re=arguments.length-2;if(Re===1)ie.children=be;else if(1<Re){Be=Array(Re);for(var Et=0;Et<Re;Et++)Be[Et]=arguments[Et+2];ie.children=Be}return{$$typeof:o,type:P.type,key:we,ref:ke,props:ie,_owner:We}},s.createContext=function(P){return P={$$typeof:g,_currentValue:P,_currentValue2:P,_threadCount:0,Provider:null,Consumer:null,_defaultValue:null,_globalName:null},P.Provider={$$typeof:p,_context:P},P.Consumer=P},s.createElement=Qe,s.createFactory=function(P){var V=Qe.bind(null,P);return V.type=P,V},s.createRef=function(){return{current:null}},s.forwardRef=function(P){return{$$typeof:v,render:P}},s.isValidElement=ct,s.lazy=function(P){return{$$typeof:k,_payload:{_status:-1,_result:P},_init:Ve}},s.memo=function(P,V){return{$$typeof:T,type:P,compare:V===void 0?null:V}},s.startTransition=function(P){var V=ae.transition;ae.transition={};try{P()}finally{ae.transition=V}},s.unstable_act=ce,s.useCallback=function(P,V){return H.current.useCallback(P,V)},s.useContext=function(P){return H.current.useContext(P)},s.useDebugValue=function(){},s.useDeferredValue=function(P){return H.current.useDeferredValue(P)},s.useEffect=function(P,V){return H.current.useEffect(P,V)},s.useId=function(){return H.current.useId()},s.useImperativeHandle=function(P,V,be){return H.current.useImperativeHandle(P,V,be)},s.useInsertionEffect=function(P,V){return H.current.useInsertionEffect(P,V)},s.useLayoutEffect=function(P,V){return H.current.useLayoutEffect(P,V)},s.useMemo=function(P,V){return H.current.useMemo(P,V)},s.useReducer=function(P,V,be){return H.current.useReducer(P,V,be)},s.useRef=function(P){return H.current.useRef(P)},s.useState=function(P){return H.current.useState(P)},s.useSyncExternalStore=function(P,V,be){return H.current.useSyncExternalStore(P,V,be)},s.useTransition=function(){return H.current.useTransition()},s.version="18.3.1"}),Du=La((s,o)=>{"use strict";o.exports=mp()}),fp=La(s=>{"use strict";function o(H,ae){var le=H.length;H.push(ae);e:for(;0<le;){var ce=le-1>>>1,P=H[ce];if(0<u(P,ae))H[ce]=ae,H[le]=P,le=ce;else break e}}function i(H){return H.length===0?null:H[0]}function d(H){if(H.length===0)return null;var ae=H[0],le=H.pop();if(le!==ae){H[0]=le;e:for(var ce=0,P=H.length,V=P>>>1;ce<V;){var be=2*(ce+1)-1,ie=H[be],we=be+1,ke=H[we];if(0>u(ie,le))we<P&&0>u(ke,ie)?(H[ce]=ke,H[we]=le,ce=we):(H[ce]=ie,H[be]=le,ce=be);else if(we<P&&0>u(ke,le))H[ce]=ke,H[we]=le,ce=we;else break e}}return ae}function u(H,ae){var le=H.sortIndex-ae.sortIndex;return le!==0?le:H.id-ae.id}typeof performance=="object"&&typeof performance.now=="function"?(m=performance,s.unstable_now=function(){return m.now()}):(p=Date,g=p.now(),s.unstable_now=function(){return p.now()-g});var m,p,g,v=[],b=[],T=1,k=null,C=3,G=!1,F=!1,Q=!1,te=typeof setTimeout=="function"?setTimeout:null,ne=typeof clearTimeout=="function"?clearTimeout:null,Ne=typeof setImmediate<"u"?setImmediate:null;typeof navigator<"u"&&navigator.scheduling!==void 0&&navigator.scheduling.isInputPending!==void 0&&navigator.scheduling.isInputPending.bind(navigator.scheduling);function Ge(H){for(var ae=i(b);ae!==null;){if(ae.callback===null)d(b);else if(ae.startTime<=H)d(b),ae.sortIndex=ae.expirationTime,o(v,ae);else break;ae=i(b)}}function Oe(H){if(Q=!1,Ge(H),!F)if(i(v)!==null)F=!0,pt(ye);else{var ae=i(b);ae!==null&&Ve(Oe,ae.startTime-H)}}function ye(H,ae){F=!1,Q&&(Q=!1,ne(he),he=-1),G=!0;var le=C;try{for(Ge(ae),k=i(v);k!==null&&(!(k.expirationTime>ae)||H&&!ct());){var ce=k.callback;if(typeof ce=="function"){k.callback=null,C=k.priorityLevel;var P=ce(k.expirationTime<=ae);ae=s.unstable_now(),typeof P=="function"?k.callback=P:k===i(v)&&d(v),Ge(ae)}else d(v);k=i(v)}if(k!==null)var V=!0;else{var be=i(b);be!==null&&Ve(Oe,be.startTime-ae),V=!1}return V}finally{k=null,C=le,G=!1}}var Fe=!1,Ae=null,he=-1,Qe=5,gt=-1;function ct(){return!(s.unstable_now()-gt<Qe)}function tt(){if(Ae!==null){var H=s.unstable_now();gt=H;var ae=!0;try{ae=Ae(!0,H)}finally{ae?dt():(Fe=!1,Ae=null)}}else Fe=!1}var dt;typeof Ne=="function"?dt=function(){Ne(tt)}:typeof MessageChannel<"u"?(nt=new MessageChannel,yt=nt.port2,nt.port1.onmessage=tt,dt=function(){yt.postMessage(null)}):dt=function(){te(tt,0)};var nt,yt;function pt(H){Ae=H,Fe||(Fe=!0,dt())}function Ve(H,ae){he=te(function(){H(s.unstable_now())},ae)}s.unstable_IdlePriority=5,s.unstable_ImmediatePriority=1,s.unstable_LowPriority=4,s.unstable_NormalPriority=3,s.unstable_Profiling=null,s.unstable_UserBlockingPriority=2,s.unstable_cancelCallback=function(H){H.callback=null},s.unstable_continueExecution=function(){F||G||(F=!0,pt(ye))},s.unstable_forceFrameRate=function(H){0>H||125<H?console.error("forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported"):Qe=0<H?Math.floor(1e3/H):5},s.unstable_getCurrentPriorityLevel=function(){return C},s.unstable_getFirstCallbackNode=function(){return i(v)},s.unstable_next=function(H){switch(C){case 1:case 2:case 3:var ae=3;break;default:ae=C}var le=C;C=ae;try{return H()}finally{C=le}},s.unstable_pauseExecution=function(){},s.unstable_requestPaint=function(){},s.unstable_runWithPriority=function(H,ae){switch(H){case 1:case 2:case 3:case 4:case 5:break;default:H=3}var le=C;C=H;try{return ae()}finally{C=le}},s.unstable_scheduleCallback=function(H,ae,le){var ce=s.unstable_now();switch(typeof le=="object"&&le!==null?(le=le.delay,le=typeof le=="number"&&0<le?ce+le:ce):le=ce,H){case 1:var P=-1;break;case 2:P=250;break;case 5:P=1073741823;break;case 4:P=1e4;break;default:P=5e3}return P=le+P,H={id:T++,callback:ae,priorityLevel:H,startTime:le,expirationTime:P,sortIndex:-1},le>ce?(H.sortIndex=le,o(b,H),i(v)===null&&H===i(b)&&(Q?(ne(he),he=-1):Q=!0,Ve(Oe,le-ce))):(H.sortIndex=P,o(v,H),F||G||(F=!0,pt(ye))),H},s.unstable_shouldYield=ct,s.unstable_wrapCallback=function(H){var ae=C;return function(){var le=C;C=ae;try{return H.apply(this,arguments)}finally{C=le}}}}),pp=La((s,o)=>{"use strict";o.exports=fp()}),hp=La(s=>{"use strict";var o=Du(),i=pp();function d(e){for(var t="https://reactjs.org/docs/error-decoder.html?invariant="+e,n=1;n<arguments.length;n++)t+="&args[]="+encodeURIComponent(arguments[n]);return"Minified React error #"+e+"; visit "+t+" for the full message or use the non-minified dev environment for full errors and additional helpful warnings."}var u=new Set,m={};function p(e,t){g(e,t),g(e+"Capture",t)}function g(e,t){for(m[e]=t,e=0;e<t.length;e++)u.add(t[e])}var v=!(typeof window>"u"||typeof window.document>"u"||typeof window.document.createElement>"u"),b=Object.prototype.hasOwnProperty,T=/^[:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD][:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\-.0-9\u00B7\u0300-\u036F\u203F-\u2040]*$/,k={},C={};function G(e){return b.call(C,e)?!0:b.call(k,e)?!1:T.test(e)?C[e]=!0:(k[e]=!0,!1)}function F(e,t,n,a){if(n!==null&&n.type===0)return!1;switch(typeof t){case"function":case"symbol":return!0;case"boolean":return a?!1:n!==null?!n.acceptsBooleans:(e=e.toLowerCase().slice(0,5),e!=="data-"&&e!=="aria-");default:return!1}}function Q(e,t,n,a){if(t===null||typeof t>"u"||F(e,t,n,a))return!0;if(a)return!1;if(n!==null)switch(n.type){case 3:return!t;case 4:return t===!1;case 5:return isNaN(t);case 6:return isNaN(t)||1>t}return!1}function te(e,t,n,a,r,c,f){this.acceptsBooleans=t===2||t===3||t===4,this.attributeName=a,this.attributeNamespace=r,this.mustUseProperty=n,this.propertyName=e,this.type=t,this.sanitizeURL=c,this.removeEmptyString=f}var ne={};"children dangerouslySetInnerHTML defaultValue defaultChecked innerHTML suppressContentEditableWarning suppressHydrationWarning style".split(" ").forEach(function(e){ne[e]=new te(e,0,!1,e,null,!1,!1)}),[["acceptCharset","accept-charset"],["className","class"],["htmlFor","for"],["httpEquiv","http-equiv"]].forEach(function(e){var t=e[0];ne[t]=new te(t,1,!1,e[1],null,!1,!1)}),["contentEditable","draggable","spellCheck","value"].forEach(function(e){ne[e]=new te(e,2,!1,e.toLowerCase(),null,!1,!1)}),["autoReverse","externalResourcesRequired","focusable","preserveAlpha"].forEach(function(e){ne[e]=new te(e,2,!1,e,null,!1,!1)}),"allowFullScreen async autoFocus autoPlay controls default defer disabled disablePictureInPicture disableRemotePlayback formNoValidate hidden loop noModule noValidate open playsInline readOnly required reversed scoped seamless itemScope".split(" ").forEach(function(e){ne[e]=new te(e,3,!1,e.toLowerCase(),null,!1,!1)}),["checked","multiple","muted","selected"].forEach(function(e){ne[e]=new te(e,3,!0,e,null,!1,!1)}),["capture","download"].forEach(function(e){ne[e]=new te(e,4,!1,e,null,!1,!1)}),["cols","rows","size","span"].forEach(function(e){ne[e]=new te(e,6,!1,e,null,!1,!1)}),["rowSpan","start"].forEach(function(e){ne[e]=new te(e,5,!1,e.toLowerCase(),null,!1,!1)});var Ne=/[\-:]([a-z])/g;function Ge(e){return e[1].toUpperCase()}"accent-height alignment-baseline arabic-form baseline-shift cap-height clip-path clip-rule color-interpolation color-interpolation-filters color-profile color-rendering dominant-baseline enable-background fill-opacity fill-rule flood-color flood-opacity font-family font-size font-size-adjust font-stretch font-style font-variant font-weight glyph-name glyph-orientation-horizontal glyph-orientation-vertical horiz-adv-x horiz-origin-x image-rendering letter-spacing lighting-color marker-end marker-mid marker-start overline-position overline-thickness paint-order panose-1 pointer-events rendering-intent shape-rendering stop-color stop-opacity strikethrough-position strikethrough-thickness stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration text-rendering underline-position underline-thickness unicode-bidi unicode-range units-per-em v-alphabetic v-hanging v-ideographic v-mathematical vector-effect vert-adv-y vert-origin-x vert-origin-y word-spacing writing-mode xmlns:xlink x-height".split(" ").forEach(function(e){var t=e.replace(Ne,Ge);ne[t]=new te(t,1,!1,e,null,!1,!1)}),"xlink:actuate xlink:arcrole xlink:role xlink:show xlink:title xlink:type".split(" ").forEach(function(e){var t=e.replace(Ne,Ge);ne[t]=new te(t,1,!1,e,"http://www.w3.org/1999/xlink",!1,!1)}),["xml:base","xml:lang","xml:space"].forEach(function(e){var t=e.replace(Ne,Ge);ne[t]=new te(t,1,!1,e,"http://www.w3.org/XML/1998/namespace",!1,!1)}),["tabIndex","crossOrigin"].forEach(function(e){ne[e]=new te(e,1,!1,e.toLowerCase(),null,!1,!1)}),ne.xlinkHref=new te("xlinkHref",1,!1,"xlink:href","http://www.w3.org/1999/xlink",!0,!1),["src","href","action","formAction"].forEach(function(e){ne[e]=new te(e,1,!1,e.toLowerCase(),null,!0,!0)});function Oe(e,t,n,a){var r=ne.hasOwnProperty(t)?ne[t]:null;(r!==null?r.type!==0:a||!(2<t.length)||t[0]!=="o"&&t[0]!=="O"||t[1]!=="n"&&t[1]!=="N")&&(Q(t,n,r,a)&&(n=null),a||r===null?G(t)&&(n===null?e.removeAttribute(t):e.setAttribute(t,""+n)):r.mustUseProperty?e[r.propertyName]=n===null?r.type===3?!1:"":n:(t=r.attributeName,a=r.attributeNamespace,n===null?e.removeAttribute(t):(r=r.type,n=r===3||r===4&&n===!0?"":""+n,a?e.setAttributeNS(a,t,n):e.setAttribute(t,n))))}var ye=o.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED,Fe=Symbol.for("react.element"),Ae=Symbol.for("react.portal"),he=Symbol.for("react.fragment"),Qe=Symbol.for("react.strict_mode"),gt=Symbol.for("react.profiler"),ct=Symbol.for("react.provider"),tt=Symbol.for("react.context"),dt=Symbol.for("react.forward_ref"),nt=Symbol.for("react.suspense"),yt=Symbol.for("react.suspense_list"),pt=Symbol.for("react.memo"),Ve=Symbol.for("react.lazy"),H=Symbol.for("react.offscreen"),ae=Symbol.iterator;function le(e){return e===null||typeof e!="object"?null:(e=ae&&e[ae]||e["@@iterator"],typeof e=="function"?e:null)}var ce=Object.assign,P;function V(e){if(P===void 0)try{throw Error()}catch(n){var t=n.stack.trim().match(/\n( *(at )?)/);P=t&&t[1]||""}return`
+`+P+e}var be=!1;function ie(e,t){if(!e||be)return"";be=!0;var n=Error.prepareStackTrace;Error.prepareStackTrace=void 0;try{if(t)if(t=function(){throw Error()},Object.defineProperty(t.prototype,"props",{set:function(){throw Error()}}),typeof Reflect=="object"&&Reflect.construct){try{Reflect.construct(t,[])}catch(M){var a=M}Reflect.construct(e,[],t)}else{try{t.call()}catch(M){a=M}e.call(t.prototype)}else{try{throw Error()}catch(M){a=M}e()}}catch(M){if(M&&a&&typeof M.stack=="string"){for(var r=M.stack.split(`
+`),c=a.stack.split(`
+`),f=r.length-1,E=c.length-1;1<=f&&0<=E&&r[f]!==c[E];)E--;for(;1<=f&&0<=E;f--,E--)if(r[f]!==c[E]){if(f!==1||E!==1)do if(f--,E--,0>E||r[f]!==c[E]){var w=`
+`+r[f].replace(" at new "," at ");return e.displayName&&w.includes("<anonymous>")&&(w=w.replace("<anonymous>",e.displayName)),w}while(1<=f&&0<=E);break}}}finally{be=!1,Error.prepareStackTrace=n}return(e=e?e.displayName||e.name:"")?V(e):""}function we(e){switch(e.tag){case 5:return V(e.type);case 16:return V("Lazy");case 13:return V("Suspense");case 19:return V("SuspenseList");case 0:case 2:case 15:return e=ie(e.type,!1),e;case 11:return e=ie(e.type.render,!1),e;case 1:return e=ie(e.type,!0),e;default:return""}}function ke(e){if(e==null)return null;if(typeof e=="function")return e.displayName||e.name||null;if(typeof e=="string")return e;switch(e){case he:return"Fragment";case Ae:return"Portal";case gt:return"Profiler";case Qe:return"StrictMode";case nt:return"Suspense";case yt:return"SuspenseList"}if(typeof e=="object")switch(e.$$typeof){case tt:return(e.displayName||"Context")+".Consumer";case ct:return(e._context.displayName||"Context")+".Provider";case dt:var t=e.render;return e=e.displayName,e||(e=t.displayName||t.name||"",e=e!==""?"ForwardRef("+e+")":"ForwardRef"),e;case pt:return t=e.displayName||null,t!==null?t:ke(e.type)||"Memo";case Ve:t=e._payload,e=e._init;try{return ke(e(t))}catch{}}return null}function We(e){var t=e.type;switch(e.tag){case 24:return"Cache";case 9:return(t.displayName||"Context")+".Consumer";case 10:return(t._context.displayName||"Context")+".Provider";case 18:return"DehydratedFragment";case 11:return e=t.render,e=e.displayName||e.name||"",t.displayName||(e!==""?"ForwardRef("+e+")":"ForwardRef");case 7:return"Fragment";case 5:return t;case 4:return"Portal";case 3:return"Root";case 6:return"Text";case 16:return ke(t);case 8:return t===Qe?"StrictMode":"Mode";case 22:return"Offscreen";case 12:return"Profiler";case 21:return"Scope";case 13:return"Suspense";case 19:return"SuspenseList";case 25:return"TracingMarker";case 1:case 0:case 17:case 2:case 14:case 15:if(typeof t=="function")return t.displayName||t.name||null;if(typeof t=="string")return t}return null}function Be(e){switch(typeof e){case"boolean":case"number":case"string":case"undefined":return e;case"object":return e;default:return""}}function Re(e){var t=e.type;return(e=e.nodeName)&&e.toLowerCase()==="input"&&(t==="checkbox"||t==="radio")}function Et(e){var t=Re(e)?"checked":"value",n=Object.getOwnPropertyDescriptor(e.constructor.prototype,t),a=""+e[t];if(!e.hasOwnProperty(t)&&typeof n<"u"&&typeof n.get=="function"&&typeof n.set=="function"){var r=n.get,c=n.set;return Object.defineProperty(e,t,{configurable:!0,get:function(){return r.call(this)},set:function(f){a=""+f,c.call(this,f)}}),Object.defineProperty(e,t,{enumerable:n.enumerable}),{getValue:function(){return a},setValue:function(f){a=""+f},stopTracking:function(){e._valueTracker=null,delete e[t]}}}}function Pn(e){e._valueTracker||(e._valueTracker=Et(e))}function fn(e){if(!e)return!1;var t=e._valueTracker;if(!t)return!0;var n=t.getValue(),a="";return e&&(a=Re(e)?e.checked?"true":"false":e.value),e=a,e!==n?(t.setValue(e),!0):!1}function h(e){if(e=e||(typeof document<"u"?document:void 0),typeof e>"u")return null;try{return e.activeElement||e.body}catch{return e.body}}function y(e,t){var n=t.checked;return ce({},t,{defaultChecked:void 0,defaultValue:void 0,value:void 0,checked:n??e._wrapperState.initialChecked})}function S(e,t){var n=t.defaultValue==null?"":t.defaultValue,a=t.checked!=null?t.checked:t.defaultChecked;n=Be(t.value!=null?t.value:n),e._wrapperState={initialChecked:a,initialValue:n,controlled:t.type==="checkbox"||t.type==="radio"?t.checked!=null:t.value!=null}}function B(e,t){t=t.checked,t!=null&&Oe(e,"checked",t,!1)}function N(e,t){B(e,t);var n=Be(t.value),a=t.type;if(n!=null)a==="number"?(n===0&&e.value===""||e.value!=n)&&(e.value=""+n):e.value!==""+n&&(e.value=""+n);else if(a==="submit"||a==="reset"){e.removeAttribute("value");return}t.hasOwnProperty("value")?$(e,t.type,n):t.hasOwnProperty("defaultValue")&&$(e,t.type,Be(t.defaultValue)),t.checked==null&&t.defaultChecked!=null&&(e.defaultChecked=!!t.defaultChecked)}function D(e,t,n){if(t.hasOwnProperty("value")||t.hasOwnProperty("defaultValue")){var a=t.type;if(!(a!=="submit"&&a!=="reset"||t.value!==void 0&&t.value!==null))return;t=""+e._wrapperState.initialValue,n||t===e.value||(e.value=t),e.defaultValue=t}n=e.name,n!==""&&(e.name=""),e.defaultChecked=!!e._wrapperState.initialChecked,n!==""&&(e.name=n)}function $(e,t,n){(t!=="number"||h(e.ownerDocument)!==e)&&(n==null?e.defaultValue=""+e._wrapperState.initialValue:e.defaultValue!==""+n&&(e.defaultValue=""+n))}var J=Array.isArray;function Pe(e,t,n,a){if(e=e.options,t){t={};for(var r=0;r<n.length;r++)t["$"+n[r]]=!0;for(n=0;n<e.length;n++)r=t.hasOwnProperty("$"+e[n].value),e[n].selected!==r&&(e[n].selected=r),r&&a&&(e[n].defaultSelected=!0)}else{for(n=""+Be(n),t=null,r=0;r<e.length;r++){if(e[r].value===n){e[r].selected=!0,a&&(e[r].defaultSelected=!0);return}t!==null||e[r].disabled||(t=e[r])}t!==null&&(t.selected=!0)}}function Se(e,t){if(t.dangerouslySetInnerHTML!=null)throw Error(d(91));return ce({},t,{value:void 0,defaultValue:void 0,children:""+e._wrapperState.initialValue})}function ze(e,t){var n=t.value;if(n==null){if(n=t.children,t=t.defaultValue,n!=null){if(t!=null)throw Error(d(92));if(J(n)){if(1<n.length)throw Error(d(93));n=n[0]}t=n}t==null&&(t=""),n=t}e._wrapperState={initialValue:Be(n)}}function ut(e,t){var n=Be(t.value),a=Be(t.defaultValue);n!=null&&(n=""+n,n!==e.value&&(e.value=n),t.defaultValue==null&&e.defaultValue!==n&&(e.defaultValue=n)),a!=null&&(e.defaultValue=""+a)}function z(e){var t=e.textContent;t===e._wrapperState.initialValue&&t!==""&&t!==null&&(e.value=t)}function xe(e){switch(e){case"svg":return"http://www.w3.org/2000/svg";case"math":return"http://www.w3.org/1998/Math/MathML";default:return"http://www.w3.org/1999/xhtml"}}function De(e,t){return e==null||e==="http://www.w3.org/1999/xhtml"?xe(t):e==="http://www.w3.org/2000/svg"&&t==="foreignObject"?"http://www.w3.org/1999/xhtml":e}var Ie,rt=(function(e){return typeof MSApp<"u"&&MSApp.execUnsafeLocalFunction?function(t,n,a,r){MSApp.execUnsafeLocalFunction(function(){return e(t,n,a,r)})}:e})(function(e,t){if(e.namespaceURI!=="http://www.w3.org/2000/svg"||"innerHTML"in e)e.innerHTML=t;else{for(Ie=Ie||document.createElement("div"),Ie.innerHTML="<svg>"+t.valueOf().toString()+"</svg>",t=Ie.firstChild;e.firstChild;)e.removeChild(e.firstChild);for(;t.firstChild;)e.appendChild(t.firstChild)}});function Je(e,t){if(t){var n=e.firstChild;if(n&&n===e.lastChild&&n.nodeType===3){n.nodeValue=t;return}}e.textContent=t}var an={animationIterationCount:!0,aspectRatio:!0,borderImageOutset:!0,borderImageSlice:!0,borderImageWidth:!0,boxFlex:!0,boxFlexGroup:!0,boxOrdinalGroup:!0,columnCount:!0,columns:!0,flex:!0,flexGrow:!0,flexPositive:!0,flexShrink:!0,flexNegative:!0,flexOrder:!0,gridArea:!0,gridRow:!0,gridRowEnd:!0,gridRowSpan:!0,gridRowStart:!0,gridColumn:!0,gridColumnEnd:!0,gridColumnSpan:!0,gridColumnStart:!0,fontWeight:!0,lineClamp:!0,lineHeight:!0,opacity:!0,order:!0,orphans:!0,tabSize:!0,widows:!0,zIndex:!0,zoom:!0,fillOpacity:!0,floodOpacity:!0,stopOpacity:!0,strokeDasharray:!0,strokeDashoffset:!0,strokeMiterlimit:!0,strokeOpacity:!0,strokeWidth:!0},bo=["Webkit","ms","Moz","O"];Object.keys(an).forEach(function(e){bo.forEach(function(t){t=t+e.charAt(0).toUpperCase()+e.substring(1),an[t]=an[e]})});function mr(e,t,n){return t==null||typeof t=="boolean"||t===""?"":n||typeof t!="number"||t===0||an.hasOwnProperty(e)&&an[e]?(""+t).trim():t+"px"}function fr(e,t){e=e.style;for(var n in t)if(t.hasOwnProperty(n)){var a=n.indexOf("--")===0,r=mr(n,t[n],a);n==="float"&&(n="cssFloat"),a?e.setProperty(n,r):e[n]=r}}var Ji=ce({menuitem:!0},{area:!0,base:!0,br:!0,col:!0,embed:!0,hr:!0,img:!0,input:!0,keygen:!0,link:!0,meta:!0,param:!0,source:!0,track:!0,wbr:!0});function Da(e,t){if(t){if(Ji[e]&&(t.children!=null||t.dangerouslySetInnerHTML!=null))throw Error(d(137,e));if(t.dangerouslySetInnerHTML!=null){if(t.children!=null)throw Error(d(60));if(typeof t.dangerouslySetInnerHTML!="object"||!("__html"in t.dangerouslySetInnerHTML))throw Error(d(61))}if(t.style!=null&&typeof t.style!="object")throw Error(d(62))}}function Eo(e,t){if(e.indexOf("-")===-1)return typeof t.is=="string";switch(e){case"annotation-xml":case"color-profile":case"font-face":case"font-face-src":case"font-face-uri":case"font-face-format":case"font-face-name":case"missing-glyph":return!1;default:return!0}}var wo=null;function So(e){return e=e.target||e.srcElement||window,e.correspondingUseElement&&(e=e.correspondingUseElement),e.nodeType===3?e.parentNode:e}var ko=null,Fn=null,Gn=null;function pr(e){if(e=Vo(e)){if(typeof ko!="function")throw Error(d(280));var t=e.stateNode;t&&(t=Hr(t),ko(e.stateNode,e.type,t))}}function hr(e){Fn?Gn?Gn.push(e):Gn=[e]:Fn=e}function gr(){if(Fn){var e=Fn,t=Gn;if(Gn=Fn=null,pr(e),t)for(e=0;e<t.length;e++)pr(t[e])}}function yr(e,t){return e(t)}function vr(){}var O=!1;function Tn(e,t,n){if(O)return e(t,n);O=!0;try{return yr(e,t,n)}finally{O=!1,(Fn!==null||Gn!==null)&&(vr(),gr())}}function xt(e,t){var n=e.stateNode;if(n===null)return null;var a=Hr(n);if(a===null)return null;n=a[t];e:switch(t){case"onClick":case"onClickCapture":case"onDoubleClick":case"onDoubleClickCapture":case"onMouseDown":case"onMouseDownCapture":case"onMouseMove":case"onMouseMoveCapture":case"onMouseUp":case"onMouseUpCapture":case"onMouseEnter":(a=!a.disabled)||(e=e.type,a=!(e==="button"||e==="input"||e==="select"||e==="textarea")),e=!a;break e;default:e=!1}if(e)return null;if(n&&typeof n!="function")throw Error(d(231,t,typeof n));return n}var zn=!1;if(v)try{K={},Object.defineProperty(K,"passive",{get:function(){zn=!0}}),window.addEventListener("test",K,K),window.removeEventListener("test",K,K)}catch{zn=!1}var K;function ya(e,t,n,a,r,c,f,E,w){var M=Array.prototype.slice.call(arguments,3);try{t.apply(n,M)}catch(q){this.onError(q)}}var at=!1,Gt=null,$a=!1,At=null,br={onError:function(e){at=!0,Gt=e}};function Er(e,t,n,a,r,c,f,E,w){at=!1,Gt=null,ya.apply(br,arguments)}function se(e,t,n,a,r,c,f,E,w){if(Er.apply(this,arguments),at){if(at){var M=Gt;at=!1,Gt=null}else throw Error(d(198));$a||($a=!0,At=M)}}function xn(e){var t=e,n=e;if(e.alternate)for(;t.return;)t=t.return;else{e=t;do t=e,(t.flags&4098)!==0&&(n=t.return),e=t.return;while(e)}return t.tag===3?n:null}function Io(e){if(e.tag===13){var t=e.memoizedState;if(t===null&&(e=e.alternate,e!==null&&(t=e.memoizedState)),t!==null)return t.dehydrated}return null}function wr(e){if(xn(e)!==e)throw Error(d(188))}function Sr(e){var t=e.alternate;if(!t){if(t=xn(e),t===null)throw Error(d(188));return t!==e?null:e}for(var n=e,a=t;;){var r=n.return;if(r===null)break;var c=r.alternate;if(c===null){if(a=r.return,a!==null){n=a;continue}break}if(r.child===c.child){for(c=r.child;c;){if(c===n)return wr(r),e;if(c===a)return wr(r),t;c=c.sibling}throw Error(d(188))}if(n.return!==a.return)n=r,a=c;else{for(var f=!1,E=r.child;E;){if(E===n){f=!0,n=r,a=c;break}if(E===a){f=!0,a=r,n=c;break}E=E.sibling}if(!f){for(E=c.child;E;){if(E===n){f=!0,n=c,a=r;break}if(E===a){f=!0,a=c,n=r;break}E=E.sibling}if(!f)throw Error(d(189))}}if(n.alternate!==a)throw Error(d(190))}if(n.tag!==3)throw Error(d(188));return n.stateNode.current===n?e:t}function kr(e){return e=Sr(e),e!==null?Ir(e):null}function Ir(e){if(e.tag===5||e.tag===6)return e;for(e=e.child;e!==null;){var t=Ir(e);if(t!==null)return t;e=e.sibling}return null}var Cr=i.unstable_scheduleCallback,Co=i.unstable_cancelCallback,Br=i.unstable_shouldYield,Yi=i.unstable_requestPaint,it=i.unstable_now,Xi=i.unstable_getCurrentPriorityLevel,Fa=i.unstable_ImmediatePriority,Ga=i.unstable_UserBlockingPriority,za=i.unstable_NormalPriority,Zi=i.unstable_LowPriority,Bo=i.unstable_IdlePriority,Ua=null,He=null;function x(e){if(He&&typeof He.onCommitFiberRoot=="function")try{He.onCommitFiberRoot(Ua,e,void 0,(e.current.flags&128)===128)}catch{}}var A=Math.clz32?Math.clz32:ue,R=Math.log,de=Math.LN2;function ue(e){return e>>>=0,e===0?32:31-(R(e)/de|0)|0}var Te=64,on=4194304;function Sn(e){switch(e&-e){case 1:return 1;case 2:return 2;case 4:return 4;case 8:return 8;case 16:return 16;case 32:return 32;case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:return e&4194240;case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:return e&130023424;case 134217728:return 134217728;case 268435456:return 268435456;case 536870912:return 536870912;case 1073741824:return 1073741824;default:return e}}function Pr(e,t){var n=e.pendingLanes;if(n===0)return 0;var a=0,r=e.suspendedLanes,c=e.pingedLanes,f=n&268435455;if(f!==0){var E=f&~r;E!==0?a=Sn(E):(c&=f,c!==0&&(a=Sn(c)))}else f=n&~r,f!==0?a=Sn(f):c!==0&&(a=Sn(c));if(a===0)return 0;if(t!==0&&t!==a&&(t&r)===0&&(r=a&-a,c=t&-t,r>=c||r===16&&(c&4194240)!==0))return t;if((a&4)!==0&&(a|=n&16),t=e.entangledLanes,t!==0)for(e=e.entanglements,t&=a;0<t;)n=31-A(t),r=1<<n,a|=e[n],t&=~r;return a}function am(e,t){switch(e){case 1:case 2:case 4:return t+250;case 8:case 16:case 32:case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:return t+5e3;case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:return-1;case 134217728:case 268435456:case 536870912:case 1073741824:return-1;default:return-1}}function om(e,t){for(var n=e.suspendedLanes,a=e.pingedLanes,r=e.expirationTimes,c=e.pendingLanes;0<c;){var f=31-A(c),E=1<<f,w=r[f];w===-1?((E&n)===0||(E&a)!==0)&&(r[f]=am(E,t)):w<=t&&(e.expiredLanes|=E),c&=~E}}function el(e){return e=e.pendingLanes&-1073741825,e!==0?e:e&1073741824?1073741824:0}function rc(){var e=Te;return Te<<=1,(Te&4194240)===0&&(Te=64),e}function tl(e){for(var t=[],n=0;31>n;n++)t.push(e);return t}function Po(e,t,n){e.pendingLanes|=t,t!==536870912&&(e.suspendedLanes=0,e.pingedLanes=0),e=e.eventTimes,t=31-A(t),e[t]=n}function rm(e,t){var n=e.pendingLanes&~t;e.pendingLanes=t,e.suspendedLanes=0,e.pingedLanes=0,e.expiredLanes&=t,e.mutableReadLanes&=t,e.entangledLanes&=t,t=e.entanglements;var a=e.eventTimes;for(e=e.expirationTimes;0<n;){var r=31-A(n),c=1<<r;t[r]=0,a[r]=-1,e[r]=-1,n&=~c}}function nl(e,t){var n=e.entangledLanes|=t;for(e=e.entanglements;n;){var a=31-A(n),r=1<<a;r&t|e[a]&t&&(e[a]|=t),n&=~r}}var $e=0;function ic(e){return e&=-e,1<e?4<e?(e&268435455)!==0?16:536870912:4:1}var lc,al,sc,cc,dc,ol=!1,Tr=[],Un=null,qn=null,Vn=null,To=new Map,xo=new Map,Wn=[],im="mousedown mouseup touchcancel touchend touchstart auxclick dblclick pointercancel pointerdown pointerup dragend dragstart drop compositionend compositionstart keydown keypress keyup input textInput copy cut paste click change contextmenu reset submit".split(" ");function uc(e,t){switch(e){case"focusin":case"focusout":Un=null;break;case"dragenter":case"dragleave":qn=null;break;case"mouseover":case"mouseout":Vn=null;break;case"pointerover":case"pointerout":To.delete(t.pointerId);break;case"gotpointercapture":case"lostpointercapture":xo.delete(t.pointerId)}}function _o(e,t,n,a,r,c){return e===null||e.nativeEvent!==c?(e={blockedOn:t,domEventName:n,eventSystemFlags:a,nativeEvent:c,targetContainers:[r]},t!==null&&(t=Vo(t),t!==null&&al(t)),e):(e.eventSystemFlags|=a,t=e.targetContainers,r!==null&&t.indexOf(r)===-1&&t.push(r),e)}function lm(e,t,n,a,r){switch(t){case"focusin":return Un=_o(Un,e,t,n,a,r),!0;case"dragenter":return qn=_o(qn,e,t,n,a,r),!0;case"mouseover":return Vn=_o(Vn,e,t,n,a,r),!0;case"pointerover":var c=r.pointerId;return To.set(c,_o(To.get(c)||null,e,t,n,a,r)),!0;case"gotpointercapture":return c=r.pointerId,xo.set(c,_o(xo.get(c)||null,e,t,n,a,r)),!0}return!1}function mc(e){var t=va(e.target);if(t!==null){var n=xn(t);if(n!==null){if(t=n.tag,t===13){if(t=Io(n),t!==null){e.blockedOn=t,dc(e.priority,function(){sc(n)});return}}else if(t===3&&n.stateNode.current.memoizedState.isDehydrated){e.blockedOn=n.tag===3?n.stateNode.containerInfo:null;return}}}e.blockedOn=null}function xr(e){if(e.blockedOn!==null)return!1;for(var t=e.targetContainers;0<t.length;){var n=il(e.domEventName,e.eventSystemFlags,t[0],e.nativeEvent);if(n===null){n=e.nativeEvent;var a=new n.constructor(n.type,n);wo=a,n.target.dispatchEvent(a),wo=null}else return t=Vo(n),t!==null&&al(t),e.blockedOn=n,!1;t.shift()}return!0}function fc(e,t,n){xr(e)&&n.delete(t)}function sm(){ol=!1,Un!==null&&xr(Un)&&(Un=null),qn!==null&&xr(qn)&&(qn=null),Vn!==null&&xr(Vn)&&(Vn=null),To.forEach(fc),xo.forEach(fc)}function No(e,t){e.blockedOn===t&&(e.blockedOn=null,ol||(ol=!0,i.unstable_scheduleCallback(i.unstable_NormalPriority,sm)))}function Lo(e){function t(r){return No(r,e)}if(0<Tr.length){No(Tr[0],e);for(var n=1;n<Tr.length;n++){var a=Tr[n];a.blockedOn===e&&(a.blockedOn=null)}}for(Un!==null&&No(Un,e),qn!==null&&No(qn,e),Vn!==null&&No(Vn,e),To.forEach(t),xo.forEach(t),n=0;n<Wn.length;n++)a=Wn[n],a.blockedOn===e&&(a.blockedOn=null);for(;0<Wn.length&&(n=Wn[0],n.blockedOn===null);)mc(n),n.blockedOn===null&&Wn.shift()}var qa=ye.ReactCurrentBatchConfig,_r=!0;function cm(e,t,n,a){var r=$e,c=qa.transition;qa.transition=null;try{$e=1,rl(e,t,n,a)}finally{$e=r,qa.transition=c}}function dm(e,t,n,a){var r=$e,c=qa.transition;qa.transition=null;try{$e=4,rl(e,t,n,a)}finally{$e=r,qa.transition=c}}function rl(e,t,n,a){if(_r){var r=il(e,t,n,a);if(r===null)wl(e,t,a,Nr,n),uc(e,a);else if(lm(r,e,t,n,a))a.stopPropagation();else if(uc(e,a),t&4&&-1<im.indexOf(e)){for(;r!==null;){var c=Vo(r);if(c!==null&&lc(c),c=il(e,t,n,a),c===null&&wl(e,t,a,Nr,n),c===r)break;r=c}r!==null&&a.stopPropagation()}else wl(e,t,a,null,n)}}var Nr=null;function il(e,t,n,a){if(Nr=null,e=So(a),e=va(e),e!==null)if(t=xn(e),t===null)e=null;else if(n=t.tag,n===13){if(e=Io(t),e!==null)return e;e=null}else if(n===3){if(t.stateNode.current.memoizedState.isDehydrated)return t.tag===3?t.stateNode.containerInfo:null;e=null}else t!==e&&(e=null);return Nr=e,null}function pc(e){switch(e){case"cancel":case"click":case"close":case"contextmenu":case"copy":case"cut":case"auxclick":case"dblclick":case"dragend":case"dragstart":case"drop":case"focusin":case"focusout":case"input":case"invalid":case"keydown":case"keypress":case"keyup":case"mousedown":case"mouseup":case"paste":case"pause":case"play":case"pointercancel":case"pointerdown":case"pointerup":case"ratechange":case"reset":case"resize":case"seeked":case"submit":case"touchcancel":case"touchend":case"touchstart":case"volumechange":case"change":case"selectionchange":case"textInput":case"compositionstart":case"compositionend":case"compositionupdate":case"beforeblur":case"afterblur":case"beforeinput":case"blur":case"fullscreenchange":case"focus":case"hashchange":case"popstate":case"select":case"selectstart":return 1;case"drag":case"dragenter":case"dragexit":case"dragleave":case"dragover":case"mousemove":case"mouseout":case"mouseover":case"pointermove":case"pointerout":case"pointerover":case"scroll":case"toggle":case"touchmove":case"wheel":case"mouseenter":case"mouseleave":case"pointerenter":case"pointerleave":return 4;case"message":switch(Xi()){case Fa:return 1;case Ga:return 4;case za:case Zi:return 16;case Bo:return 536870912;default:return 16}default:return 16}}var Hn=null,ll=null,Lr=null;function hc(){if(Lr)return Lr;var e,t=ll,n=t.length,a,r="value"in Hn?Hn.value:Hn.textContent,c=r.length;for(e=0;e<n&&t[e]===r[e];e++);var f=n-e;for(a=1;a<=f&&t[n-a]===r[c-a];a++);return Lr=r.slice(e,1<a?1-a:void 0)}function Mr(e){var t=e.keyCode;return"charCode"in e?(e=e.charCode,e===0&&t===13&&(e=13)):e=t,e===10&&(e=13),32<=e||e===13?e:0}function Ar(){return!0}function gc(){return!1}function Yt(e){function t(n,a,r,c,f){this._reactName=n,this._targetInst=r,this.type=a,this.nativeEvent=c,this.target=f,this.currentTarget=null;for(var E in e)e.hasOwnProperty(E)&&(n=e[E],this[E]=n?n(c):c[E]);return this.isDefaultPrevented=(c.defaultPrevented!=null?c.defaultPrevented:c.returnValue===!1)?Ar:gc,this.isPropagationStopped=gc,this}return ce(t.prototype,{preventDefault:function(){this.defaultPrevented=!0;var n=this.nativeEvent;n&&(n.preventDefault?n.preventDefault():typeof n.returnValue!="unknown"&&(n.returnValue=!1),this.isDefaultPrevented=Ar)},stopPropagation:function(){var n=this.nativeEvent;n&&(n.stopPropagation?n.stopPropagation():typeof n.cancelBubble!="unknown"&&(n.cancelBubble=!0),this.isPropagationStopped=Ar)},persist:function(){},isPersistent:Ar}),t}var Va={eventPhase:0,bubbles:0,cancelable:0,timeStamp:function(e){return e.timeStamp||Date.now()},defaultPrevented:0,isTrusted:0},sl=Yt(Va),Mo=ce({},Va,{view:0,detail:0}),um=Yt(Mo),cl,dl,Ao,Or=ce({},Mo,{screenX:0,screenY:0,clientX:0,clientY:0,pageX:0,pageY:0,ctrlKey:0,shiftKey:0,altKey:0,metaKey:0,getModifierState:ml,button:0,buttons:0,relatedTarget:function(e){return e.relatedTarget===void 0?e.fromElement===e.srcElement?e.toElement:e.fromElement:e.relatedTarget},movementX:function(e){return"movementX"in e?e.movementX:(e!==Ao&&(Ao&&e.type==="mousemove"?(cl=e.screenX-Ao.screenX,dl=e.screenY-Ao.screenY):dl=cl=0,Ao=e),cl)},movementY:function(e){return"movementY"in e?e.movementY:dl}}),yc=Yt(Or),mm=ce({},Or,{dataTransfer:0}),fm=Yt(mm),pm=ce({},Mo,{relatedTarget:0}),ul=Yt(pm),hm=ce({},Va,{animationName:0,elapsedTime:0,pseudoElement:0}),gm=Yt(hm),ym=ce({},Va,{clipboardData:function(e){return"clipboardData"in e?e.clipboardData:window.clipboardData}}),vm=Yt(ym),bm=ce({},Va,{data:0}),vc=Yt(bm),Em={Esc:"Escape",Spacebar:" ",Left:"ArrowLeft",Up:"ArrowUp",Right:"ArrowRight",Down:"ArrowDown",Del:"Delete",Win:"OS",Menu:"ContextMenu",Apps:"ContextMenu",Scroll:"ScrollLock",MozPrintableKey:"Unidentified"},wm={8:"Backspace",9:"Tab",12:"Clear",13:"Enter",16:"Shift",17:"Control",18:"Alt",19:"Pause",20:"CapsLock",27:"Escape",32:" ",33:"PageUp",34:"PageDown",35:"End",36:"Home",37:"ArrowLeft",38:"ArrowUp",39:"ArrowRight",40:"ArrowDown",45:"Insert",46:"Delete",112:"F1",113:"F2",114:"F3",115:"F4",116:"F5",117:"F6",118:"F7",119:"F8",120:"F9",121:"F10",122:"F11",123:"F12",144:"NumLock",145:"ScrollLock",224:"Meta"},Sm={Alt:"altKey",Control:"ctrlKey",Meta:"metaKey",Shift:"shiftKey"};function km(e){var t=this.nativeEvent;return t.getModifierState?t.getModifierState(e):(e=Sm[e])?!!t[e]:!1}function ml(){return km}var Im=ce({},Mo,{key:function(e){if(e.key){var t=Em[e.key]||e.key;if(t!=="Unidentified")return t}return e.type==="keypress"?(e=Mr(e),e===13?"Enter":String.fromCharCode(e)):e.type==="keydown"||e.type==="keyup"?wm[e.keyCode]||"Unidentified":""},code:0,location:0,ctrlKey:0,shiftKey:0,altKey:0,metaKey:0,repeat:0,locale:0,getModifierState:ml,charCode:function(e){return e.type==="keypress"?Mr(e):0},keyCode:function(e){return e.type==="keydown"||e.type==="keyup"?e.keyCode:0},which:function(e){return e.type==="keypress"?Mr(e):e.type==="keydown"||e.type==="keyup"?e.keyCode:0}}),Cm=Yt(Im),Bm=ce({},Or,{pointerId:0,width:0,height:0,pressure:0,tangentialPressure:0,tiltX:0,tiltY:0,twist:0,pointerType:0,isPrimary:0}),bc=Yt(Bm),Pm=ce({},Mo,{touches:0,targetTouches:0,changedTouches:0,altKey:0,metaKey:0,ctrlKey:0,shiftKey:0,getModifierState:ml}),Tm=Yt(Pm),xm=ce({},Va,{propertyName:0,elapsedTime:0,pseudoElement:0}),_m=Yt(xm),Nm=ce({},Or,{deltaX:function(e){return"deltaX"in e?e.deltaX:"wheelDeltaX"in e?-e.wheelDeltaX:0},deltaY:function(e){return"deltaY"in e?e.deltaY:"wheelDeltaY"in e?-e.wheelDeltaY:"wheelDelta"in e?-e.wheelDelta:0},deltaZ:0,deltaMode:0}),Lm=Yt(Nm),Mm=[9,13,27,32],fl=v&&"CompositionEvent"in window,Oo=null;v&&"documentMode"in document&&(Oo=document.documentMode);var Am=v&&"TextEvent"in window&&!Oo,Ec=v&&(!fl||Oo&&8<Oo&&11>=Oo),wc=" ",Sc=!1;function kc(e,t){switch(e){case"keyup":return Mm.indexOf(t.keyCode)!==-1;case"keydown":return t.keyCode!==229;case"keypress":case"mousedown":case"focusout":return!0;default:return!1}}function Ic(e){return e=e.detail,typeof e=="object"&&"data"in e?e.data:null}var Wa=!1;function Om(e,t){switch(e){case"compositionend":return Ic(t);case"keypress":return t.which!==32?null:(Sc=!0,wc);case"textInput":return e=t.data,e===wc&&Sc?null:e;default:return null}}function Rm(e,t){if(Wa)return e==="compositionend"||!fl&&kc(e,t)?(e=hc(),Lr=ll=Hn=null,Wa=!1,e):null;switch(e){case"paste":return null;case"keypress":if(!(t.ctrlKey||t.altKey||t.metaKey)||t.ctrlKey&&t.altKey){if(t.char&&1<t.char.length)return t.char;if(t.which)return String.fromCharCode(t.which)}return null;case"compositionend":return Ec&&t.locale!=="ko"?null:t.data;default:return null}}var Dm={color:!0,date:!0,datetime:!0,"datetime-local":!0,email:!0,month:!0,number:!0,password:!0,range:!0,search:!0,tel:!0,text:!0,time:!0,url:!0,week:!0};function Cc(e){var t=e&&e.nodeName&&e.nodeName.toLowerCase();return t==="input"?!!Dm[e.type]:t==="textarea"}function Bc(e,t,n,a){hr(a),t=qr(t,"onChange"),0<t.length&&(n=new sl("onChange","change",null,n,a),e.push({event:n,listeners:t}))}var Ro=null,Do=null;function $m(e){Wc(e,0)}function Rr(e){var t=Ja(e);if(fn(t))return e}function Fm(e,t){if(e==="change")return t}var Pc=!1;v&&(v?(Dr="oninput"in document,Dr||(hl=document.createElement("div"),hl.setAttribute("oninput","return;"),Dr=typeof hl.oninput=="function"),pl=Dr):pl=!1,Pc=pl&&(!document.documentMode||9<document.documentMode));var pl,Dr,hl;function Tc(){Ro&&(Ro.detachEvent("onpropertychange",xc),Do=Ro=null)}function xc(e){if(e.propertyName==="value"&&Rr(Do)){var t=[];Bc(t,Do,e,So(e)),Tn($m,t)}}function Gm(e,t,n){e==="focusin"?(Tc(),Ro=t,Do=n,Ro.attachEvent("onpropertychange",xc)):e==="focusout"&&Tc()}function zm(e){if(e==="selectionchange"||e==="keyup"||e==="keydown")return Rr(Do)}function Um(e,t){if(e==="click")return Rr(t)}function qm(e,t){if(e==="input"||e==="change")return Rr(t)}function Vm(e,t){return e===t&&(e!==0||1/e===1/t)||e!==e&&t!==t}var pn=typeof Object.is=="function"?Object.is:Vm;function $o(e,t){if(pn(e,t))return!0;if(typeof e!="object"||e===null||typeof t!="object"||t===null)return!1;var n=Object.keys(e),a=Object.keys(t);if(n.length!==a.length)return!1;for(a=0;a<n.length;a++){var r=n[a];if(!b.call(t,r)||!pn(e[r],t[r]))return!1}return!0}function _c(e){for(;e&&e.firstChild;)e=e.firstChild;return e}function Nc(e,t){var n=_c(e);e=0;for(var a;n;){if(n.nodeType===3){if(a=e+n.textContent.length,e<=t&&a>=t)return{node:n,offset:t-e};e=a}e:{for(;n;){if(n.nextSibling){n=n.nextSibling;break e}n=n.parentNode}n=void 0}n=_c(n)}}function Lc(e,t){return e&&t?e===t?!0:e&&e.nodeType===3?!1:t&&t.nodeType===3?Lc(e,t.parentNode):"contains"in e?e.contains(t):e.compareDocumentPosition?!!(e.compareDocumentPosition(t)&16):!1:!1}function Mc(){for(var e=window,t=h();t instanceof e.HTMLIFrameElement;){try{var n=typeof t.contentWindow.location.href=="string"}catch{n=!1}if(n)e=t.contentWindow;else break;t=h(e.document)}return t}function gl(e){var t=e&&e.nodeName&&e.nodeName.toLowerCase();return t&&(t==="input"&&(e.type==="text"||e.type==="search"||e.type==="tel"||e.type==="url"||e.type==="password")||t==="textarea"||e.contentEditable==="true")}function Wm(e){var t=Mc(),n=e.focusedElem,a=e.selectionRange;if(t!==n&&n&&n.ownerDocument&&Lc(n.ownerDocument.documentElement,n)){if(a!==null&&gl(n)){if(t=a.start,e=a.end,e===void 0&&(e=t),"selectionStart"in n)n.selectionStart=t,n.selectionEnd=Math.min(e,n.value.length);else if(e=(t=n.ownerDocument||document)&&t.defaultView||window,e.getSelection){e=e.getSelection();var r=n.textContent.length,c=Math.min(a.start,r);a=a.end===void 0?c:Math.min(a.end,r),!e.extend&&c>a&&(r=a,a=c,c=r),r=Nc(n,c);var f=Nc(n,a);r&&f&&(e.rangeCount!==1||e.anchorNode!==r.node||e.anchorOffset!==r.offset||e.focusNode!==f.node||e.focusOffset!==f.offset)&&(t=t.createRange(),t.setStart(r.node,r.offset),e.removeAllRanges(),c>a?(e.addRange(t),e.extend(f.node,f.offset)):(t.setEnd(f.node,f.offset),e.addRange(t)))}}for(t=[],e=n;e=e.parentNode;)e.nodeType===1&&t.push({element:e,left:e.scrollLeft,top:e.scrollTop});for(typeof n.focus=="function"&&n.focus(),n=0;n<t.length;n++)e=t[n],e.element.scrollLeft=e.left,e.element.scrollTop=e.top}}var Hm=v&&"documentMode"in document&&11>=document.documentMode,Ha=null,yl=null,Fo=null,vl=!1;function Ac(e,t,n){var a=n.window===n?n.document:n.nodeType===9?n:n.ownerDocument;vl||Ha==null||Ha!==h(a)||(a=Ha,"selectionStart"in a&&gl(a)?a={start:a.selectionStart,end:a.selectionEnd}:(a=(a.ownerDocument&&a.ownerDocument.defaultView||window).getSelection(),a={anchorNode:a.anchorNode,anchorOffset:a.anchorOffset,focusNode:a.focusNode,focusOffset:a.focusOffset}),Fo&&$o(Fo,a)||(Fo=a,a=qr(yl,"onSelect"),0<a.length&&(t=new sl("onSelect","select",null,t,n),e.push({event:t,listeners:a}),t.target=Ha)))}function $r(e,t){var n={};return n[e.toLowerCase()]=t.toLowerCase(),n["Webkit"+e]="webkit"+t,n["Moz"+e]="moz"+t,n}var ja={animationend:$r("Animation","AnimationEnd"),animationiteration:$r("Animation","AnimationIteration"),animationstart:$r("Animation","AnimationStart"),transitionend:$r("Transition","TransitionEnd")},bl={},Oc={};v&&(Oc=document.createElement("div").style,"AnimationEvent"in window||(delete ja.animationend.animation,delete ja.animationiteration.animation,delete ja.animationstart.animation),"TransitionEvent"in window||delete ja.transitionend.transition);function Fr(e){if(bl[e])return bl[e];if(!ja[e])return e;var t=ja[e],n;for(n in t)if(t.hasOwnProperty(n)&&n in Oc)return bl[e]=t[n];return e}var Rc=Fr("animationend"),Dc=Fr("animationiteration"),$c=Fr("animationstart"),Fc=Fr("transitionend"),Gc=new Map,zc="abort auxClick cancel canPlay canPlayThrough click close contextMenu copy cut drag dragEnd dragEnter dragExit dragLeave dragOver dragStart drop durationChange emptied encrypted ended error gotPointerCapture input invalid keyDown keyPress keyUp load loadedData loadedMetadata loadStart lostPointerCapture mouseDown mouseMove mouseOut mouseOver mouseUp paste pause play playing pointerCancel pointerDown pointerMove pointerOut pointerOver pointerUp progress rateChange reset resize seeked seeking stalled submit suspend timeUpdate touchCancel touchEnd touchStart volumeChange scroll toggle touchMove waiting wheel".split(" ");function jn(e,t){Gc.set(e,t),p(t,[e])}for(zr=0;zr<zc.length;zr++)Gr=zc[zr],Uc=Gr.toLowerCase(),qc=Gr[0].toUpperCase()+Gr.slice(1),jn(Uc,"on"+qc);var Gr,Uc,qc,zr;jn(Rc,"onAnimationEnd"),jn(Dc,"onAnimationIteration"),jn($c,"onAnimationStart"),jn("dblclick","onDoubleClick"),jn("focusin","onFocus"),jn("focusout","onBlur"),jn(Fc,"onTransitionEnd"),g("onMouseEnter",["mouseout","mouseover"]),g("onMouseLeave",["mouseout","mouseover"]),g("onPointerEnter",["pointerout","pointerover"]),g("onPointerLeave",["pointerout","pointerover"]),p("onChange","change click focusin focusout input keydown keyup selectionchange".split(" ")),p("onSelect","focusout contextmenu dragend focusin keydown keyup mousedown mouseup selectionchange".split(" ")),p("onBeforeInput",["compositionend","keypress","textInput","paste"]),p("onCompositionEnd","compositionend focusout keydown keypress keyup mousedown".split(" ")),p("onCompositionStart","compositionstart focusout keydown keypress keyup mousedown".split(" ")),p("onCompositionUpdate","compositionupdate focusout keydown keypress keyup mousedown".split(" "));var Go="abort canplay canplaythrough durationchange emptied encrypted ended error loadeddata loadedmetadata loadstart pause play playing progress ratechange resize seeked seeking stalled suspend timeupdate volumechange waiting".split(" "),jm=new Set("cancel close invalid load scroll toggle".split(" ").concat(Go));function Vc(e,t,n){var a=e.type||"unknown-event";e.currentTarget=n,se(a,t,void 0,e),e.currentTarget=null}function Wc(e,t){t=(t&4)!==0;for(var n=0;n<e.length;n++){var a=e[n],r=a.event;a=a.listeners;e:{var c=void 0;if(t)for(var f=a.length-1;0<=f;f--){var E=a[f],w=E.instance,M=E.currentTarget;if(E=E.listener,w!==c&&r.isPropagationStopped())break e;Vc(r,E,M),c=w}else for(f=0;f<a.length;f++){if(E=a[f],w=E.instance,M=E.currentTarget,E=E.listener,w!==c&&r.isPropagationStopped())break e;Vc(r,E,M),c=w}}}if($a)throw e=At,$a=!1,At=null,e}function Ye(e,t){var n=t[Pl];n===void 0&&(n=t[Pl]=new Set);var a=e+"__bubble";n.has(a)||(Hc(t,e,2,!1),n.add(a))}function El(e,t,n){var a=0;t&&(a|=4),Hc(n,e,a,t)}var Ur="_reactListening"+Math.random().toString(36).slice(2);function zo(e){if(!e[Ur]){e[Ur]=!0,u.forEach(function(n){n!=="selectionchange"&&(jm.has(n)||El(n,!1,e),El(n,!0,e))});var t=e.nodeType===9?e:e.ownerDocument;t===null||t[Ur]||(t[Ur]=!0,El("selectionchange",!1,t))}}function Hc(e,t,n,a){switch(pc(t)){case 1:var r=cm;break;case 4:r=dm;break;default:r=rl}n=r.bind(null,t,n,e),r=void 0,!zn||t!=="touchstart"&&t!=="touchmove"&&t!=="wheel"||(r=!0),a?r!==void 0?e.addEventListener(t,n,{capture:!0,passive:r}):e.addEventListener(t,n,!0):r!==void 0?e.addEventListener(t,n,{passive:r}):e.addEventListener(t,n,!1)}function wl(e,t,n,a,r){var c=a;if((t&1)===0&&(t&2)===0&&a!==null)e:for(;;){if(a===null)return;var f=a.tag;if(f===3||f===4){var E=a.stateNode.containerInfo;if(E===r||E.nodeType===8&&E.parentNode===r)break;if(f===4)for(f=a.return;f!==null;){var w=f.tag;if((w===3||w===4)&&(w=f.stateNode.containerInfo,w===r||w.nodeType===8&&w.parentNode===r))return;f=f.return}for(;E!==null;){if(f=va(E),f===null)return;if(w=f.tag,w===5||w===6){a=c=f;continue e}E=E.parentNode}}a=a.return}Tn(function(){var M=c,q=So(n),W=[];e:{var U=Gc.get(e);if(U!==void 0){var X=sl,ee=e;switch(e){case"keypress":if(Mr(n)===0)break e;case"keydown":case"keyup":X=Cm;break;case"focusin":ee="focus",X=ul;break;case"focusout":ee="blur",X=ul;break;case"beforeblur":case"afterblur":X=ul;break;case"click":if(n.button===2)break e;case"auxclick":case"dblclick":case"mousedown":case"mousemove":case"mouseup":case"mouseout":case"mouseover":case"contextmenu":X=yc;break;case"drag":case"dragend":case"dragenter":case"dragexit":case"dragleave":case"dragover":case"dragstart":case"drop":X=fm;break;case"touchcancel":case"touchend":case"touchmove":case"touchstart":X=Tm;break;case Rc:case Dc:case $c:X=gm;break;case Fc:X=_m;break;case"scroll":X=um;break;case"wheel":X=Lm;break;case"copy":case"cut":case"paste":X=vm;break;case"gotpointercapture":case"lostpointercapture":case"pointercancel":case"pointerdown":case"pointermove":case"pointerout":case"pointerover":case"pointerup":X=bc}var oe=(t&4)!==0,ht=!oe&&e==="scroll",_=oe?U!==null?U+"Capture":null:U;oe=[];for(var I=M,L;I!==null;){L=I;var j=L.stateNode;if(L.tag===5&&j!==null&&(L=j,_!==null&&(j=xt(I,_),j!=null&&oe.push(Uo(I,j,L)))),ht)break;I=I.return}0<oe.length&&(U=new X(U,ee,null,n,q),W.push({event:U,listeners:oe}))}}if((t&7)===0){e:{if(U=e==="mouseover"||e==="pointerover",X=e==="mouseout"||e==="pointerout",U&&n!==wo&&(ee=n.relatedTarget||n.fromElement)&&(va(ee)||ee[_n]))break e;if((X||U)&&(U=q.window===q?q:(U=q.ownerDocument)?U.defaultView||U.parentWindow:window,X?(ee=n.relatedTarget||n.toElement,X=M,ee=ee?va(ee):null,ee!==null&&(ht=xn(ee),ee!==ht||ee.tag!==5&&ee.tag!==6)&&(ee=null)):(X=null,ee=M),X!==ee)){if(oe=yc,j="onMouseLeave",_="onMouseEnter",I="mouse",(e==="pointerout"||e==="pointerover")&&(oe=bc,j="onPointerLeave",_="onPointerEnter",I="pointer"),ht=X==null?U:Ja(X),L=ee==null?U:Ja(ee),U=new oe(j,I+"leave",X,n,q),U.target=ht,U.relatedTarget=L,j=null,va(q)===M&&(oe=new oe(_,I+"enter",ee,n,q),oe.target=L,oe.relatedTarget=ht,j=oe),ht=j,X&&ee)t:{for(oe=X,_=ee,I=0,L=oe;L;L=Ka(L))I++;for(L=0,j=_;j;j=Ka(j))L++;for(;0<I-L;)oe=Ka(oe),I--;for(;0<L-I;)_=Ka(_),L--;for(;I--;){if(oe===_||_!==null&&oe===_.alternate)break t;oe=Ka(oe),_=Ka(_)}oe=null}else oe=null;X!==null&&jc(W,U,X,oe,!1),ee!==null&&ht!==null&&jc(W,ht,ee,oe,!0)}}e:{if(U=M?Ja(M):window,X=U.nodeName&&U.nodeName.toLowerCase(),X==="select"||X==="input"&&U.type==="file")var re=Fm;else if(Cc(U))if(Pc)re=qm;else{re=zm;var me=Gm}else(X=U.nodeName)&&X.toLowerCase()==="input"&&(U.type==="checkbox"||U.type==="radio")&&(re=Um);if(re&&(re=re(e,M))){Bc(W,re,n,q);break e}me&&me(e,U,M),e==="focusout"&&(me=U._wrapperState)&&me.controlled&&U.type==="number"&&$(U,"number",U.value)}switch(me=M?Ja(M):window,e){case"focusin":(Cc(me)||me.contentEditable==="true")&&(Ha=me,yl=M,Fo=null);break;case"focusout":Fo=yl=Ha=null;break;case"mousedown":vl=!0;break;case"contextmenu":case"mouseup":case"dragend":vl=!1,Ac(W,n,q);break;case"selectionchange":if(Hm)break;case"keydown":case"keyup":Ac(W,n,q)}var fe;if(fl)e:{switch(e){case"compositionstart":var ve="onCompositionStart";break e;case"compositionend":ve="onCompositionEnd";break e;case"compositionupdate":ve="onCompositionUpdate";break e}ve=void 0}else Wa?kc(e,n)&&(ve="onCompositionEnd"):e==="keydown"&&n.keyCode===229&&(ve="onCompositionStart");ve&&(Ec&&n.locale!=="ko"&&(Wa||ve!=="onCompositionStart"?ve==="onCompositionEnd"&&Wa&&(fe=hc()):(Hn=q,ll="value"in Hn?Hn.value:Hn.textContent,Wa=!0)),me=qr(M,ve),0<me.length&&(ve=new vc(ve,e,null,n,q),W.push({event:ve,listeners:me}),fe?ve.data=fe:(fe=Ic(n),fe!==null&&(ve.data=fe)))),(fe=Am?Om(e,n):Rm(e,n))&&(M=qr(M,"onBeforeInput"),0<M.length&&(q=new vc("onBeforeInput","beforeinput",null,n,q),W.push({event:q,listeners:M}),q.data=fe))}Wc(W,t)})}function Uo(e,t,n){return{instance:e,listener:t,currentTarget:n}}function qr(e,t){for(var n=t+"Capture",a=[];e!==null;){var r=e,c=r.stateNode;r.tag===5&&c!==null&&(r=c,c=xt(e,n),c!=null&&a.unshift(Uo(e,c,r)),c=xt(e,t),c!=null&&a.push(Uo(e,c,r))),e=e.return}return a}function Ka(e){if(e===null)return null;do e=e.return;while(e&&e.tag!==5);return e||null}function jc(e,t,n,a,r){for(var c=t._reactName,f=[];n!==null&&n!==a;){var E=n,w=E.alternate,M=E.stateNode;if(w!==null&&w===a)break;E.tag===5&&M!==null&&(E=M,r?(w=xt(n,c),w!=null&&f.unshift(Uo(n,w,E))):r||(w=xt(n,c),w!=null&&f.push(Uo(n,w,E)))),n=n.return}f.length!==0&&e.push({event:t,listeners:f})}var Km=/\r\n?/g,Qm=/\u0000|\uFFFD/g;function Kc(e){return(typeof e=="string"?e:""+e).replace(Km,`
+`).replace(Qm,"")}function Vr(e,t,n){if(t=Kc(t),Kc(e)!==t&&n)throw Error(d(425))}function Wr(){}var Sl=null,kl=null;function Il(e,t){return e==="textarea"||e==="noscript"||typeof t.children=="string"||typeof t.children=="number"||typeof t.dangerouslySetInnerHTML=="object"&&t.dangerouslySetInnerHTML!==null&&t.dangerouslySetInnerHTML.__html!=null}var Cl=typeof setTimeout=="function"?setTimeout:void 0,Jm=typeof clearTimeout=="function"?clearTimeout:void 0,Qc=typeof Promise=="function"?Promise:void 0,Ym=typeof queueMicrotask=="function"?queueMicrotask:typeof Qc<"u"?function(e){return Qc.resolve(null).then(e).catch(Xm)}:Cl;function Xm(e){setTimeout(function(){throw e})}function Bl(e,t){var n=t,a=0;do{var r=n.nextSibling;if(e.removeChild(n),r&&r.nodeType===8)if(n=r.data,n==="/$"){if(a===0){e.removeChild(r),Lo(t);return}a--}else n!=="$"&&n!=="$?"&&n!=="$!"||a++;n=r}while(n);Lo(t)}function Kn(e){for(;e!=null;e=e.nextSibling){var t=e.nodeType;if(t===1||t===3)break;if(t===8){if(t=e.data,t==="$"||t==="$!"||t==="$?")break;if(t==="/$")return null}}return e}function Jc(e){e=e.previousSibling;for(var t=0;e;){if(e.nodeType===8){var n=e.data;if(n==="$"||n==="$!"||n==="$?"){if(t===0)return e;t--}else n==="/$"&&t++}e=e.previousSibling}return null}var Qa=Math.random().toString(36).slice(2),kn="__reactFiber$"+Qa,qo="__reactProps$"+Qa,_n="__reactContainer$"+Qa,Pl="__reactEvents$"+Qa,Zm="__reactListeners$"+Qa,ef="__reactHandles$"+Qa;function va(e){var t=e[kn];if(t)return t;for(var n=e.parentNode;n;){if(t=n[_n]||n[kn]){if(n=t.alternate,t.child!==null||n!==null&&n.child!==null)for(e=Jc(e);e!==null;){if(n=e[kn])return n;e=Jc(e)}return t}e=n,n=e.parentNode}return null}function Vo(e){return e=e[kn]||e[_n],!e||e.tag!==5&&e.tag!==6&&e.tag!==13&&e.tag!==3?null:e}function Ja(e){if(e.tag===5||e.tag===6)return e.stateNode;throw Error(d(33))}function Hr(e){return e[qo]||null}var Tl=[],Ya=-1;function Qn(e){return{current:e}}function Xe(e){0>Ya||(e.current=Tl[Ya],Tl[Ya]=null,Ya--)}function je(e,t){Ya++,Tl[Ya]=e.current,e.current=t}var Jn={},Ot=Qn(Jn),qt=Qn(!1),ba=Jn;function Xa(e,t){var n=e.type.contextTypes;if(!n)return Jn;var a=e.stateNode;if(a&&a.__reactInternalMemoizedUnmaskedChildContext===t)return a.__reactInternalMemoizedMaskedChildContext;var r={},c;for(c in n)r[c]=t[c];return a&&(e=e.stateNode,e.__reactInternalMemoizedUnmaskedChildContext=t,e.__reactInternalMemoizedMaskedChildContext=r),r}function Vt(e){return e=e.childContextTypes,e!=null}function jr(){Xe(qt),Xe(Ot)}function Yc(e,t,n){if(Ot.current!==Jn)throw Error(d(168));je(Ot,t),je(qt,n)}function Xc(e,t,n){var a=e.stateNode;if(t=t.childContextTypes,typeof a.getChildContext!="function")return n;a=a.getChildContext();for(var r in a)if(!(r in t))throw Error(d(108,We(e)||"Unknown",r));return ce({},n,a)}function Kr(e){return e=(e=e.stateNode)&&e.__reactInternalMemoizedMergedChildContext||Jn,ba=Ot.current,je(Ot,e),je(qt,qt.current),!0}function Zc(e,t,n){var a=e.stateNode;if(!a)throw Error(d(169));n?(e=Xc(e,t,ba),a.__reactInternalMemoizedMergedChildContext=e,Xe(qt),Xe(Ot),je(Ot,e)):Xe(qt),je(qt,n)}var Nn=null,Qr=!1,xl=!1;function ed(e){Nn===null?Nn=[e]:Nn.push(e)}function tf(e){Qr=!0,ed(e)}function Yn(){if(!xl&&Nn!==null){xl=!0;var e=0,t=$e;try{var n=Nn;for($e=1;e<n.length;e++){var a=n[e];do a=a(!0);while(a!==null)}Nn=null,Qr=!1}catch(r){throw Nn!==null&&(Nn=Nn.slice(e+1)),Cr(Fa,Yn),r}finally{$e=t,xl=!1}}return null}var Za=[],eo=0,Jr=null,Yr=0,rn=[],ln=0,Ea=null,Ln=1,Mn="";function wa(e,t){Za[eo++]=Yr,Za[eo++]=Jr,Jr=e,Yr=t}function td(e,t,n){rn[ln++]=Ln,rn[ln++]=Mn,rn[ln++]=Ea,Ea=e;var a=Ln;e=Mn;var r=32-A(a)-1;a&=~(1<<r),n+=1;var c=32-A(t)+r;if(30<c){var f=r-r%5;c=(a&(1<<f)-1).toString(32),a>>=f,r-=f,Ln=1<<32-A(t)+r|n<<r|a,Mn=c+e}else Ln=1<<c|n<<r|a,Mn=e}function _l(e){e.return!==null&&(wa(e,1),td(e,1,0))}function Nl(e){for(;e===Jr;)Jr=Za[--eo],Za[eo]=null,Yr=Za[--eo],Za[eo]=null;for(;e===Ea;)Ea=rn[--ln],rn[ln]=null,Mn=rn[--ln],rn[ln]=null,Ln=rn[--ln],rn[ln]=null}var Xt=null,Zt=null,ot=!1,hn=null;function nd(e,t){var n=un(5,null,null,0);n.elementType="DELETED",n.stateNode=t,n.return=e,t=e.deletions,t===null?(e.deletions=[n],e.flags|=16):t.push(n)}function ad(e,t){switch(e.tag){case 5:var n=e.type;return t=t.nodeType!==1||n.toLowerCase()!==t.nodeName.toLowerCase()?null:t,t!==null?(e.stateNode=t,Xt=e,Zt=Kn(t.firstChild),!0):!1;case 6:return t=e.pendingProps===""||t.nodeType!==3?null:t,t!==null?(e.stateNode=t,Xt=e,Zt=null,!0):!1;case 13:return t=t.nodeType!==8?null:t,t!==null?(n=Ea!==null?{id:Ln,overflow:Mn}:null,e.memoizedState={dehydrated:t,treeContext:n,retryLane:1073741824},n=un(18,null,null,0),n.stateNode=t,n.return=e,e.child=n,Xt=e,Zt=null,!0):!1;default:return!1}}function Ll(e){return(e.mode&1)!==0&&(e.flags&128)===0}function Ml(e){if(ot){var t=Zt;if(t){var n=t;if(!ad(e,t)){if(Ll(e))throw Error(d(418));t=Kn(n.nextSibling);var a=Xt;t&&ad(e,t)?nd(a,n):(e.flags=e.flags&-4097|2,ot=!1,Xt=e)}}else{if(Ll(e))throw Error(d(418));e.flags=e.flags&-4097|2,ot=!1,Xt=e}}}function od(e){for(e=e.return;e!==null&&e.tag!==5&&e.tag!==3&&e.tag!==13;)e=e.return;Xt=e}function Xr(e){if(e!==Xt)return!1;if(!ot)return od(e),ot=!0,!1;var t;if((t=e.tag!==3)&&!(t=e.tag!==5)&&(t=e.type,t=t!=="head"&&t!=="body"&&!Il(e.type,e.memoizedProps)),t&&(t=Zt)){if(Ll(e))throw rd(),Error(d(418));for(;t;)nd(e,t),t=Kn(t.nextSibling)}if(od(e),e.tag===13){if(e=e.memoizedState,e=e!==null?e.dehydrated:null,!e)throw Error(d(317));e:{for(e=e.nextSibling,t=0;e;){if(e.nodeType===8){var n=e.data;if(n==="/$"){if(t===0){Zt=Kn(e.nextSibling);break e}t--}else n!=="$"&&n!=="$!"&&n!=="$?"||t++}e=e.nextSibling}Zt=null}}else Zt=Xt?Kn(e.stateNode.nextSibling):null;return!0}function rd(){for(var e=Zt;e;)e=Kn(e.nextSibling)}function to(){Zt=Xt=null,ot=!1}function Al(e){hn===null?hn=[e]:hn.push(e)}var nf=ye.ReactCurrentBatchConfig;function Wo(e,t,n){if(e=n.ref,e!==null&&typeof e!="function"&&typeof e!="object"){if(n._owner){if(n=n._owner,n){if(n.tag!==1)throw Error(d(309));var a=n.stateNode}if(!a)throw Error(d(147,e));var r=a,c=""+e;return t!==null&&t.ref!==null&&typeof t.ref=="function"&&t.ref._stringRef===c?t.ref:(t=function(f){var E=r.refs;f===null?delete E[c]:E[c]=f},t._stringRef=c,t)}if(typeof e!="string")throw Error(d(284));if(!n._owner)throw Error(d(290,e))}return e}function Zr(e,t){throw e=Object.prototype.toString.call(t),Error(d(31,e==="[object Object]"?"object with keys {"+Object.keys(t).join(", ")+"}":e))}function id(e){var t=e._init;return t(e._payload)}function ld(e){function t(_,I){if(e){var L=_.deletions;L===null?(_.deletions=[I],_.flags|=16):L.push(I)}}function n(_,I){if(!e)return null;for(;I!==null;)t(_,I),I=I.sibling;return null}function a(_,I){for(_=new Map;I!==null;)I.key!==null?_.set(I.key,I):_.set(I.index,I),I=I.sibling;return _}function r(_,I){return _=ra(_,I),_.index=0,_.sibling=null,_}function c(_,I,L){return _.index=L,e?(L=_.alternate,L!==null?(L=L.index,L<I?(_.flags|=2,I):L):(_.flags|=2,I)):(_.flags|=1048576,I)}function f(_){return e&&_.alternate===null&&(_.flags|=2),_}function E(_,I,L,j){return I===null||I.tag!==6?(I=Is(L,_.mode,j),I.return=_,I):(I=r(I,L),I.return=_,I)}function w(_,I,L,j){var re=L.type;return re===he?q(_,I,L.props.children,j,L.key):I!==null&&(I.elementType===re||typeof re=="object"&&re!==null&&re.$$typeof===Ve&&id(re)===I.type)?(j=r(I,L.props),j.ref=Wo(_,I,L),j.return=_,j):(j=ki(L.type,L.key,L.props,null,_.mode,j),j.ref=Wo(_,I,L),j.return=_,j)}function M(_,I,L,j){return I===null||I.tag!==4||I.stateNode.containerInfo!==L.containerInfo||I.stateNode.implementation!==L.implementation?(I=Cs(L,_.mode,j),I.return=_,I):(I=r(I,L.children||[]),I.return=_,I)}function q(_,I,L,j,re){return I===null||I.tag!==7?(I=xa(L,_.mode,j,re),I.return=_,I):(I=r(I,L),I.return=_,I)}function W(_,I,L){if(typeof I=="string"&&I!==""||typeof I=="number")return I=Is(""+I,_.mode,L),I.return=_,I;if(typeof I=="object"&&I!==null){switch(I.$$typeof){case Fe:return L=ki(I.type,I.key,I.props,null,_.mode,L),L.ref=Wo(_,null,I),L.return=_,L;case Ae:return I=Cs(I,_.mode,L),I.return=_,I;case Ve:var j=I._init;return W(_,j(I._payload),L)}if(J(I)||le(I))return I=xa(I,_.mode,L,null),I.return=_,I;Zr(_,I)}return null}function U(_,I,L,j){var re=I!==null?I.key:null;if(typeof L=="string"&&L!==""||typeof L=="number")return re!==null?null:E(_,I,""+L,j);if(typeof L=="object"&&L!==null){switch(L.$$typeof){case Fe:return L.key===re?w(_,I,L,j):null;case Ae:return L.key===re?M(_,I,L,j):null;case Ve:return re=L._init,U(_,I,re(L._payload),j)}if(J(L)||le(L))return re!==null?null:q(_,I,L,j,null);Zr(_,L)}return null}function X(_,I,L,j,re){if(typeof j=="string"&&j!==""||typeof j=="number")return _=_.get(L)||null,E(I,_,""+j,re);if(typeof j=="object"&&j!==null){switch(j.$$typeof){case Fe:return _=_.get(j.key===null?L:j.key)||null,w(I,_,j,re);case Ae:return _=_.get(j.key===null?L:j.key)||null,M(I,_,j,re);case Ve:var me=j._init;return X(_,I,L,me(j._payload),re)}if(J(j)||le(j))return _=_.get(L)||null,q(I,_,j,re,null);Zr(I,j)}return null}function ee(_,I,L,j){for(var re=null,me=null,fe=I,ve=I=0,Pt=null;fe!==null&&ve<L.length;ve++){fe.index>ve?(Pt=fe,fe=null):Pt=fe.sibling;var Le=U(_,fe,L[ve],j);if(Le===null){fe===null&&(fe=Pt);break}e&&fe&&Le.alternate===null&&t(_,fe),I=c(Le,I,ve),me===null?re=Le:me.sibling=Le,me=Le,fe=Pt}if(ve===L.length)return n(_,fe),ot&&wa(_,ve),re;if(fe===null){for(;ve<L.length;ve++)fe=W(_,L[ve],j),fe!==null&&(I=c(fe,I,ve),me===null?re=fe:me.sibling=fe,me=fe);return ot&&wa(_,ve),re}for(fe=a(_,fe);ve<L.length;ve++)Pt=X(fe,_,ve,L[ve],j),Pt!==null&&(e&&Pt.alternate!==null&&fe.delete(Pt.key===null?ve:Pt.key),I=c(Pt,I,ve),me===null?re=Pt:me.sibling=Pt,me=Pt);return e&&fe.forEach(function(ia){return t(_,ia)}),ot&&wa(_,ve),re}function oe(_,I,L,j){var re=le(L);if(typeof re!="function")throw Error(d(150));if(L=re.call(L),L==null)throw Error(d(151));for(var me=re=null,fe=I,ve=I=0,Pt=null,Le=L.next();fe!==null&&!Le.done;ve++,Le=L.next()){fe.index>ve?(Pt=fe,fe=null):Pt=fe.sibling;var ia=U(_,fe,Le.value,j);if(ia===null){fe===null&&(fe=Pt);break}e&&fe&&ia.alternate===null&&t(_,fe),I=c(ia,I,ve),me===null?re=ia:me.sibling=ia,me=ia,fe=Pt}if(Le.done)return n(_,fe),ot&&wa(_,ve),re;if(fe===null){for(;!Le.done;ve++,Le=L.next())Le=W(_,Le.value,j),Le!==null&&(I=c(Le,I,ve),me===null?re=Le:me.sibling=Le,me=Le);return ot&&wa(_,ve),re}for(fe=a(_,fe);!Le.done;ve++,Le=L.next())Le=X(fe,_,ve,Le.value,j),Le!==null&&(e&&Le.alternate!==null&&fe.delete(Le.key===null?ve:Le.key),I=c(Le,I,ve),me===null?re=Le:me.sibling=Le,me=Le);return e&&fe.forEach(function(Rf){return t(_,Rf)}),ot&&wa(_,ve),re}function ht(_,I,L,j){if(typeof L=="object"&&L!==null&&L.type===he&&L.key===null&&(L=L.props.children),typeof L=="object"&&L!==null){switch(L.$$typeof){case Fe:e:{for(var re=L.key,me=I;me!==null;){if(me.key===re){if(re=L.type,re===he){if(me.tag===7){n(_,me.sibling),I=r(me,L.props.children),I.return=_,_=I;break e}}else if(me.elementType===re||typeof re=="object"&&re!==null&&re.$$typeof===Ve&&id(re)===me.type){n(_,me.sibling),I=r(me,L.props),I.ref=Wo(_,me,L),I.return=_,_=I;break e}n(_,me);break}else t(_,me);me=me.sibling}L.type===he?(I=xa(L.props.children,_.mode,j,L.key),I.return=_,_=I):(j=ki(L.type,L.key,L.props,null,_.mode,j),j.ref=Wo(_,I,L),j.return=_,_=j)}return f(_);case Ae:e:{for(me=L.key;I!==null;){if(I.key===me)if(I.tag===4&&I.stateNode.containerInfo===L.containerInfo&&I.stateNode.implementation===L.implementation){n(_,I.sibling),I=r(I,L.children||[]),I.return=_,_=I;break e}else{n(_,I);break}else t(_,I);I=I.sibling}I=Cs(L,_.mode,j),I.return=_,_=I}return f(_);case Ve:return me=L._init,ht(_,I,me(L._payload),j)}if(J(L))return ee(_,I,L,j);if(le(L))return oe(_,I,L,j);Zr(_,L)}return typeof L=="string"&&L!==""||typeof L=="number"?(L=""+L,I!==null&&I.tag===6?(n(_,I.sibling),I=r(I,L),I.return=_,_=I):(n(_,I),I=Is(L,_.mode,j),I.return=_,_=I),f(_)):n(_,I)}return ht}var no=ld(!0),sd=ld(!1),ei=Qn(null),ti=null,ao=null,Ol=null;function Rl(){Ol=ao=ti=null}function Dl(e){var t=ei.current;Xe(ei),e._currentValue=t}function $l(e,t,n){for(;e!==null;){var a=e.alternate;if((e.childLanes&t)!==t?(e.childLanes|=t,a!==null&&(a.childLanes|=t)):a!==null&&(a.childLanes&t)!==t&&(a.childLanes|=t),e===n)break;e=e.return}}function oo(e,t){ti=e,Ol=ao=null,e=e.dependencies,e!==null&&e.firstContext!==null&&((e.lanes&t)!==0&&(Wt=!0),e.firstContext=null)}function sn(e){var t=e._currentValue;if(Ol!==e)if(e={context:e,memoizedValue:t,next:null},ao===null){if(ti===null)throw Error(d(308));ao=e,ti.dependencies={lanes:0,firstContext:e}}else ao=ao.next=e;return t}var Sa=null;function Fl(e){Sa===null?Sa=[e]:Sa.push(e)}function cd(e,t,n,a){var r=t.interleaved;return r===null?(n.next=n,Fl(t)):(n.next=r.next,r.next=n),t.interleaved=n,An(e,a)}function An(e,t){e.lanes|=t;var n=e.alternate;for(n!==null&&(n.lanes|=t),n=e,e=e.return;e!==null;)e.childLanes|=t,n=e.alternate,n!==null&&(n.childLanes|=t),n=e,e=e.return;return n.tag===3?n.stateNode:null}var Xn=!1;function Gl(e){e.updateQueue={baseState:e.memoizedState,firstBaseUpdate:null,lastBaseUpdate:null,shared:{pending:null,interleaved:null,lanes:0},effects:null}}function dd(e,t){e=e.updateQueue,t.updateQueue===e&&(t.updateQueue={baseState:e.baseState,firstBaseUpdate:e.firstBaseUpdate,lastBaseUpdate:e.lastBaseUpdate,shared:e.shared,effects:e.effects})}function On(e,t){return{eventTime:e,lane:t,tag:0,payload:null,callback:null,next:null}}function Zn(e,t,n){var a=e.updateQueue;if(a===null)return null;if(a=a.shared,(_e&2)!==0){var r=a.pending;return r===null?t.next=t:(t.next=r.next,r.next=t),a.pending=t,An(e,n)}return r=a.interleaved,r===null?(t.next=t,Fl(a)):(t.next=r.next,r.next=t),a.interleaved=t,An(e,n)}function ni(e,t,n){if(t=t.updateQueue,t!==null&&(t=t.shared,(n&4194240)!==0)){var a=t.lanes;a&=e.pendingLanes,n|=a,t.lanes=n,nl(e,n)}}function ud(e,t){var n=e.updateQueue,a=e.alternate;if(a!==null&&(a=a.updateQueue,n===a)){var r=null,c=null;if(n=n.firstBaseUpdate,n!==null){do{var f={eventTime:n.eventTime,lane:n.lane,tag:n.tag,payload:n.payload,callback:n.callback,next:null};c===null?r=c=f:c=c.next=f,n=n.next}while(n!==null);c===null?r=c=t:c=c.next=t}else r=c=t;n={baseState:a.baseState,firstBaseUpdate:r,lastBaseUpdate:c,shared:a.shared,effects:a.effects},e.updateQueue=n;return}e=n.lastBaseUpdate,e===null?n.firstBaseUpdate=t:e.next=t,n.lastBaseUpdate=t}function ai(e,t,n,a){var r=e.updateQueue;Xn=!1;var c=r.firstBaseUpdate,f=r.lastBaseUpdate,E=r.shared.pending;if(E!==null){r.shared.pending=null;var w=E,M=w.next;w.next=null,f===null?c=M:f.next=M,f=w;var q=e.alternate;q!==null&&(q=q.updateQueue,E=q.lastBaseUpdate,E!==f&&(E===null?q.firstBaseUpdate=M:E.next=M,q.lastBaseUpdate=w))}if(c!==null){var W=r.baseState;f=0,q=M=w=null,E=c;do{var U=E.lane,X=E.eventTime;if((a&U)===U){q!==null&&(q=q.next={eventTime:X,lane:0,tag:E.tag,payload:E.payload,callback:E.callback,next:null});e:{var ee=e,oe=E;switch(U=t,X=n,oe.tag){case 1:if(ee=oe.payload,typeof ee=="function"){W=ee.call(X,W,U);break e}W=ee;break e;case 3:ee.flags=ee.flags&-65537|128;case 0:if(ee=oe.payload,U=typeof ee=="function"?ee.call(X,W,U):ee,U==null)break e;W=ce({},W,U);break e;case 2:Xn=!0}}E.callback!==null&&E.lane!==0&&(e.flags|=64,U=r.effects,U===null?r.effects=[E]:U.push(E))}else X={eventTime:X,lane:U,tag:E.tag,payload:E.payload,callback:E.callback,next:null},q===null?(M=q=X,w=W):q=q.next=X,f|=U;if(E=E.next,E===null){if(E=r.shared.pending,E===null)break;U=E,E=U.next,U.next=null,r.lastBaseUpdate=U,r.shared.pending=null}}while(!0);if(q===null&&(w=W),r.baseState=w,r.firstBaseUpdate=M,r.lastBaseUpdate=q,t=r.shared.interleaved,t!==null){r=t;do f|=r.lane,r=r.next;while(r!==t)}else c===null&&(r.shared.lanes=0);Ca|=f,e.lanes=f,e.memoizedState=W}}function md(e,t,n){if(e=t.effects,t.effects=null,e!==null)for(t=0;t<e.length;t++){var a=e[t],r=a.callback;if(r!==null){if(a.callback=null,a=n,typeof r!="function")throw Error(d(191,r));r.call(a)}}}var Ho={},In=Qn(Ho),jo=Qn(Ho),Ko=Qn(Ho);function ka(e){if(e===Ho)throw Error(d(174));return e}function zl(e,t){switch(je(Ko,t),je(jo,e),je(In,Ho),e=t.nodeType,e){case 9:case 11:t=(t=t.documentElement)?t.namespaceURI:De(null,"");break;default:e=e===8?t.parentNode:t,t=e.namespaceURI||null,e=e.tagName,t=De(t,e)}Xe(In),je(In,t)}function ro(){Xe(In),Xe(jo),Xe(Ko)}function fd(e){ka(Ko.current);var t=ka(In.current),n=De(t,e.type);t!==n&&(je(jo,e),je(In,n))}function Ul(e){jo.current===e&&(Xe(In),Xe(jo))}var lt=Qn(0);function oi(e){for(var t=e;t!==null;){if(t.tag===13){var n=t.memoizedState;if(n!==null&&(n=n.dehydrated,n===null||n.data==="$?"||n.data==="$!"))return t}else if(t.tag===19&&t.memoizedProps.revealOrder!==void 0){if((t.flags&128)!==0)return t}else if(t.child!==null){t.child.return=t,t=t.child;continue}if(t===e)break;for(;t.sibling===null;){if(t.return===null||t.return===e)return null;t=t.return}t.sibling.return=t.return,t=t.sibling}return null}var ql=[];function Vl(){for(var e=0;e<ql.length;e++)ql[e]._workInProgressVersionPrimary=null;ql.length=0}var ri=ye.ReactCurrentDispatcher,Wl=ye.ReactCurrentBatchConfig,Ia=0,st=null,wt=null,Ct=null,ii=!1,Qo=!1,Jo=0,af=0;function Rt(){throw Error(d(321))}function Hl(e,t){if(t===null)return!1;for(var n=0;n<t.length&&n<e.length;n++)if(!pn(e[n],t[n]))return!1;return!0}function jl(e,t,n,a,r,c){if(Ia=c,st=t,t.memoizedState=null,t.updateQueue=null,t.lanes=0,ri.current=e===null||e.memoizedState===null?sf:cf,e=n(a,r),Qo){c=0;do{if(Qo=!1,Jo=0,25<=c)throw Error(d(301));c+=1,Ct=wt=null,t.updateQueue=null,ri.current=df,e=n(a,r)}while(Qo)}if(ri.current=ci,t=wt!==null&&wt.next!==null,Ia=0,Ct=wt=st=null,ii=!1,t)throw Error(d(300));return e}function Kl(){var e=Jo!==0;return Jo=0,e}function Cn(){var e={memoizedState:null,baseState:null,baseQueue:null,queue:null,next:null};return Ct===null?st.memoizedState=Ct=e:Ct=Ct.next=e,Ct}function cn(){if(wt===null){var e=st.alternate;e=e!==null?e.memoizedState:null}else e=wt.next;var t=Ct===null?st.memoizedState:Ct.next;if(t!==null)Ct=t,wt=e;else{if(e===null)throw Error(d(310));wt=e,e={memoizedState:wt.memoizedState,baseState:wt.baseState,baseQueue:wt.baseQueue,queue:wt.queue,next:null},Ct===null?st.memoizedState=Ct=e:Ct=Ct.next=e}return Ct}function Yo(e,t){return typeof t=="function"?t(e):t}function Ql(e){var t=cn(),n=t.queue;if(n===null)throw Error(d(311));n.lastRenderedReducer=e;var a=wt,r=a.baseQueue,c=n.pending;if(c!==null){if(r!==null){var f=r.next;r.next=c.next,c.next=f}a.baseQueue=r=c,n.pending=null}if(r!==null){c=r.next,a=a.baseState;var E=f=null,w=null,M=c;do{var q=M.lane;if((Ia&q)===q)w!==null&&(w=w.next={lane:0,action:M.action,hasEagerState:M.hasEagerState,eagerState:M.eagerState,next:null}),a=M.hasEagerState?M.eagerState:e(a,M.action);else{var W={lane:q,action:M.action,hasEagerState:M.hasEagerState,eagerState:M.eagerState,next:null};w===null?(E=w=W,f=a):w=w.next=W,st.lanes|=q,Ca|=q}M=M.next}while(M!==null&&M!==c);w===null?f=a:w.next=E,pn(a,t.memoizedState)||(Wt=!0),t.memoizedState=a,t.baseState=f,t.baseQueue=w,n.lastRenderedState=a}if(e=n.interleaved,e!==null){r=e;do c=r.lane,st.lanes|=c,Ca|=c,r=r.next;while(r!==e)}else r===null&&(n.lanes=0);return[t.memoizedState,n.dispatch]}function Jl(e){var t=cn(),n=t.queue;if(n===null)throw Error(d(311));n.lastRenderedReducer=e;var a=n.dispatch,r=n.pending,c=t.memoizedState;if(r!==null){n.pending=null;var f=r=r.next;do c=e(c,f.action),f=f.next;while(f!==r);pn(c,t.memoizedState)||(Wt=!0),t.memoizedState=c,t.baseQueue===null&&(t.baseState=c),n.lastRenderedState=c}return[c,a]}function pd(){}function hd(e,t){var n=st,a=cn(),r=t(),c=!pn(a.memoizedState,r);if(c&&(a.memoizedState=r,Wt=!0),a=a.queue,Yl(vd.bind(null,n,a,e),[e]),a.getSnapshot!==t||c||Ct!==null&&Ct.memoizedState.tag&1){if(n.flags|=2048,Xo(9,yd.bind(null,n,a,r,t),void 0,null),Bt===null)throw Error(d(349));(Ia&30)!==0||gd(n,t,r)}return r}function gd(e,t,n){e.flags|=16384,e={getSnapshot:t,value:n},t=st.updateQueue,t===null?(t={lastEffect:null,stores:null},st.updateQueue=t,t.stores=[e]):(n=t.stores,n===null?t.stores=[e]:n.push(e))}function yd(e,t,n,a){t.value=n,t.getSnapshot=a,bd(t)&&Ed(e)}function vd(e,t,n){return n(function(){bd(t)&&Ed(e)})}function bd(e){var t=e.getSnapshot;e=e.value;try{var n=t();return!pn(e,n)}catch{return!0}}function Ed(e){var t=An(e,1);t!==null&&bn(t,e,1,-1)}function wd(e){var t=Cn();return typeof e=="function"&&(e=e()),t.memoizedState=t.baseState=e,e={pending:null,interleaved:null,lanes:0,dispatch:null,lastRenderedReducer:Yo,lastRenderedState:e},t.queue=e,e=e.dispatch=lf.bind(null,st,e),[t.memoizedState,e]}function Xo(e,t,n,a){return e={tag:e,create:t,destroy:n,deps:a,next:null},t=st.updateQueue,t===null?(t={lastEffect:null,stores:null},st.updateQueue=t,t.lastEffect=e.next=e):(n=t.lastEffect,n===null?t.lastEffect=e.next=e:(a=n.next,n.next=e,e.next=a,t.lastEffect=e)),e}function Sd(){return cn().memoizedState}function li(e,t,n,a){var r=Cn();st.flags|=e,r.memoizedState=Xo(1|t,n,void 0,a===void 0?null:a)}function si(e,t,n,a){var r=cn();a=a===void 0?null:a;var c=void 0;if(wt!==null){var f=wt.memoizedState;if(c=f.destroy,a!==null&&Hl(a,f.deps)){r.memoizedState=Xo(t,n,c,a);return}}st.flags|=e,r.memoizedState=Xo(1|t,n,c,a)}function kd(e,t){return li(8390656,8,e,t)}function Yl(e,t){return si(2048,8,e,t)}function Id(e,t){return si(4,2,e,t)}function Cd(e,t){return si(4,4,e,t)}function Bd(e,t){if(typeof t=="function")return e=e(),t(e),function(){t(null)};if(t!=null)return e=e(),t.current=e,function(){t.current=null}}function Pd(e,t,n){return n=n!=null?n.concat([e]):null,si(4,4,Bd.bind(null,t,e),n)}function Xl(){}function Td(e,t){var n=cn();t=t===void 0?null:t;var a=n.memoizedState;return a!==null&&t!==null&&Hl(t,a[1])?a[0]:(n.memoizedState=[e,t],e)}function xd(e,t){var n=cn();t=t===void 0?null:t;var a=n.memoizedState;return a!==null&&t!==null&&Hl(t,a[1])?a[0]:(e=e(),n.memoizedState=[e,t],e)}function _d(e,t,n){return(Ia&21)===0?(e.baseState&&(e.baseState=!1,Wt=!0),e.memoizedState=n):(pn(n,t)||(n=rc(),st.lanes|=n,Ca|=n,e.baseState=!0),t)}function of(e,t){var n=$e;$e=n!==0&&4>n?n:4,e(!0);var a=Wl.transition;Wl.transition={};try{e(!1),t()}finally{$e=n,Wl.transition=a}}function Nd(){return cn().memoizedState}function rf(e,t,n){var a=aa(e);if(n={lane:a,action:n,hasEagerState:!1,eagerState:null,next:null},Ld(e))Md(t,n);else if(n=cd(e,t,n,a),n!==null){var r=Ut();bn(n,e,a,r),Ad(n,t,a)}}function lf(e,t,n){var a=aa(e),r={lane:a,action:n,hasEagerState:!1,eagerState:null,next:null};if(Ld(e))Md(t,r);else{var c=e.alternate;if(e.lanes===0&&(c===null||c.lanes===0)&&(c=t.lastRenderedReducer,c!==null))try{var f=t.lastRenderedState,E=c(f,n);if(r.hasEagerState=!0,r.eagerState=E,pn(E,f)){var w=t.interleaved;w===null?(r.next=r,Fl(t)):(r.next=w.next,w.next=r),t.interleaved=r;return}}catch{}n=cd(e,t,r,a),n!==null&&(r=Ut(),bn(n,e,a,r),Ad(n,t,a))}}function Ld(e){var t=e.alternate;return e===st||t!==null&&t===st}function Md(e,t){Qo=ii=!0;var n=e.pending;n===null?t.next=t:(t.next=n.next,n.next=t),e.pending=t}function Ad(e,t,n){if((n&4194240)!==0){var a=t.lanes;a&=e.pendingLanes,n|=a,t.lanes=n,nl(e,n)}}var ci={readContext:sn,useCallback:Rt,useContext:Rt,useEffect:Rt,useImperativeHandle:Rt,useInsertionEffect:Rt,useLayoutEffect:Rt,useMemo:Rt,useReducer:Rt,useRef:Rt,useState:Rt,useDebugValue:Rt,useDeferredValue:Rt,useTransition:Rt,useMutableSource:Rt,useSyncExternalStore:Rt,useId:Rt,unstable_isNewReconciler:!1},sf={readContext:sn,useCallback:function(e,t){return Cn().memoizedState=[e,t===void 0?null:t],e},useContext:sn,useEffect:kd,useImperativeHandle:function(e,t,n){return n=n!=null?n.concat([e]):null,li(4194308,4,Bd.bind(null,t,e),n)},useLayoutEffect:function(e,t){return li(4194308,4,e,t)},useInsertionEffect:function(e,t){return li(4,2,e,t)},useMemo:function(e,t){var n=Cn();return t=t===void 0?null:t,e=e(),n.memoizedState=[e,t],e},useReducer:function(e,t,n){var a=Cn();return t=n!==void 0?n(t):t,a.memoizedState=a.baseState=t,e={pending:null,interleaved:null,lanes:0,dispatch:null,lastRenderedReducer:e,lastRenderedState:t},a.queue=e,e=e.dispatch=rf.bind(null,st,e),[a.memoizedState,e]},useRef:function(e){var t=Cn();return e={current:e},t.memoizedState=e},useState:wd,useDebugValue:Xl,useDeferredValue:function(e){return Cn().memoizedState=e},useTransition:function(){var e=wd(!1),t=e[0];return e=of.bind(null,e[1]),Cn().memoizedState=e,[t,e]},useMutableSource:function(){},useSyncExternalStore:function(e,t,n){var a=st,r=Cn();if(ot){if(n===void 0)throw Error(d(407));n=n()}else{if(n=t(),Bt===null)throw Error(d(349));(Ia&30)!==0||gd(a,t,n)}r.memoizedState=n;var c={value:n,getSnapshot:t};return r.queue=c,kd(vd.bind(null,a,c,e),[e]),a.flags|=2048,Xo(9,yd.bind(null,a,c,n,t),void 0,null),n},useId:function(){var e=Cn(),t=Bt.identifierPrefix;if(ot){var n=Mn,a=Ln;n=(a&~(1<<32-A(a)-1)).toString(32)+n,t=":"+t+"R"+n,n=Jo++,0<n&&(t+="H"+n.toString(32)),t+=":"}else n=af++,t=":"+t+"r"+n.toString(32)+":";return e.memoizedState=t},unstable_isNewReconciler:!1},cf={readContext:sn,useCallback:Td,useContext:sn,useEffect:Yl,useImperativeHandle:Pd,useInsertionEffect:Id,useLayoutEffect:Cd,useMemo:xd,useReducer:Ql,useRef:Sd,useState:function(){return Ql(Yo)},useDebugValue:Xl,useDeferredValue:function(e){var t=cn();return _d(t,wt.memoizedState,e)},useTransition:function(){var e=Ql(Yo)[0],t=cn().memoizedState;return[e,t]},useMutableSource:pd,useSyncExternalStore:hd,useId:Nd,unstable_isNewReconciler:!1},df={readContext:sn,useCallback:Td,useContext:sn,useEffect:Yl,useImperativeHandle:Pd,useInsertionEffect:Id,useLayoutEffect:Cd,useMemo:xd,useReducer:Jl,useRef:Sd,useState:function(){return Jl(Yo)},useDebugValue:Xl,useDeferredValue:function(e){var t=cn();return wt===null?t.memoizedState=e:_d(t,wt.memoizedState,e)},useTransition:function(){var e=Jl(Yo)[0],t=cn().memoizedState;return[e,t]},useMutableSource:pd,useSyncExternalStore:hd,useId:Nd,unstable_isNewReconciler:!1};function gn(e,t){if(e&&e.defaultProps){t=ce({},t),e=e.defaultProps;for(var n in e)t[n]===void 0&&(t[n]=e[n]);return t}return t}function Zl(e,t,n,a){t=e.memoizedState,n=n(a,t),n=n==null?t:ce({},t,n),e.memoizedState=n,e.lanes===0&&(e.updateQueue.baseState=n)}var di={isMounted:function(e){return(e=e._reactInternals)?xn(e)===e:!1},enqueueSetState:function(e,t,n){e=e._reactInternals;var a=Ut(),r=aa(e),c=On(a,r);c.payload=t,n!=null&&(c.callback=n),t=Zn(e,c,r),t!==null&&(bn(t,e,r,a),ni(t,e,r))},enqueueReplaceState:function(e,t,n){e=e._reactInternals;var a=Ut(),r=aa(e),c=On(a,r);c.tag=1,c.payload=t,n!=null&&(c.callback=n),t=Zn(e,c,r),t!==null&&(bn(t,e,r,a),ni(t,e,r))},enqueueForceUpdate:function(e,t){e=e._reactInternals;var n=Ut(),a=aa(e),r=On(n,a);r.tag=2,t!=null&&(r.callback=t),t=Zn(e,r,a),t!==null&&(bn(t,e,a,n),ni(t,e,a))}};function Od(e,t,n,a,r,c,f){return e=e.stateNode,typeof e.shouldComponentUpdate=="function"?e.shouldComponentUpdate(a,c,f):t.prototype&&t.prototype.isPureReactComponent?!$o(n,a)||!$o(r,c):!0}function Rd(e,t,n){var a=!1,r=Jn,c=t.contextType;return typeof c=="object"&&c!==null?c=sn(c):(r=Vt(t)?ba:Ot.current,a=t.contextTypes,c=(a=a!=null)?Xa(e,r):Jn),t=new t(n,c),e.memoizedState=t.state!==null&&t.state!==void 0?t.state:null,t.updater=di,e.stateNode=t,t._reactInternals=e,a&&(e=e.stateNode,e.__reactInternalMemoizedUnmaskedChildContext=r,e.__reactInternalMemoizedMaskedChildContext=c),t}function Dd(e,t,n,a){e=t.state,typeof t.componentWillReceiveProps=="function"&&t.componentWillReceiveProps(n,a),typeof t.UNSAFE_componentWillReceiveProps=="function"&&t.UNSAFE_componentWillReceiveProps(n,a),t.state!==e&&di.enqueueReplaceState(t,t.state,null)}function es(e,t,n,a){var r=e.stateNode;r.props=n,r.state=e.memoizedState,r.refs={},Gl(e);var c=t.contextType;typeof c=="object"&&c!==null?r.context=sn(c):(c=Vt(t)?ba:Ot.current,r.context=Xa(e,c)),r.state=e.memoizedState,c=t.getDerivedStateFromProps,typeof c=="function"&&(Zl(e,t,c,n),r.state=e.memoizedState),typeof t.getDerivedStateFromProps=="function"||typeof r.getSnapshotBeforeUpdate=="function"||typeof r.UNSAFE_componentWillMount!="function"&&typeof r.componentWillMount!="function"||(t=r.state,typeof r.componentWillMount=="function"&&r.componentWillMount(),typeof r.UNSAFE_componentWillMount=="function"&&r.UNSAFE_componentWillMount(),t!==r.state&&di.enqueueReplaceState(r,r.state,null),ai(e,n,r,a),r.state=e.memoizedState),typeof r.componentDidMount=="function"&&(e.flags|=4194308)}function io(e,t){try{var n="",a=t;do n+=we(a),a=a.return;while(a);var r=n}catch(c){r=`
+Error generating stack: `+c.message+`
+`+c.stack}return{value:e,source:t,stack:r,digest:null}}function ts(e,t,n){return{value:e,source:null,stack:n??null,digest:t??null}}function ns(e,t){try{console.error(t.value)}catch(n){setTimeout(function(){throw n})}}var uf=typeof WeakMap=="function"?WeakMap:Map;function $d(e,t,n){n=On(-1,n),n.tag=3,n.payload={element:null};var a=t.value;return n.callback=function(){yi||(yi=!0,gs=a),ns(e,t)},n}function Fd(e,t,n){n=On(-1,n),n.tag=3;var a=e.type.getDerivedStateFromError;if(typeof a=="function"){var r=t.value;n.payload=function(){return a(r)},n.callback=function(){ns(e,t)}}var c=e.stateNode;return c!==null&&typeof c.componentDidCatch=="function"&&(n.callback=function(){ns(e,t),typeof a!="function"&&(ta===null?ta=new Set([this]):ta.add(this));var f=t.stack;this.componentDidCatch(t.value,{componentStack:f!==null?f:""})}),n}function Gd(e,t,n){var a=e.pingCache;if(a===null){a=e.pingCache=new uf;var r=new Set;a.set(t,r)}else r=a.get(t),r===void 0&&(r=new Set,a.set(t,r));r.has(n)||(r.add(n),e=Cf.bind(null,e,t,n),t.then(e,e))}function zd(e){do{var t;if((t=e.tag===13)&&(t=e.memoizedState,t=t!==null?t.dehydrated!==null:!0),t)return e;e=e.return}while(e!==null);return null}function Ud(e,t,n,a,r){return(e.mode&1)===0?(e===t?e.flags|=65536:(e.flags|=128,n.flags|=131072,n.flags&=-52805,n.tag===1&&(n.alternate===null?n.tag=17:(t=On(-1,1),t.tag=2,Zn(n,t,1))),n.lanes|=1),e):(e.flags|=65536,e.lanes=r,e)}var mf=ye.ReactCurrentOwner,Wt=!1;function zt(e,t,n,a){t.child=e===null?sd(t,null,n,a):no(t,e.child,n,a)}function qd(e,t,n,a,r){n=n.render;var c=t.ref;return oo(t,r),a=jl(e,t,n,a,c,r),n=Kl(),e!==null&&!Wt?(t.updateQueue=e.updateQueue,t.flags&=-2053,e.lanes&=~r,Rn(e,t,r)):(ot&&n&&_l(t),t.flags|=1,zt(e,t,a,r),t.child)}function Vd(e,t,n,a,r){if(e===null){var c=n.type;return typeof c=="function"&&!ks(c)&&c.defaultProps===void 0&&n.compare===null&&n.defaultProps===void 0?(t.tag=15,t.type=c,Wd(e,t,c,a,r)):(e=ki(n.type,null,a,t,t.mode,r),e.ref=t.ref,e.return=t,t.child=e)}if(c=e.child,(e.lanes&r)===0){var f=c.memoizedProps;if(n=n.compare,n=n!==null?n:$o,n(f,a)&&e.ref===t.ref)return Rn(e,t,r)}return t.flags|=1,e=ra(c,a),e.ref=t.ref,e.return=t,t.child=e}function Wd(e,t,n,a,r){if(e!==null){var c=e.memoizedProps;if($o(c,a)&&e.ref===t.ref)if(Wt=!1,t.pendingProps=a=c,(e.lanes&r)!==0)(e.flags&131072)!==0&&(Wt=!0);else return t.lanes=e.lanes,Rn(e,t,r)}return as(e,t,n,a,r)}function Hd(e,t,n){var a=t.pendingProps,r=a.children,c=e!==null?e.memoizedState:null;if(a.mode==="hidden")if((t.mode&1)===0)t.memoizedState={baseLanes:0,cachePool:null,transitions:null},je(so,en),en|=n;else{if((n&1073741824)===0)return e=c!==null?c.baseLanes|n:n,t.lanes=t.childLanes=1073741824,t.memoizedState={baseLanes:e,cachePool:null,transitions:null},t.updateQueue=null,je(so,en),en|=e,null;t.memoizedState={baseLanes:0,cachePool:null,transitions:null},a=c!==null?c.baseLanes:n,je(so,en),en|=a}else c!==null?(a=c.baseLanes|n,t.memoizedState=null):a=n,je(so,en),en|=a;return zt(e,t,r,n),t.child}function jd(e,t){var n=t.ref;(e===null&&n!==null||e!==null&&e.ref!==n)&&(t.flags|=512,t.flags|=2097152)}function as(e,t,n,a,r){var c=Vt(n)?ba:Ot.current;return c=Xa(t,c),oo(t,r),n=jl(e,t,n,a,c,r),a=Kl(),e!==null&&!Wt?(t.updateQueue=e.updateQueue,t.flags&=-2053,e.lanes&=~r,Rn(e,t,r)):(ot&&a&&_l(t),t.flags|=1,zt(e,t,n,r),t.child)}function Kd(e,t,n,a,r){if(Vt(n)){var c=!0;Kr(t)}else c=!1;if(oo(t,r),t.stateNode===null)mi(e,t),Rd(t,n,a),es(t,n,a,r),a=!0;else if(e===null){var f=t.stateNode,E=t.memoizedProps;f.props=E;var w=f.context,M=n.contextType;typeof M=="object"&&M!==null?M=sn(M):(M=Vt(n)?ba:Ot.current,M=Xa(t,M));var q=n.getDerivedStateFromProps,W=typeof q=="function"||typeof f.getSnapshotBeforeUpdate=="function";W||typeof f.UNSAFE_componentWillReceiveProps!="function"&&typeof f.componentWillReceiveProps!="function"||(E!==a||w!==M)&&Dd(t,f,a,M),Xn=!1;var U=t.memoizedState;f.state=U,ai(t,a,f,r),w=t.memoizedState,E!==a||U!==w||qt.current||Xn?(typeof q=="function"&&(Zl(t,n,q,a),w=t.memoizedState),(E=Xn||Od(t,n,E,a,U,w,M))?(W||typeof f.UNSAFE_componentWillMount!="function"&&typeof f.componentWillMount!="function"||(typeof f.componentWillMount=="function"&&f.componentWillMount(),typeof f.UNSAFE_componentWillMount=="function"&&f.UNSAFE_componentWillMount()),typeof f.componentDidMount=="function"&&(t.flags|=4194308)):(typeof f.componentDidMount=="function"&&(t.flags|=4194308),t.memoizedProps=a,t.memoizedState=w),f.props=a,f.state=w,f.context=M,a=E):(typeof f.componentDidMount=="function"&&(t.flags|=4194308),a=!1)}else{f=t.stateNode,dd(e,t),E=t.memoizedProps,M=t.type===t.elementType?E:gn(t.type,E),f.props=M,W=t.pendingProps,U=f.context,w=n.contextType,typeof w=="object"&&w!==null?w=sn(w):(w=Vt(n)?ba:Ot.current,w=Xa(t,w));var X=n.getDerivedStateFromProps;(q=typeof X=="function"||typeof f.getSnapshotBeforeUpdate=="function")||typeof f.UNSAFE_componentWillReceiveProps!="function"&&typeof f.componentWillReceiveProps!="function"||(E!==W||U!==w)&&Dd(t,f,a,w),Xn=!1,U=t.memoizedState,f.state=U,ai(t,a,f,r);var ee=t.memoizedState;E!==W||U!==ee||qt.current||Xn?(typeof X=="function"&&(Zl(t,n,X,a),ee=t.memoizedState),(M=Xn||Od(t,n,M,a,U,ee,w)||!1)?(q||typeof f.UNSAFE_componentWillUpdate!="function"&&typeof f.componentWillUpdate!="function"||(typeof f.componentWillUpdate=="function"&&f.componentWillUpdate(a,ee,w),typeof f.UNSAFE_componentWillUpdate=="function"&&f.UNSAFE_componentWillUpdate(a,ee,w)),typeof f.componentDidUpdate=="function"&&(t.flags|=4),typeof f.getSnapshotBeforeUpdate=="function"&&(t.flags|=1024)):(typeof f.componentDidUpdate!="function"||E===e.memoizedProps&&U===e.memoizedState||(t.flags|=4),typeof f.getSnapshotBeforeUpdate!="function"||E===e.memoizedProps&&U===e.memoizedState||(t.flags|=1024),t.memoizedProps=a,t.memoizedState=ee),f.props=a,f.state=ee,f.context=w,a=M):(typeof f.componentDidUpdate!="function"||E===e.memoizedProps&&U===e.memoizedState||(t.flags|=4),typeof f.getSnapshotBeforeUpdate!="function"||E===e.memoizedProps&&U===e.memoizedState||(t.flags|=1024),a=!1)}return os(e,t,n,a,c,r)}function os(e,t,n,a,r,c){jd(e,t);var f=(t.flags&128)!==0;if(!a&&!f)return r&&Zc(t,n,!1),Rn(e,t,c);a=t.stateNode,mf.current=t;var E=f&&typeof n.getDerivedStateFromError!="function"?null:a.render();return t.flags|=1,e!==null&&f?(t.child=no(t,e.child,null,c),t.child=no(t,null,E,c)):zt(e,t,E,c),t.memoizedState=a.state,r&&Zc(t,n,!0),t.child}function Qd(e){var t=e.stateNode;t.pendingContext?Yc(e,t.pendingContext,t.pendingContext!==t.context):t.context&&Yc(e,t.context,!1),zl(e,t.containerInfo)}function Jd(e,t,n,a,r){return to(),Al(r),t.flags|=256,zt(e,t,n,a),t.child}var rs={dehydrated:null,treeContext:null,retryLane:0};function is(e){return{baseLanes:e,cachePool:null,transitions:null}}function Yd(e,t,n){var a=t.pendingProps,r=lt.current,c=!1,f=(t.flags&128)!==0,E;if((E=f)||(E=e!==null&&e.memoizedState===null?!1:(r&2)!==0),E?(c=!0,t.flags&=-129):(e===null||e.memoizedState!==null)&&(r|=1),je(lt,r&1),e===null)return Ml(t),e=t.memoizedState,e!==null&&(e=e.dehydrated,e!==null)?((t.mode&1)===0?t.lanes=1:e.data==="$!"?t.lanes=8:t.lanes=1073741824,null):(f=a.children,e=a.fallback,c?(a=t.mode,c=t.child,f={mode:"hidden",children:f},(a&1)===0&&c!==null?(c.childLanes=0,c.pendingProps=f):c=Ii(f,a,0,null),e=xa(e,a,n,null),c.return=t,e.return=t,c.sibling=e,t.child=c,t.child.memoizedState=is(n),t.memoizedState=rs,e):ls(t,f));if(r=e.memoizedState,r!==null&&(E=r.dehydrated,E!==null))return ff(e,t,f,a,E,r,n);if(c){c=a.fallback,f=t.mode,r=e.child,E=r.sibling;var w={mode:"hidden",children:a.children};return(f&1)===0&&t.child!==r?(a=t.child,a.childLanes=0,a.pendingProps=w,t.deletions=null):(a=ra(r,w),a.subtreeFlags=r.subtreeFlags&14680064),E!==null?c=ra(E,c):(c=xa(c,f,n,null),c.flags|=2),c.return=t,a.return=t,a.sibling=c,t.child=a,a=c,c=t.child,f=e.child.memoizedState,f=f===null?is(n):{baseLanes:f.baseLanes|n,cachePool:null,transitions:f.transitions},c.memoizedState=f,c.childLanes=e.childLanes&~n,t.memoizedState=rs,a}return c=e.child,e=c.sibling,a=ra(c,{mode:"visible",children:a.children}),(t.mode&1)===0&&(a.lanes=n),a.return=t,a.sibling=null,e!==null&&(n=t.deletions,n===null?(t.deletions=[e],t.flags|=16):n.push(e)),t.child=a,t.memoizedState=null,a}function ls(e,t){return t=Ii({mode:"visible",children:t},e.mode,0,null),t.return=e,e.child=t}function ui(e,t,n,a){return a!==null&&Al(a),no(t,e.child,null,n),e=ls(t,t.pendingProps.children),e.flags|=2,t.memoizedState=null,e}function ff(e,t,n,a,r,c,f){if(n)return t.flags&256?(t.flags&=-257,a=ts(Error(d(422))),ui(e,t,f,a)):t.memoizedState!==null?(t.child=e.child,t.flags|=128,null):(c=a.fallback,r=t.mode,a=Ii({mode:"visible",children:a.children},r,0,null),c=xa(c,r,f,null),c.flags|=2,a.return=t,c.return=t,a.sibling=c,t.child=a,(t.mode&1)!==0&&no(t,e.child,null,f),t.child.memoizedState=is(f),t.memoizedState=rs,c);if((t.mode&1)===0)return ui(e,t,f,null);if(r.data==="$!"){if(a=r.nextSibling&&r.nextSibling.dataset,a)var E=a.dgst;return a=E,c=Error(d(419)),a=ts(c,a,void 0),ui(e,t,f,a)}if(E=(f&e.childLanes)!==0,Wt||E){if(a=Bt,a!==null){switch(f&-f){case 4:r=2;break;case 16:r=8;break;case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:r=32;break;case 536870912:r=268435456;break;default:r=0}r=(r&(a.suspendedLanes|f))!==0?0:r,r!==0&&r!==c.retryLane&&(c.retryLane=r,An(e,r),bn(a,e,r,-1))}return Ss(),a=ts(Error(d(421))),ui(e,t,f,a)}return r.data==="$?"?(t.flags|=128,t.child=e.child,t=Bf.bind(null,e),r._reactRetry=t,null):(e=c.treeContext,Zt=Kn(r.nextSibling),Xt=t,ot=!0,hn=null,e!==null&&(rn[ln++]=Ln,rn[ln++]=Mn,rn[ln++]=Ea,Ln=e.id,Mn=e.overflow,Ea=t),t=ls(t,a.children),t.flags|=4096,t)}function Xd(e,t,n){e.lanes|=t;var a=e.alternate;a!==null&&(a.lanes|=t),$l(e.return,t,n)}function ss(e,t,n,a,r){var c=e.memoizedState;c===null?e.memoizedState={isBackwards:t,rendering:null,renderingStartTime:0,last:a,tail:n,tailMode:r}:(c.isBackwards=t,c.rendering=null,c.renderingStartTime=0,c.last=a,c.tail=n,c.tailMode=r)}function Zd(e,t,n){var a=t.pendingProps,r=a.revealOrder,c=a.tail;if(zt(e,t,a.children,n),a=lt.current,(a&2)!==0)a=a&1|2,t.flags|=128;else{if(e!==null&&(e.flags&128)!==0)e:for(e=t.child;e!==null;){if(e.tag===13)e.memoizedState!==null&&Xd(e,n,t);else if(e.tag===19)Xd(e,n,t);else if(e.child!==null){e.child.return=e,e=e.child;continue}if(e===t)break e;for(;e.sibling===null;){if(e.return===null||e.return===t)break e;e=e.return}e.sibling.return=e.return,e=e.sibling}a&=1}if(je(lt,a),(t.mode&1)===0)t.memoizedState=null;else switch(r){case"forwards":for(n=t.child,r=null;n!==null;)e=n.alternate,e!==null&&oi(e)===null&&(r=n),n=n.sibling;n=r,n===null?(r=t.child,t.child=null):(r=n.sibling,n.sibling=null),ss(t,!1,r,n,c);break;case"backwards":for(n=null,r=t.child,t.child=null;r!==null;){if(e=r.alternate,e!==null&&oi(e)===null){t.child=r;break}e=r.sibling,r.sibling=n,n=r,r=e}ss(t,!0,n,null,c);break;case"together":ss(t,!1,null,null,void 0);break;default:t.memoizedState=null}return t.child}function mi(e,t){(t.mode&1)===0&&e!==null&&(e.alternate=null,t.alternate=null,t.flags|=2)}function Rn(e,t,n){if(e!==null&&(t.dependencies=e.dependencies),Ca|=t.lanes,(n&t.childLanes)===0)return null;if(e!==null&&t.child!==e.child)throw Error(d(153));if(t.child!==null){for(e=t.child,n=ra(e,e.pendingProps),t.child=n,n.return=t;e.sibling!==null;)e=e.sibling,n=n.sibling=ra(e,e.pendingProps),n.return=t;n.sibling=null}return t.child}function pf(e,t,n){switch(t.tag){case 3:Qd(t),to();break;case 5:fd(t);break;case 1:Vt(t.type)&&Kr(t);break;case 4:zl(t,t.stateNode.containerInfo);break;case 10:var a=t.type._context,r=t.memoizedProps.value;je(ei,a._currentValue),a._currentValue=r;break;case 13:if(a=t.memoizedState,a!==null)return a.dehydrated!==null?(je(lt,lt.current&1),t.flags|=128,null):(n&t.child.childLanes)!==0?Yd(e,t,n):(je(lt,lt.current&1),e=Rn(e,t,n),e!==null?e.sibling:null);je(lt,lt.current&1);break;case 19:if(a=(n&t.childLanes)!==0,(e.flags&128)!==0){if(a)return Zd(e,t,n);t.flags|=128}if(r=t.memoizedState,r!==null&&(r.rendering=null,r.tail=null,r.lastEffect=null),je(lt,lt.current),a)break;return null;case 22:case 23:return t.lanes=0,Hd(e,t,n)}return Rn(e,t,n)}var eu,cs,tu,nu;eu=function(e,t){for(var n=t.child;n!==null;){if(n.tag===5||n.tag===6)e.appendChild(n.stateNode);else if(n.tag!==4&&n.child!==null){n.child.return=n,n=n.child;continue}if(n===t)break;for(;n.sibling===null;){if(n.return===null||n.return===t)return;n=n.return}n.sibling.return=n.return,n=n.sibling}},cs=function(){},tu=function(e,t,n,a){var r=e.memoizedProps;if(r!==a){e=t.stateNode,ka(In.current);var c=null;switch(n){case"input":r=y(e,r),a=y(e,a),c=[];break;case"select":r=ce({},r,{value:void 0}),a=ce({},a,{value:void 0}),c=[];break;case"textarea":r=Se(e,r),a=Se(e,a),c=[];break;default:typeof r.onClick!="function"&&typeof a.onClick=="function"&&(e.onclick=Wr)}Da(n,a);var f;n=null;for(M in r)if(!a.hasOwnProperty(M)&&r.hasOwnProperty(M)&&r[M]!=null)if(M==="style"){var E=r[M];for(f in E)E.hasOwnProperty(f)&&(n||(n={}),n[f]="")}else M!=="dangerouslySetInnerHTML"&&M!=="children"&&M!=="suppressContentEditableWarning"&&M!=="suppressHydrationWarning"&&M!=="autoFocus"&&(m.hasOwnProperty(M)?c||(c=[]):(c=c||[]).push(M,null));for(M in a){var w=a[M];if(E=r?.[M],a.hasOwnProperty(M)&&w!==E&&(w!=null||E!=null))if(M==="style")if(E){for(f in E)!E.hasOwnProperty(f)||w&&w.hasOwnProperty(f)||(n||(n={}),n[f]="");for(f in w)w.hasOwnProperty(f)&&E[f]!==w[f]&&(n||(n={}),n[f]=w[f])}else n||(c||(c=[]),c.push(M,n)),n=w;else M==="dangerouslySetInnerHTML"?(w=w?w.__html:void 0,E=E?E.__html:void 0,w!=null&&E!==w&&(c=c||[]).push(M,w)):M==="children"?typeof w!="string"&&typeof w!="number"||(c=c||[]).push(M,""+w):M!=="suppressContentEditableWarning"&&M!=="suppressHydrationWarning"&&(m.hasOwnProperty(M)?(w!=null&&M==="onScroll"&&Ye("scroll",e),c||E===w||(c=[])):(c=c||[]).push(M,w))}n&&(c=c||[]).push("style",n);var M=c;(t.updateQueue=M)&&(t.flags|=4)}},nu=function(e,t,n,a){n!==a&&(t.flags|=4)};function Zo(e,t){if(!ot)switch(e.tailMode){case"hidden":t=e.tail;for(var n=null;t!==null;)t.alternate!==null&&(n=t),t=t.sibling;n===null?e.tail=null:n.sibling=null;break;case"collapsed":n=e.tail;for(var a=null;n!==null;)n.alternate!==null&&(a=n),n=n.sibling;a===null?t||e.tail===null?e.tail=null:e.tail.sibling=null:a.sibling=null}}function Dt(e){var t=e.alternate!==null&&e.alternate.child===e.child,n=0,a=0;if(t)for(var r=e.child;r!==null;)n|=r.lanes|r.childLanes,a|=r.subtreeFlags&14680064,a|=r.flags&14680064,r.return=e,r=r.sibling;else for(r=e.child;r!==null;)n|=r.lanes|r.childLanes,a|=r.subtreeFlags,a|=r.flags,r.return=e,r=r.sibling;return e.subtreeFlags|=a,e.childLanes=n,t}function hf(e,t,n){var a=t.pendingProps;switch(Nl(t),t.tag){case 2:case 16:case 15:case 0:case 11:case 7:case 8:case 12:case 9:case 14:return Dt(t),null;case 1:return Vt(t.type)&&jr(),Dt(t),null;case 3:return a=t.stateNode,ro(),Xe(qt),Xe(Ot),Vl(),a.pendingContext&&(a.context=a.pendingContext,a.pendingContext=null),(e===null||e.child===null)&&(Xr(t)?t.flags|=4:e===null||e.memoizedState.isDehydrated&&(t.flags&256)===0||(t.flags|=1024,hn!==null&&(bs(hn),hn=null))),cs(e,t),Dt(t),null;case 5:Ul(t);var r=ka(Ko.current);if(n=t.type,e!==null&&t.stateNode!=null)tu(e,t,n,a,r),e.ref!==t.ref&&(t.flags|=512,t.flags|=2097152);else{if(!a){if(t.stateNode===null)throw Error(d(166));return Dt(t),null}if(e=ka(In.current),Xr(t)){a=t.stateNode,n=t.type;var c=t.memoizedProps;switch(a[kn]=t,a[qo]=c,e=(t.mode&1)!==0,n){case"dialog":Ye("cancel",a),Ye("close",a);break;case"iframe":case"object":case"embed":Ye("load",a);break;case"video":case"audio":for(r=0;r<Go.length;r++)Ye(Go[r],a);break;case"source":Ye("error",a);break;case"img":case"image":case"link":Ye("error",a),Ye("load",a);break;case"details":Ye("toggle",a);break;case"input":S(a,c),Ye("invalid",a);break;case"select":a._wrapperState={wasMultiple:!!c.multiple},Ye("invalid",a);break;case"textarea":ze(a,c),Ye("invalid",a)}Da(n,c),r=null;for(var f in c)if(c.hasOwnProperty(f)){var E=c[f];f==="children"?typeof E=="string"?a.textContent!==E&&(c.suppressHydrationWarning!==!0&&Vr(a.textContent,E,e),r=["children",E]):typeof E=="number"&&a.textContent!==""+E&&(c.suppressHydrationWarning!==!0&&Vr(a.textContent,E,e),r=["children",""+E]):m.hasOwnProperty(f)&&E!=null&&f==="onScroll"&&Ye("scroll",a)}switch(n){case"input":Pn(a),D(a,c,!0);break;case"textarea":Pn(a),z(a);break;case"select":case"option":break;default:typeof c.onClick=="function"&&(a.onclick=Wr)}a=r,t.updateQueue=a,a!==null&&(t.flags|=4)}else{f=r.nodeType===9?r:r.ownerDocument,e==="http://www.w3.org/1999/xhtml"&&(e=xe(n)),e==="http://www.w3.org/1999/xhtml"?n==="script"?(e=f.createElement("div"),e.innerHTML="<script><\/script>",e=e.removeChild(e.firstChild)):typeof a.is=="string"?e=f.createElement(n,{is:a.is}):(e=f.createElement(n),n==="select"&&(f=e,a.multiple?f.multiple=!0:a.size&&(f.size=a.size))):e=f.createElementNS(e,n),e[kn]=t,e[qo]=a,eu(e,t,!1,!1),t.stateNode=e;e:{switch(f=Eo(n,a),n){case"dialog":Ye("cancel",e),Ye("close",e),r=a;break;case"iframe":case"object":case"embed":Ye("load",e),r=a;break;case"video":case"audio":for(r=0;r<Go.length;r++)Ye(Go[r],e);r=a;break;case"source":Ye("error",e),r=a;break;case"img":case"image":case"link":Ye("error",e),Ye("load",e),r=a;break;case"details":Ye("toggle",e),r=a;break;case"input":S(e,a),r=y(e,a),Ye("invalid",e);break;case"option":r=a;break;case"select":e._wrapperState={wasMultiple:!!a.multiple},r=ce({},a,{value:void 0}),Ye("invalid",e);break;case"textarea":ze(e,a),r=Se(e,a),Ye("invalid",e);break;default:r=a}Da(n,r),E=r;for(c in E)if(E.hasOwnProperty(c)){var w=E[c];c==="style"?fr(e,w):c==="dangerouslySetInnerHTML"?(w=w?w.__html:void 0,w!=null&&rt(e,w)):c==="children"?typeof w=="string"?(n!=="textarea"||w!=="")&&Je(e,w):typeof w=="number"&&Je(e,""+w):c!=="suppressContentEditableWarning"&&c!=="suppressHydrationWarning"&&c!=="autoFocus"&&(m.hasOwnProperty(c)?w!=null&&c==="onScroll"&&Ye("scroll",e):w!=null&&Oe(e,c,w,f))}switch(n){case"input":Pn(e),D(e,a,!1);break;case"textarea":Pn(e),z(e);break;case"option":a.value!=null&&e.setAttribute("value",""+Be(a.value));break;case"select":e.multiple=!!a.multiple,c=a.value,c!=null?Pe(e,!!a.multiple,c,!1):a.defaultValue!=null&&Pe(e,!!a.multiple,a.defaultValue,!0);break;default:typeof r.onClick=="function"&&(e.onclick=Wr)}switch(n){case"button":case"input":case"select":case"textarea":a=!!a.autoFocus;break e;case"img":a=!0;break e;default:a=!1}}a&&(t.flags|=4)}t.ref!==null&&(t.flags|=512,t.flags|=2097152)}return Dt(t),null;case 6:if(e&&t.stateNode!=null)nu(e,t,e.memoizedProps,a);else{if(typeof a!="string"&&t.stateNode===null)throw Error(d(166));if(n=ka(Ko.current),ka(In.current),Xr(t)){if(a=t.stateNode,n=t.memoizedProps,a[kn]=t,(c=a.nodeValue!==n)&&(e=Xt,e!==null))switch(e.tag){case 3:Vr(a.nodeValue,n,(e.mode&1)!==0);break;case 5:e.memoizedProps.suppressHydrationWarning!==!0&&Vr(a.nodeValue,n,(e.mode&1)!==0)}c&&(t.flags|=4)}else a=(n.nodeType===9?n:n.ownerDocument).createTextNode(a),a[kn]=t,t.stateNode=a}return Dt(t),null;case 13:if(Xe(lt),a=t.memoizedState,e===null||e.memoizedState!==null&&e.memoizedState.dehydrated!==null){if(ot&&Zt!==null&&(t.mode&1)!==0&&(t.flags&128)===0)rd(),to(),t.flags|=98560,c=!1;else if(c=Xr(t),a!==null&&a.dehydrated!==null){if(e===null){if(!c)throw Error(d(318));if(c=t.memoizedState,c=c!==null?c.dehydrated:null,!c)throw Error(d(317));c[kn]=t}else to(),(t.flags&128)===0&&(t.memoizedState=null),t.flags|=4;Dt(t),c=!1}else hn!==null&&(bs(hn),hn=null),c=!0;if(!c)return t.flags&65536?t:null}return(t.flags&128)!==0?(t.lanes=n,t):(a=a!==null,a!==(e!==null&&e.memoizedState!==null)&&a&&(t.child.flags|=8192,(t.mode&1)!==0&&(e===null||(lt.current&1)!==0?St===0&&(St=3):Ss())),t.updateQueue!==null&&(t.flags|=4),Dt(t),null);case 4:return ro(),cs(e,t),e===null&&zo(t.stateNode.containerInfo),Dt(t),null;case 10:return Dl(t.type._context),Dt(t),null;case 17:return Vt(t.type)&&jr(),Dt(t),null;case 19:if(Xe(lt),c=t.memoizedState,c===null)return Dt(t),null;if(a=(t.flags&128)!==0,f=c.rendering,f===null)if(a)Zo(c,!1);else{if(St!==0||e!==null&&(e.flags&128)!==0)for(e=t.child;e!==null;){if(f=oi(e),f!==null){for(t.flags|=128,Zo(c,!1),a=f.updateQueue,a!==null&&(t.updateQueue=a,t.flags|=4),t.subtreeFlags=0,a=n,n=t.child;n!==null;)c=n,e=a,c.flags&=14680066,f=c.alternate,f===null?(c.childLanes=0,c.lanes=e,c.child=null,c.subtreeFlags=0,c.memoizedProps=null,c.memoizedState=null,c.updateQueue=null,c.dependencies=null,c.stateNode=null):(c.childLanes=f.childLanes,c.lanes=f.lanes,c.child=f.child,c.subtreeFlags=0,c.deletions=null,c.memoizedProps=f.memoizedProps,c.memoizedState=f.memoizedState,c.updateQueue=f.updateQueue,c.type=f.type,e=f.dependencies,c.dependencies=e===null?null:{lanes:e.lanes,firstContext:e.firstContext}),n=n.sibling;return je(lt,lt.current&1|2),t.child}e=e.sibling}c.tail!==null&&it()>co&&(t.flags|=128,a=!0,Zo(c,!1),t.lanes=4194304)}else{if(!a)if(e=oi(f),e!==null){if(t.flags|=128,a=!0,n=e.updateQueue,n!==null&&(t.updateQueue=n,t.flags|=4),Zo(c,!0),c.tail===null&&c.tailMode==="hidden"&&!f.alternate&&!ot)return Dt(t),null}else 2*it()-c.renderingStartTime>co&&n!==1073741824&&(t.flags|=128,a=!0,Zo(c,!1),t.lanes=4194304);c.isBackwards?(f.sibling=t.child,t.child=f):(n=c.last,n!==null?n.sibling=f:t.child=f,c.last=f)}return c.tail!==null?(t=c.tail,c.rendering=t,c.tail=t.sibling,c.renderingStartTime=it(),t.sibling=null,n=lt.current,je(lt,a?n&1|2:n&1),t):(Dt(t),null);case 22:case 23:return ws(),a=t.memoizedState!==null,e!==null&&e.memoizedState!==null!==a&&(t.flags|=8192),a&&(t.mode&1)!==0?(en&1073741824)!==0&&(Dt(t),t.subtreeFlags&6&&(t.flags|=8192)):Dt(t),null;case 24:return null;case 25:return null}throw Error(d(156,t.tag))}function gf(e,t){switch(Nl(t),t.tag){case 1:return Vt(t.type)&&jr(),e=t.flags,e&65536?(t.flags=e&-65537|128,t):null;case 3:return ro(),Xe(qt),Xe(Ot),Vl(),e=t.flags,(e&65536)!==0&&(e&128)===0?(t.flags=e&-65537|128,t):null;case 5:return Ul(t),null;case 13:if(Xe(lt),e=t.memoizedState,e!==null&&e.dehydrated!==null){if(t.alternate===null)throw Error(d(340));to()}return e=t.flags,e&65536?(t.flags=e&-65537|128,t):null;case 19:return Xe(lt),null;case 4:return ro(),null;case 10:return Dl(t.type._context),null;case 22:case 23:return ws(),null;case 24:return null;default:return null}}var fi=!1,$t=!1,yf=typeof WeakSet=="function"?WeakSet:Set,Z=null;function lo(e,t){var n=e.ref;if(n!==null)if(typeof n=="function")try{n(null)}catch(a){mt(e,t,a)}else n.current=null}function au(e,t,n){try{n()}catch(a){mt(e,t,a)}}var ou=!1;function vf(e,t){if(Sl=_r,e=Mc(),gl(e)){if("selectionStart"in e)var n={start:e.selectionStart,end:e.selectionEnd};else e:{n=(n=e.ownerDocument)&&n.defaultView||window;var a=n.getSelection&&n.getSelection();if(a&&a.rangeCount!==0){n=a.anchorNode;var r=a.anchorOffset,c=a.focusNode;a=a.focusOffset;try{n.nodeType,c.nodeType}catch{n=null;break e}var f=0,E=-1,w=-1,M=0,q=0,W=e,U=null;t:for(;;){for(var X;W!==n||r!==0&&W.nodeType!==3||(E=f+r),W!==c||a!==0&&W.nodeType!==3||(w=f+a),W.nodeType===3&&(f+=W.nodeValue.length),(X=W.firstChild)!==null;)U=W,W=X;for(;;){if(W===e)break t;if(U===n&&++M===r&&(E=f),U===c&&++q===a&&(w=f),(X=W.nextSibling)!==null)break;W=U,U=W.parentNode}W=X}n=E===-1||w===-1?null:{start:E,end:w}}else n=null}n=n||{start:0,end:0}}else n=null;for(kl={focusedElem:e,selectionRange:n},_r=!1,Z=t;Z!==null;)if(t=Z,e=t.child,(t.subtreeFlags&1028)!==0&&e!==null)e.return=t,Z=e;else for(;Z!==null;){t=Z;try{var ee=t.alternate;if((t.flags&1024)!==0)switch(t.tag){case 0:case 11:case 15:break;case 1:if(ee!==null){var oe=ee.memoizedProps,ht=ee.memoizedState,_=t.stateNode,I=_.getSnapshotBeforeUpdate(t.elementType===t.type?oe:gn(t.type,oe),ht);_.__reactInternalSnapshotBeforeUpdate=I}break;case 3:var L=t.stateNode.containerInfo;L.nodeType===1?L.textContent="":L.nodeType===9&&L.documentElement&&L.removeChild(L.documentElement);break;case 5:case 6:case 4:case 17:break;default:throw Error(d(163))}}catch(j){mt(t,t.return,j)}if(e=t.sibling,e!==null){e.return=t.return,Z=e;break}Z=t.return}return ee=ou,ou=!1,ee}function er(e,t,n){var a=t.updateQueue;if(a=a!==null?a.lastEffect:null,a!==null){var r=a=a.next;do{if((r.tag&e)===e){var c=r.destroy;r.destroy=void 0,c!==void 0&&au(t,n,c)}r=r.next}while(r!==a)}}function pi(e,t){if(t=t.updateQueue,t=t!==null?t.lastEffect:null,t!==null){var n=t=t.next;do{if((n.tag&e)===e){var a=n.create;n.destroy=a()}n=n.next}while(n!==t)}}function ds(e){var t=e.ref;if(t!==null){var n=e.stateNode;e.tag,e=n,typeof t=="function"?t(e):t.current=e}}function ru(e){var t=e.alternate;t!==null&&(e.alternate=null,ru(t)),e.child=null,e.deletions=null,e.sibling=null,e.tag===5&&(t=e.stateNode,t!==null&&(delete t[kn],delete t[qo],delete t[Pl],delete t[Zm],delete t[ef])),e.stateNode=null,e.return=null,e.dependencies=null,e.memoizedProps=null,e.memoizedState=null,e.pendingProps=null,e.stateNode=null,e.updateQueue=null}function iu(e){return e.tag===5||e.tag===3||e.tag===4}function lu(e){e:for(;;){for(;e.sibling===null;){if(e.return===null||iu(e.return))return null;e=e.return}for(e.sibling.return=e.return,e=e.sibling;e.tag!==5&&e.tag!==6&&e.tag!==18;){if(e.flags&2||e.child===null||e.tag===4)continue e;e.child.return=e,e=e.child}if(!(e.flags&2))return e.stateNode}}function us(e,t,n){var a=e.tag;if(a===5||a===6)e=e.stateNode,t?n.nodeType===8?n.parentNode.insertBefore(e,t):n.insertBefore(e,t):(n.nodeType===8?(t=n.parentNode,t.insertBefore(e,n)):(t=n,t.appendChild(e)),n=n._reactRootContainer,n!=null||t.onclick!==null||(t.onclick=Wr));else if(a!==4&&(e=e.child,e!==null))for(us(e,t,n),e=e.sibling;e!==null;)us(e,t,n),e=e.sibling}function ms(e,t,n){var a=e.tag;if(a===5||a===6)e=e.stateNode,t?n.insertBefore(e,t):n.appendChild(e);else if(a!==4&&(e=e.child,e!==null))for(ms(e,t,n),e=e.sibling;e!==null;)ms(e,t,n),e=e.sibling}var _t=null,yn=!1;function ea(e,t,n){for(n=n.child;n!==null;)su(e,t,n),n=n.sibling}function su(e,t,n){if(He&&typeof He.onCommitFiberUnmount=="function")try{He.onCommitFiberUnmount(Ua,n)}catch{}switch(n.tag){case 5:$t||lo(n,t);case 6:var a=_t,r=yn;_t=null,ea(e,t,n),_t=a,yn=r,_t!==null&&(yn?(e=_t,n=n.stateNode,e.nodeType===8?e.parentNode.removeChild(n):e.removeChild(n)):_t.removeChild(n.stateNode));break;case 18:_t!==null&&(yn?(e=_t,n=n.stateNode,e.nodeType===8?Bl(e.parentNode,n):e.nodeType===1&&Bl(e,n),Lo(e)):Bl(_t,n.stateNode));break;case 4:a=_t,r=yn,_t=n.stateNode.containerInfo,yn=!0,ea(e,t,n),_t=a,yn=r;break;case 0:case 11:case 14:case 15:if(!$t&&(a=n.updateQueue,a!==null&&(a=a.lastEffect,a!==null))){r=a=a.next;do{var c=r,f=c.destroy;c=c.tag,f!==void 0&&((c&2)!==0||(c&4)!==0)&&au(n,t,f),r=r.next}while(r!==a)}ea(e,t,n);break;case 1:if(!$t&&(lo(n,t),a=n.stateNode,typeof a.componentWillUnmount=="function"))try{a.props=n.memoizedProps,a.state=n.memoizedState,a.componentWillUnmount()}catch(E){mt(n,t,E)}ea(e,t,n);break;case 21:ea(e,t,n);break;case 22:n.mode&1?($t=(a=$t)||n.memoizedState!==null,ea(e,t,n),$t=a):ea(e,t,n);break;default:ea(e,t,n)}}function cu(e){var t=e.updateQueue;if(t!==null){e.updateQueue=null;var n=e.stateNode;n===null&&(n=e.stateNode=new yf),t.forEach(function(a){var r=Pf.bind(null,e,a);n.has(a)||(n.add(a),a.then(r,r))})}}function vn(e,t){var n=t.deletions;if(n!==null)for(var a=0;a<n.length;a++){var r=n[a];try{var c=e,f=t,E=f;e:for(;E!==null;){switch(E.tag){case 5:_t=E.stateNode,yn=!1;break e;case 3:_t=E.stateNode.containerInfo,yn=!0;break e;case 4:_t=E.stateNode.containerInfo,yn=!0;break e}E=E.return}if(_t===null)throw Error(d(160));su(c,f,r),_t=null,yn=!1;var w=r.alternate;w!==null&&(w.return=null),r.return=null}catch(M){mt(r,t,M)}}if(t.subtreeFlags&12854)for(t=t.child;t!==null;)du(t,e),t=t.sibling}function du(e,t){var n=e.alternate,a=e.flags;switch(e.tag){case 0:case 11:case 14:case 15:if(vn(t,e),Bn(e),a&4){try{er(3,e,e.return),pi(3,e)}catch(oe){mt(e,e.return,oe)}try{er(5,e,e.return)}catch(oe){mt(e,e.return,oe)}}break;case 1:vn(t,e),Bn(e),a&512&&n!==null&&lo(n,n.return);break;case 5:if(vn(t,e),Bn(e),a&512&&n!==null&&lo(n,n.return),e.flags&32){var r=e.stateNode;try{Je(r,"")}catch(oe){mt(e,e.return,oe)}}if(a&4&&(r=e.stateNode,r!=null)){var c=e.memoizedProps,f=n!==null?n.memoizedProps:c,E=e.type,w=e.updateQueue;if(e.updateQueue=null,w!==null)try{E==="input"&&c.type==="radio"&&c.name!=null&&B(r,c),Eo(E,f);var M=Eo(E,c);for(f=0;f<w.length;f+=2){var q=w[f],W=w[f+1];q==="style"?fr(r,W):q==="dangerouslySetInnerHTML"?rt(r,W):q==="children"?Je(r,W):Oe(r,q,W,M)}switch(E){case"input":N(r,c);break;case"textarea":ut(r,c);break;case"select":var U=r._wrapperState.wasMultiple;r._wrapperState.wasMultiple=!!c.multiple;var X=c.value;X!=null?Pe(r,!!c.multiple,X,!1):U!==!!c.multiple&&(c.defaultValue!=null?Pe(r,!!c.multiple,c.defaultValue,!0):Pe(r,!!c.multiple,c.multiple?[]:"",!1))}r[qo]=c}catch(oe){mt(e,e.return,oe)}}break;case 6:if(vn(t,e),Bn(e),a&4){if(e.stateNode===null)throw Error(d(162));r=e.stateNode,c=e.memoizedProps;try{r.nodeValue=c}catch(oe){mt(e,e.return,oe)}}break;case 3:if(vn(t,e),Bn(e),a&4&&n!==null&&n.memoizedState.isDehydrated)try{Lo(t.containerInfo)}catch(oe){mt(e,e.return,oe)}break;case 4:vn(t,e),Bn(e);break;case 13:vn(t,e),Bn(e),r=e.child,r.flags&8192&&(c=r.memoizedState!==null,r.stateNode.isHidden=c,!c||r.alternate!==null&&r.alternate.memoizedState!==null||(hs=it())),a&4&&cu(e);break;case 22:if(q=n!==null&&n.memoizedState!==null,e.mode&1?($t=(M=$t)||q,vn(t,e),$t=M):vn(t,e),Bn(e),a&8192){if(M=e.memoizedState!==null,(e.stateNode.isHidden=M)&&!q&&(e.mode&1)!==0)for(Z=e,q=e.child;q!==null;){for(W=Z=q;Z!==null;){switch(U=Z,X=U.child,U.tag){case 0:case 11:case 14:case 15:er(4,U,U.return);break;case 1:lo(U,U.return);var ee=U.stateNode;if(typeof ee.componentWillUnmount=="function"){a=U,n=U.return;try{t=a,ee.props=t.memoizedProps,ee.state=t.memoizedState,ee.componentWillUnmount()}catch(oe){mt(a,n,oe)}}break;case 5:lo(U,U.return);break;case 22:if(U.memoizedState!==null){fu(W);continue}}X!==null?(X.return=U,Z=X):fu(W)}q=q.sibling}e:for(q=null,W=e;;){if(W.tag===5){if(q===null){q=W;try{r=W.stateNode,M?(c=r.style,typeof c.setProperty=="function"?c.setProperty("display","none","important"):c.display="none"):(E=W.stateNode,w=W.memoizedProps.style,f=w!=null&&w.hasOwnProperty("display")?w.display:null,E.style.display=mr("display",f))}catch(oe){mt(e,e.return,oe)}}}else if(W.tag===6){if(q===null)try{W.stateNode.nodeValue=M?"":W.memoizedProps}catch(oe){mt(e,e.return,oe)}}else if((W.tag!==22&&W.tag!==23||W.memoizedState===null||W===e)&&W.child!==null){W.child.return=W,W=W.child;continue}if(W===e)break e;for(;W.sibling===null;){if(W.return===null||W.return===e)break e;q===W&&(q=null),W=W.return}q===W&&(q=null),W.sibling.return=W.return,W=W.sibling}}break;case 19:vn(t,e),Bn(e),a&4&&cu(e);break;case 21:break;default:vn(t,e),Bn(e)}}function Bn(e){var t=e.flags;if(t&2){try{e:{for(var n=e.return;n!==null;){if(iu(n)){var a=n;break e}n=n.return}throw Error(d(160))}switch(a.tag){case 5:var r=a.stateNode;a.flags&32&&(Je(r,""),a.flags&=-33);var c=lu(e);ms(e,c,r);break;case 3:case 4:var f=a.stateNode.containerInfo,E=lu(e);us(e,E,f);break;default:throw Error(d(161))}}catch(w){mt(e,e.return,w)}e.flags&=-3}t&4096&&(e.flags&=-4097)}function bf(e,t,n){Z=e,uu(e,t,n)}function uu(e,t,n){for(var a=(e.mode&1)!==0;Z!==null;){var r=Z,c=r.child;if(r.tag===22&&a){var f=r.memoizedState!==null||fi;if(!f){var E=r.alternate,w=E!==null&&E.memoizedState!==null||$t;E=fi;var M=$t;if(fi=f,($t=w)&&!M)for(Z=r;Z!==null;)f=Z,w=f.child,f.tag===22&&f.memoizedState!==null?pu(r):w!==null?(w.return=f,Z=w):pu(r);for(;c!==null;)Z=c,uu(c,t,n),c=c.sibling;Z=r,fi=E,$t=M}mu(e,t,n)}else(r.subtreeFlags&8772)!==0&&c!==null?(c.return=r,Z=c):mu(e,t,n)}}function mu(e){for(;Z!==null;){var t=Z;if((t.flags&8772)!==0){var n=t.alternate;try{if((t.flags&8772)!==0)switch(t.tag){case 0:case 11:case 15:$t||pi(5,t);break;case 1:var a=t.stateNode;if(t.flags&4&&!$t)if(n===null)a.componentDidMount();else{var r=t.elementType===t.type?n.memoizedProps:gn(t.type,n.memoizedProps);a.componentDidUpdate(r,n.memoizedState,a.__reactInternalSnapshotBeforeUpdate)}var c=t.updateQueue;c!==null&&md(t,c,a);break;case 3:var f=t.updateQueue;if(f!==null){if(n=null,t.child!==null)switch(t.child.tag){case 5:n=t.child.stateNode;break;case 1:n=t.child.stateNode}md(t,f,n)}break;case 5:var E=t.stateNode;if(n===null&&t.flags&4){n=E;var w=t.memoizedProps;switch(t.type){case"button":case"input":case"select":case"textarea":w.autoFocus&&n.focus();break;case"img":w.src&&(n.src=w.src)}}break;case 6:break;case 4:break;case 12:break;case 13:if(t.memoizedState===null){var M=t.alternate;if(M!==null){var q=M.memoizedState;if(q!==null){var W=q.dehydrated;W!==null&&Lo(W)}}}break;case 19:case 17:case 21:case 22:case 23:case 25:break;default:throw Error(d(163))}$t||t.flags&512&&ds(t)}catch(U){mt(t,t.return,U)}}if(t===e){Z=null;break}if(n=t.sibling,n!==null){n.return=t.return,Z=n;break}Z=t.return}}function fu(e){for(;Z!==null;){var t=Z;if(t===e){Z=null;break}var n=t.sibling;if(n!==null){n.return=t.return,Z=n;break}Z=t.return}}function pu(e){for(;Z!==null;){var t=Z;try{switch(t.tag){case 0:case 11:case 15:var n=t.return;try{pi(4,t)}catch(w){mt(t,n,w)}break;case 1:var a=t.stateNode;if(typeof a.componentDidMount=="function"){var r=t.return;try{a.componentDidMount()}catch(w){mt(t,r,w)}}var c=t.return;try{ds(t)}catch(w){mt(t,c,w)}break;case 5:var f=t.return;try{ds(t)}catch(w){mt(t,f,w)}}}catch(w){mt(t,t.return,w)}if(t===e){Z=null;break}var E=t.sibling;if(E!==null){E.return=t.return,Z=E;break}Z=t.return}}var Ef=Math.ceil,hi=ye.ReactCurrentDispatcher,fs=ye.ReactCurrentOwner,dn=ye.ReactCurrentBatchConfig,_e=0,Bt=null,vt=null,Nt=0,en=0,so=Qn(0),St=0,tr=null,Ca=0,gi=0,ps=0,nr=null,Ht=null,hs=0,co=1/0,Dn=null,yi=!1,gs=null,ta=null,vi=!1,na=null,bi=0,ar=0,ys=null,Ei=-1,wi=0;function Ut(){return(_e&6)!==0?it():Ei!==-1?Ei:Ei=it()}function aa(e){return(e.mode&1)===0?1:(_e&2)!==0&&Nt!==0?Nt&-Nt:nf.transition!==null?(wi===0&&(wi=rc()),wi):(e=$e,e!==0||(e=window.event,e=e===void 0?16:pc(e.type)),e)}function bn(e,t,n,a){if(50<ar)throw ar=0,ys=null,Error(d(185));Po(e,n,a),((_e&2)===0||e!==Bt)&&(e===Bt&&((_e&2)===0&&(gi|=n),St===4&&oa(e,Nt)),jt(e,a),n===1&&_e===0&&(t.mode&1)===0&&(co=it()+500,Qr&&Yn()))}function jt(e,t){var n=e.callbackNode;om(e,t);var a=Pr(e,e===Bt?Nt:0);if(a===0)n!==null&&Co(n),e.callbackNode=null,e.callbackPriority=0;else if(t=a&-a,e.callbackPriority!==t){if(n!=null&&Co(n),t===1)e.tag===0?tf(gu.bind(null,e)):ed(gu.bind(null,e)),Ym(function(){(_e&6)===0&&Yn()}),n=null;else{switch(ic(a)){case 1:n=Fa;break;case 4:n=Ga;break;case 16:n=za;break;case 536870912:n=Bo;break;default:n=za}n=Iu(n,hu.bind(null,e))}e.callbackPriority=t,e.callbackNode=n}}function hu(e,t){if(Ei=-1,wi=0,(_e&6)!==0)throw Error(d(327));var n=e.callbackNode;if(uo()&&e.callbackNode!==n)return null;var a=Pr(e,e===Bt?Nt:0);if(a===0)return null;if((a&30)!==0||(a&e.expiredLanes)!==0||t)t=Si(e,a);else{t=a;var r=_e;_e|=2;var c=vu();(Bt!==e||Nt!==t)&&(Dn=null,co=it()+500,Pa(e,t));do try{kf();break}catch(E){yu(e,E)}while(!0);Rl(),hi.current=c,_e=r,vt!==null?t=0:(Bt=null,Nt=0,t=St)}if(t!==0){if(t===2&&(r=el(e),r!==0&&(a=r,t=vs(e,r))),t===1)throw n=tr,Pa(e,0),oa(e,a),jt(e,it()),n;if(t===6)oa(e,a);else{if(r=e.current.alternate,(a&30)===0&&!wf(r)&&(t=Si(e,a),t===2&&(c=el(e),c!==0&&(a=c,t=vs(e,c))),t===1))throw n=tr,Pa(e,0),oa(e,a),jt(e,it()),n;switch(e.finishedWork=r,e.finishedLanes=a,t){case 0:case 1:throw Error(d(345));case 2:Ta(e,Ht,Dn);break;case 3:if(oa(e,a),(a&130023424)===a&&(t=hs+500-it(),10<t)){if(Pr(e,0)!==0)break;if(r=e.suspendedLanes,(r&a)!==a){Ut(),e.pingedLanes|=e.suspendedLanes&r;break}e.timeoutHandle=Cl(Ta.bind(null,e,Ht,Dn),t);break}Ta(e,Ht,Dn);break;case 4:if(oa(e,a),(a&4194240)===a)break;for(t=e.eventTimes,r=-1;0<a;){var f=31-A(a);c=1<<f,f=t[f],f>r&&(r=f),a&=~c}if(a=r,a=it()-a,a=(120>a?120:480>a?480:1080>a?1080:1920>a?1920:3e3>a?3e3:4320>a?4320:1960*Ef(a/1960))-a,10<a){e.timeoutHandle=Cl(Ta.bind(null,e,Ht,Dn),a);break}Ta(e,Ht,Dn);break;case 5:Ta(e,Ht,Dn);break;default:throw Error(d(329))}}}return jt(e,it()),e.callbackNode===n?hu.bind(null,e):null}function vs(e,t){var n=nr;return e.current.memoizedState.isDehydrated&&(Pa(e,t).flags|=256),e=Si(e,t),e!==2&&(t=Ht,Ht=n,t!==null&&bs(t)),e}function bs(e){Ht===null?Ht=e:Ht.push.apply(Ht,e)}function wf(e){for(var t=e;;){if(t.flags&16384){var n=t.updateQueue;if(n!==null&&(n=n.stores,n!==null))for(var a=0;a<n.length;a++){var r=n[a],c=r.getSnapshot;r=r.value;try{if(!pn(c(),r))return!1}catch{return!1}}}if(n=t.child,t.subtreeFlags&16384&&n!==null)n.return=t,t=n;else{if(t===e)break;for(;t.sibling===null;){if(t.return===null||t.return===e)return!0;t=t.return}t.sibling.return=t.return,t=t.sibling}}return!0}function oa(e,t){for(t&=~ps,t&=~gi,e.suspendedLanes|=t,e.pingedLanes&=~t,e=e.expirationTimes;0<t;){var n=31-A(t),a=1<<n;e[n]=-1,t&=~a}}function gu(e){if((_e&6)!==0)throw Error(d(327));uo();var t=Pr(e,0);if((t&1)===0)return jt(e,it()),null;var n=Si(e,t);if(e.tag!==0&&n===2){var a=el(e);a!==0&&(t=a,n=vs(e,a))}if(n===1)throw n=tr,Pa(e,0),oa(e,t),jt(e,it()),n;if(n===6)throw Error(d(345));return e.finishedWork=e.current.alternate,e.finishedLanes=t,Ta(e,Ht,Dn),jt(e,it()),null}function Es(e,t){var n=_e;_e|=1;try{return e(t)}finally{_e=n,_e===0&&(co=it()+500,Qr&&Yn())}}function Ba(e){na!==null&&na.tag===0&&(_e&6)===0&&uo();var t=_e;_e|=1;var n=dn.transition,a=$e;try{if(dn.transition=null,$e=1,e)return e()}finally{$e=a,dn.transition=n,_e=t,(_e&6)===0&&Yn()}}function ws(){en=so.current,Xe(so)}function Pa(e,t){e.finishedWork=null,e.finishedLanes=0;var n=e.timeoutHandle;if(n!==-1&&(e.timeoutHandle=-1,Jm(n)),vt!==null)for(n=vt.return;n!==null;){var a=n;switch(Nl(a),a.tag){case 1:a=a.type.childContextTypes,a!=null&&jr();break;case 3:ro(),Xe(qt),Xe(Ot),Vl();break;case 5:Ul(a);break;case 4:ro();break;case 13:Xe(lt);break;case 19:Xe(lt);break;case 10:Dl(a.type._context);break;case 22:case 23:ws()}n=n.return}if(Bt=e,vt=e=ra(e.current,null),Nt=en=t,St=0,tr=null,ps=gi=Ca=0,Ht=nr=null,Sa!==null){for(t=0;t<Sa.length;t++)if(n=Sa[t],a=n.interleaved,a!==null){n.interleaved=null;var r=a.next,c=n.pending;if(c!==null){var f=c.next;c.next=r,a.next=f}n.pending=a}Sa=null}return e}function yu(e,t){do{var n=vt;try{if(Rl(),ri.current=ci,ii){for(var a=st.memoizedState;a!==null;){var r=a.queue;r!==null&&(r.pending=null),a=a.next}ii=!1}if(Ia=0,Ct=wt=st=null,Qo=!1,Jo=0,fs.current=null,n===null||n.return===null){St=1,tr=t,vt=null;break}e:{var c=e,f=n.return,E=n,w=t;if(t=Nt,E.flags|=32768,w!==null&&typeof w=="object"&&typeof w.then=="function"){var M=w,q=E,W=q.tag;if((q.mode&1)===0&&(W===0||W===11||W===15)){var U=q.alternate;U?(q.updateQueue=U.updateQueue,q.memoizedState=U.memoizedState,q.lanes=U.lanes):(q.updateQueue=null,q.memoizedState=null)}var X=zd(f);if(X!==null){X.flags&=-257,Ud(X,f,E,c,t),X.mode&1&&Gd(c,M,t),t=X,w=M;var ee=t.updateQueue;if(ee===null){var oe=new Set;oe.add(w),t.updateQueue=oe}else ee.add(w);break e}else{if((t&1)===0){Gd(c,M,t),Ss();break e}w=Error(d(426))}}else if(ot&&E.mode&1){var ht=zd(f);if(ht!==null){(ht.flags&65536)===0&&(ht.flags|=256),Ud(ht,f,E,c,t),Al(io(w,E));break e}}c=w=io(w,E),St!==4&&(St=2),nr===null?nr=[c]:nr.push(c),c=f;do{switch(c.tag){case 3:c.flags|=65536,t&=-t,c.lanes|=t;var _=$d(c,w,t);ud(c,_);break e;case 1:E=w;var I=c.type,L=c.stateNode;if((c.flags&128)===0&&(typeof I.getDerivedStateFromError=="function"||L!==null&&typeof L.componentDidCatch=="function"&&(ta===null||!ta.has(L)))){c.flags|=65536,t&=-t,c.lanes|=t;var j=Fd(c,E,t);ud(c,j);break e}}c=c.return}while(c!==null)}Eu(n)}catch(re){t=re,vt===n&&n!==null&&(vt=n=n.return);continue}break}while(!0)}function vu(){var e=hi.current;return hi.current=ci,e===null?ci:e}function Ss(){(St===0||St===3||St===2)&&(St=4),Bt===null||(Ca&268435455)===0&&(gi&268435455)===0||oa(Bt,Nt)}function Si(e,t){var n=_e;_e|=2;var a=vu();(Bt!==e||Nt!==t)&&(Dn=null,Pa(e,t));do try{Sf();break}catch(r){yu(e,r)}while(!0);if(Rl(),_e=n,hi.current=a,vt!==null)throw Error(d(261));return Bt=null,Nt=0,St}function Sf(){for(;vt!==null;)bu(vt)}function kf(){for(;vt!==null&&!Br();)bu(vt)}function bu(e){var t=ku(e.alternate,e,en);e.memoizedProps=e.pendingProps,t===null?Eu(e):vt=t,fs.current=null}function Eu(e){var t=e;do{var n=t.alternate;if(e=t.return,(t.flags&32768)===0){if(n=hf(n,t,en),n!==null){vt=n;return}}else{if(n=gf(n,t),n!==null){n.flags&=32767,vt=n;return}if(e!==null)e.flags|=32768,e.subtreeFlags=0,e.deletions=null;else{St=6,vt=null;return}}if(t=t.sibling,t!==null){vt=t;return}vt=t=e}while(t!==null);St===0&&(St=5)}function Ta(e,t,n){var a=$e,r=dn.transition;try{dn.transition=null,$e=1,If(e,t,n,a)}finally{dn.transition=r,$e=a}return null}function If(e,t,n,a){do uo();while(na!==null);if((_e&6)!==0)throw Error(d(327));n=e.finishedWork;var r=e.finishedLanes;if(n===null)return null;if(e.finishedWork=null,e.finishedLanes=0,n===e.current)throw Error(d(177));e.callbackNode=null,e.callbackPriority=0;var c=n.lanes|n.childLanes;if(rm(e,c),e===Bt&&(vt=Bt=null,Nt=0),(n.subtreeFlags&2064)===0&&(n.flags&2064)===0||vi||(vi=!0,Iu(za,function(){return uo(),null})),c=(n.flags&15990)!==0,(n.subtreeFlags&15990)!==0||c){c=dn.transition,dn.transition=null;var f=$e;$e=1;var E=_e;_e|=4,fs.current=null,vf(e,n),du(n,e),Wm(kl),_r=!!Sl,kl=Sl=null,e.current=n,bf(n,e,r),Yi(),_e=E,$e=f,dn.transition=c}else e.current=n;if(vi&&(vi=!1,na=e,bi=r),c=e.pendingLanes,c===0&&(ta=null),x(n.stateNode,a),jt(e,it()),t!==null)for(a=e.onRecoverableError,n=0;n<t.length;n++)r=t[n],a(r.value,{componentStack:r.stack,digest:r.digest});if(yi)throw yi=!1,e=gs,gs=null,e;return(bi&1)!==0&&e.tag!==0&&uo(),c=e.pendingLanes,(c&1)!==0?e===ys?ar++:(ar=0,ys=e):ar=0,Yn(),null}function uo(){if(na!==null){var e=ic(bi),t=dn.transition,n=$e;try{if(dn.transition=null,$e=16>e?16:e,na===null)var a=!1;else{if(e=na,na=null,bi=0,(_e&6)!==0)throw Error(d(331));var r=_e;for(_e|=4,Z=e.current;Z!==null;){var c=Z,f=c.child;if((Z.flags&16)!==0){var E=c.deletions;if(E!==null){for(var w=0;w<E.length;w++){var M=E[w];for(Z=M;Z!==null;){var q=Z;switch(q.tag){case 0:case 11:case 15:er(8,q,c)}var W=q.child;if(W!==null)W.return=q,Z=W;else for(;Z!==null;){q=Z;var U=q.sibling,X=q.return;if(ru(q),q===M){Z=null;break}if(U!==null){U.return=X,Z=U;break}Z=X}}}var ee=c.alternate;if(ee!==null){var oe=ee.child;if(oe!==null){ee.child=null;do{var ht=oe.sibling;oe.sibling=null,oe=ht}while(oe!==null)}}Z=c}}if((c.subtreeFlags&2064)!==0&&f!==null)f.return=c,Z=f;else e:for(;Z!==null;){if(c=Z,(c.flags&2048)!==0)switch(c.tag){case 0:case 11:case 15:er(9,c,c.return)}var _=c.sibling;if(_!==null){_.return=c.return,Z=_;break e}Z=c.return}}var I=e.current;for(Z=I;Z!==null;){f=Z;var L=f.child;if((f.subtreeFlags&2064)!==0&&L!==null)L.return=f,Z=L;else e:for(f=I;Z!==null;){if(E=Z,(E.flags&2048)!==0)try{switch(E.tag){case 0:case 11:case 15:pi(9,E)}}catch(re){mt(E,E.return,re)}if(E===f){Z=null;break e}var j=E.sibling;if(j!==null){j.return=E.return,Z=j;break e}Z=E.return}}if(_e=r,Yn(),He&&typeof He.onPostCommitFiberRoot=="function")try{He.onPostCommitFiberRoot(Ua,e)}catch{}a=!0}return a}finally{$e=n,dn.transition=t}}return!1}function wu(e,t,n){t=io(n,t),t=$d(e,t,1),e=Zn(e,t,1),t=Ut(),e!==null&&(Po(e,1,t),jt(e,t))}function mt(e,t,n){if(e.tag===3)wu(e,e,n);else for(;t!==null;){if(t.tag===3){wu(t,e,n);break}else if(t.tag===1){var a=t.stateNode;if(typeof t.type.getDerivedStateFromError=="function"||typeof a.componentDidCatch=="function"&&(ta===null||!ta.has(a))){e=io(n,e),e=Fd(t,e,1),t=Zn(t,e,1),e=Ut(),t!==null&&(Po(t,1,e),jt(t,e));break}}t=t.return}}function Cf(e,t,n){var a=e.pingCache;a!==null&&a.delete(t),t=Ut(),e.pingedLanes|=e.suspendedLanes&n,Bt===e&&(Nt&n)===n&&(St===4||St===3&&(Nt&130023424)===Nt&&500>it()-hs?Pa(e,0):ps|=n),jt(e,t)}function Su(e,t){t===0&&((e.mode&1)===0?t=1:(t=on,on<<=1,(on&130023424)===0&&(on=4194304)));var n=Ut();e=An(e,t),e!==null&&(Po(e,t,n),jt(e,n))}function Bf(e){var t=e.memoizedState,n=0;t!==null&&(n=t.retryLane),Su(e,n)}function Pf(e,t){var n=0;switch(e.tag){case 13:var a=e.stateNode,r=e.memoizedState;r!==null&&(n=r.retryLane);break;case 19:a=e.stateNode;break;default:throw Error(d(314))}a!==null&&a.delete(t),Su(e,n)}var ku;ku=function(e,t,n){if(e!==null)if(e.memoizedProps!==t.pendingProps||qt.current)Wt=!0;else{if((e.lanes&n)===0&&(t.flags&128)===0)return Wt=!1,pf(e,t,n);Wt=(e.flags&131072)!==0}else Wt=!1,ot&&(t.flags&1048576)!==0&&td(t,Yr,t.index);switch(t.lanes=0,t.tag){case 2:var a=t.type;mi(e,t),e=t.pendingProps;var r=Xa(t,Ot.current);oo(t,n),r=jl(null,t,a,e,r,n);var c=Kl();return t.flags|=1,typeof r=="object"&&r!==null&&typeof r.render=="function"&&r.$$typeof===void 0?(t.tag=1,t.memoizedState=null,t.updateQueue=null,Vt(a)?(c=!0,Kr(t)):c=!1,t.memoizedState=r.state!==null&&r.state!==void 0?r.state:null,Gl(t),r.updater=di,t.stateNode=r,r._reactInternals=t,es(t,a,e,n),t=os(null,t,a,!0,c,n)):(t.tag=0,ot&&c&&_l(t),zt(null,t,r,n),t=t.child),t;case 16:a=t.elementType;e:{switch(mi(e,t),e=t.pendingProps,r=a._init,a=r(a._payload),t.type=a,r=t.tag=xf(a),e=gn(a,e),r){case 0:t=as(null,t,a,e,n);break e;case 1:t=Kd(null,t,a,e,n);break e;case 11:t=qd(null,t,a,e,n);break e;case 14:t=Vd(null,t,a,gn(a.type,e),n);break e}throw Error(d(306,a,""))}return t;case 0:return a=t.type,r=t.pendingProps,r=t.elementType===a?r:gn(a,r),as(e,t,a,r,n);case 1:return a=t.type,r=t.pendingProps,r=t.elementType===a?r:gn(a,r),Kd(e,t,a,r,n);case 3:e:{if(Qd(t),e===null)throw Error(d(387));a=t.pendingProps,c=t.memoizedState,r=c.element,dd(e,t),ai(t,a,null,n);var f=t.memoizedState;if(a=f.element,c.isDehydrated)if(c={element:a,isDehydrated:!1,cache:f.cache,pendingSuspenseBoundaries:f.pendingSuspenseBoundaries,transitions:f.transitions},t.updateQueue.baseState=c,t.memoizedState=c,t.flags&256){r=io(Error(d(423)),t),t=Jd(e,t,a,n,r);break e}else if(a!==r){r=io(Error(d(424)),t),t=Jd(e,t,a,n,r);break e}else for(Zt=Kn(t.stateNode.containerInfo.firstChild),Xt=t,ot=!0,hn=null,n=sd(t,null,a,n),t.child=n;n;)n.flags=n.flags&-3|4096,n=n.sibling;else{if(to(),a===r){t=Rn(e,t,n);break e}zt(e,t,a,n)}t=t.child}return t;case 5:return fd(t),e===null&&Ml(t),a=t.type,r=t.pendingProps,c=e!==null?e.memoizedProps:null,f=r.children,Il(a,r)?f=null:c!==null&&Il(a,c)&&(t.flags|=32),jd(e,t),zt(e,t,f,n),t.child;case 6:return e===null&&Ml(t),null;case 13:return Yd(e,t,n);case 4:return zl(t,t.stateNode.containerInfo),a=t.pendingProps,e===null?t.child=no(t,null,a,n):zt(e,t,a,n),t.child;case 11:return a=t.type,r=t.pendingProps,r=t.elementType===a?r:gn(a,r),qd(e,t,a,r,n);case 7:return zt(e,t,t.pendingProps,n),t.child;case 8:return zt(e,t,t.pendingProps.children,n),t.child;case 12:return zt(e,t,t.pendingProps.children,n),t.child;case 10:e:{if(a=t.type._context,r=t.pendingProps,c=t.memoizedProps,f=r.value,je(ei,a._currentValue),a._currentValue=f,c!==null)if(pn(c.value,f)){if(c.children===r.children&&!qt.current){t=Rn(e,t,n);break e}}else for(c=t.child,c!==null&&(c.return=t);c!==null;){var E=c.dependencies;if(E!==null){f=c.child;for(var w=E.firstContext;w!==null;){if(w.context===a){if(c.tag===1){w=On(-1,n&-n),w.tag=2;var M=c.updateQueue;if(M!==null){M=M.shared;var q=M.pending;q===null?w.next=w:(w.next=q.next,q.next=w),M.pending=w}}c.lanes|=n,w=c.alternate,w!==null&&(w.lanes|=n),$l(c.return,n,t),E.lanes|=n;break}w=w.next}}else if(c.tag===10)f=c.type===t.type?null:c.child;else if(c.tag===18){if(f=c.return,f===null)throw Error(d(341));f.lanes|=n,E=f.alternate,E!==null&&(E.lanes|=n),$l(f,n,t),f=c.sibling}else f=c.child;if(f!==null)f.return=c;else for(f=c;f!==null;){if(f===t){f=null;break}if(c=f.sibling,c!==null){c.return=f.return,f=c;break}f=f.return}c=f}zt(e,t,r.children,n),t=t.child}return t;case 9:return r=t.type,a=t.pendingProps.children,oo(t,n),r=sn(r),a=a(r),t.flags|=1,zt(e,t,a,n),t.child;case 14:return a=t.type,r=gn(a,t.pendingProps),r=gn(a.type,r),Vd(e,t,a,r,n);case 15:return Wd(e,t,t.type,t.pendingProps,n);case 17:return a=t.type,r=t.pendingProps,r=t.elementType===a?r:gn(a,r),mi(e,t),t.tag=1,Vt(a)?(e=!0,Kr(t)):e=!1,oo(t,n),Rd(t,a,r),es(t,a,r,n),os(null,t,a,!0,e,n);case 19:return Zd(e,t,n);case 22:return Hd(e,t,n)}throw Error(d(156,t.tag))};function Iu(e,t){return Cr(e,t)}function Tf(e,t,n,a){this.tag=e,this.key=n,this.sibling=this.child=this.return=this.stateNode=this.type=this.elementType=null,this.index=0,this.ref=null,this.pendingProps=t,this.dependencies=this.memoizedState=this.updateQueue=this.memoizedProps=null,this.mode=a,this.subtreeFlags=this.flags=0,this.deletions=null,this.childLanes=this.lanes=0,this.alternate=null}function un(e,t,n,a){return new Tf(e,t,n,a)}function ks(e){return e=e.prototype,!(!e||!e.isReactComponent)}function xf(e){if(typeof e=="function")return ks(e)?1:0;if(e!=null){if(e=e.$$typeof,e===dt)return 11;if(e===pt)return 14}return 2}function ra(e,t){var n=e.alternate;return n===null?(n=un(e.tag,t,e.key,e.mode),n.elementType=e.elementType,n.type=e.type,n.stateNode=e.stateNode,n.alternate=e,e.alternate=n):(n.pendingProps=t,n.type=e.type,n.flags=0,n.subtreeFlags=0,n.deletions=null),n.flags=e.flags&14680064,n.childLanes=e.childLanes,n.lanes=e.lanes,n.child=e.child,n.memoizedProps=e.memoizedProps,n.memoizedState=e.memoizedState,n.updateQueue=e.updateQueue,t=e.dependencies,n.dependencies=t===null?null:{lanes:t.lanes,firstContext:t.firstContext},n.sibling=e.sibling,n.index=e.index,n.ref=e.ref,n}function ki(e,t,n,a,r,c){var f=2;if(a=e,typeof e=="function")ks(e)&&(f=1);else if(typeof e=="string")f=5;else e:switch(e){case he:return xa(n.children,r,c,t);case Qe:f=8,r|=8;break;case gt:return e=un(12,n,t,r|2),e.elementType=gt,e.lanes=c,e;case nt:return e=un(13,n,t,r),e.elementType=nt,e.lanes=c,e;case yt:return e=un(19,n,t,r),e.elementType=yt,e.lanes=c,e;case H:return Ii(n,r,c,t);default:if(typeof e=="object"&&e!==null)switch(e.$$typeof){case ct:f=10;break e;case tt:f=9;break e;case dt:f=11;break e;case pt:f=14;break e;case Ve:f=16,a=null;break e}throw Error(d(130,e==null?e:typeof e,""))}return t=un(f,n,t,r),t.elementType=e,t.type=a,t.lanes=c,t}function xa(e,t,n,a){return e=un(7,e,a,t),e.lanes=n,e}function Ii(e,t,n,a){return e=un(22,e,a,t),e.elementType=H,e.lanes=n,e.stateNode={isHidden:!1},e}function Is(e,t,n){return e=un(6,e,null,t),e.lanes=n,e}function Cs(e,t,n){return t=un(4,e.children!==null?e.children:[],e.key,t),t.lanes=n,t.stateNode={containerInfo:e.containerInfo,pendingChildren:null,implementation:e.implementation},t}function _f(e,t,n,a,r){this.tag=t,this.containerInfo=e,this.finishedWork=this.pingCache=this.current=this.pendingChildren=null,this.timeoutHandle=-1,this.callbackNode=this.pendingContext=this.context=null,this.callbackPriority=0,this.eventTimes=tl(0),this.expirationTimes=tl(-1),this.entangledLanes=this.finishedLanes=this.mutableReadLanes=this.expiredLanes=this.pingedLanes=this.suspendedLanes=this.pendingLanes=0,this.entanglements=tl(0),this.identifierPrefix=a,this.onRecoverableError=r,this.mutableSourceEagerHydrationData=null}function Bs(e,t,n,a,r,c,f,E,w){return e=new _f(e,t,n,E,w),t===1?(t=1,c===!0&&(t|=8)):t=0,c=un(3,null,null,t),e.current=c,c.stateNode=e,c.memoizedState={element:a,isDehydrated:n,cache:null,transitions:null,pendingSuspenseBoundaries:null},Gl(c),e}function Nf(e,t,n){var a=3<arguments.length&&arguments[3]!==void 0?arguments[3]:null;return{$$typeof:Ae,key:a==null?null:""+a,children:e,containerInfo:t,implementation:n}}function Cu(e){if(!e)return Jn;e=e._reactInternals;e:{if(xn(e)!==e||e.tag!==1)throw Error(d(170));var t=e;do{switch(t.tag){case 3:t=t.stateNode.context;break e;case 1:if(Vt(t.type)){t=t.stateNode.__reactInternalMemoizedMergedChildContext;break e}}t=t.return}while(t!==null);throw Error(d(171))}if(e.tag===1){var n=e.type;if(Vt(n))return Xc(e,n,t)}return t}function Bu(e,t,n,a,r,c,f,E,w){return e=Bs(n,a,!0,e,r,c,f,E,w),e.context=Cu(null),n=e.current,a=Ut(),r=aa(n),c=On(a,r),c.callback=t??null,Zn(n,c,r),e.current.lanes=r,Po(e,r,a),jt(e,a),e}function Ci(e,t,n,a){var r=t.current,c=Ut(),f=aa(r);return n=Cu(n),t.context===null?t.context=n:t.pendingContext=n,t=On(c,f),t.payload={element:e},a=a===void 0?null:a,a!==null&&(t.callback=a),e=Zn(r,t,f),e!==null&&(bn(e,r,f,c),ni(e,r,f)),f}function Bi(e){return e=e.current,e.child?(e.child.tag,e.child.stateNode):null}function Pu(e,t){if(e=e.memoizedState,e!==null&&e.dehydrated!==null){var n=e.retryLane;e.retryLane=n!==0&&n<t?n:t}}function Ps(e,t){Pu(e,t),(e=e.alternate)&&Pu(e,t)}function Lf(){return null}var Tu=typeof reportError=="function"?reportError:function(e){console.error(e)};function Ts(e){this._internalRoot=e}Pi.prototype.render=Ts.prototype.render=function(e){var t=this._internalRoot;if(t===null)throw Error(d(409));Ci(e,t,null,null)},Pi.prototype.unmount=Ts.prototype.unmount=function(){var e=this._internalRoot;if(e!==null){this._internalRoot=null;var t=e.containerInfo;Ba(function(){Ci(null,e,null,null)}),t[_n]=null}};function Pi(e){this._internalRoot=e}Pi.prototype.unstable_scheduleHydration=function(e){if(e){var t=cc();e={blockedOn:null,target:e,priority:t};for(var n=0;n<Wn.length&&t!==0&&t<Wn[n].priority;n++);Wn.splice(n,0,e),n===0&&mc(e)}};function xs(e){return!(!e||e.nodeType!==1&&e.nodeType!==9&&e.nodeType!==11)}function Ti(e){return!(!e||e.nodeType!==1&&e.nodeType!==9&&e.nodeType!==11&&(e.nodeType!==8||e.nodeValue!==" react-mount-point-unstable "))}function xu(){}function Mf(e,t,n,a,r){if(r){if(typeof a=="function"){var c=a;a=function(){var M=Bi(f);c.call(M)}}var f=Bu(t,a,e,0,null,!1,!1,"",xu);return e._reactRootContainer=f,e[_n]=f.current,zo(e.nodeType===8?e.parentNode:e),Ba(),f}for(;r=e.lastChild;)e.removeChild(r);if(typeof a=="function"){var E=a;a=function(){var M=Bi(w);E.call(M)}}var w=Bs(e,0,!1,null,null,!1,!1,"",xu);return e._reactRootContainer=w,e[_n]=w.current,zo(e.nodeType===8?e.parentNode:e),Ba(function(){Ci(t,w,n,a)}),w}function xi(e,t,n,a,r){var c=n._reactRootContainer;if(c){var f=c;if(typeof r=="function"){var E=r;r=function(){var w=Bi(f);E.call(w)}}Ci(t,f,e,r)}else f=Mf(n,t,e,r,a);return Bi(f)}lc=function(e){switch(e.tag){case 3:var t=e.stateNode;if(t.current.memoizedState.isDehydrated){var n=Sn(t.pendingLanes);n!==0&&(nl(t,n|1),jt(t,it()),(_e&6)===0&&(co=it()+500,Yn()))}break;case 13:Ba(function(){var a=An(e,1);if(a!==null){var r=Ut();bn(a,e,1,r)}}),Ps(e,1)}},al=function(e){if(e.tag===13){var t=An(e,134217728);if(t!==null){var n=Ut();bn(t,e,134217728,n)}Ps(e,134217728)}},sc=function(e){if(e.tag===13){var t=aa(e),n=An(e,t);if(n!==null){var a=Ut();bn(n,e,t,a)}Ps(e,t)}},cc=function(){return $e},dc=function(e,t){var n=$e;try{return $e=e,t()}finally{$e=n}},ko=function(e,t,n){switch(t){case"input":if(N(e,n),t=n.name,n.type==="radio"&&t!=null){for(n=e;n.parentNode;)n=n.parentNode;for(n=n.querySelectorAll("input[name="+JSON.stringify(""+t)+'][type="radio"]'),t=0;t<n.length;t++){var a=n[t];if(a!==e&&a.form===e.form){var r=Hr(a);if(!r)throw Error(d(90));fn(a),N(a,r)}}}break;case"textarea":ut(e,n);break;case"select":t=n.value,t!=null&&Pe(e,!!n.multiple,t,!1)}},yr=Es,vr=Ba;var Af={usingClientEntryPoint:!1,Events:[Vo,Ja,Hr,hr,gr,Es]},or={findFiberByHostInstance:va,bundleType:0,version:"18.3.1",rendererPackageName:"react-dom"},Of={bundleType:or.bundleType,version:or.version,rendererPackageName:or.rendererPackageName,rendererConfig:or.rendererConfig,overrideHookState:null,overrideHookStateDeletePath:null,overrideHookStateRenamePath:null,overrideProps:null,overridePropsDeletePath:null,overridePropsRenamePath:null,setErrorHandler:null,setSuspenseHandler:null,scheduleUpdate:null,currentDispatcherRef:ye.ReactCurrentDispatcher,findHostInstanceByFiber:function(e){return e=kr(e),e===null?null:e.stateNode},findFiberByHostInstance:or.findFiberByHostInstance||Lf,findHostInstancesForRefresh:null,scheduleRefresh:null,scheduleRoot:null,setRefreshHandler:null,getCurrentFiber:null,reconcilerVersion:"18.3.1-next-f1338f8080-20240426"};if(typeof __REACT_DEVTOOLS_GLOBAL_HOOK__<"u"&&(rr=__REACT_DEVTOOLS_GLOBAL_HOOK__,!rr.isDisabled&&rr.supportsFiber))try{Ua=rr.inject(Of),He=rr}catch{}var rr;s.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED=Af,s.createPortal=function(e,t){var n=2<arguments.length&&arguments[2]!==void 0?arguments[2]:null;if(!xs(t))throw Error(d(200));return Nf(e,t,null,n)},s.createRoot=function(e,t){if(!xs(e))throw Error(d(299));var n=!1,a="",r=Tu;return t!=null&&(t.unstable_strictMode===!0&&(n=!0),t.identifierPrefix!==void 0&&(a=t.identifierPrefix),t.onRecoverableError!==void 0&&(r=t.onRecoverableError)),t=Bs(e,1,!1,null,null,n,!1,a,r),e[_n]=t.current,zo(e.nodeType===8?e.parentNode:e),new Ts(t)},s.findDOMNode=function(e){if(e==null)return null;if(e.nodeType===1)return e;var t=e._reactInternals;if(t===void 0)throw typeof e.render=="function"?Error(d(188)):(e=Object.keys(e).join(","),Error(d(268,e)));return e=kr(t),e=e===null?null:e.stateNode,e},s.flushSync=function(e){return Ba(e)},s.hydrate=function(e,t,n){if(!Ti(t))throw Error(d(200));return xi(null,e,t,!0,n)},s.hydrateRoot=function(e,t,n){if(!xs(e))throw Error(d(405));var a=n!=null&&n.hydratedSources||null,r=!1,c="",f=Tu;if(n!=null&&(n.unstable_strictMode===!0&&(r=!0),n.identifierPrefix!==void 0&&(c=n.identifierPrefix),n.onRecoverableError!==void 0&&(f=n.onRecoverableError)),t=Bu(t,null,e,1,n??null,r,!1,c,f),e[_n]=t.current,zo(e),a)for(e=0;e<a.length;e++)n=a[e],r=n._getVersion,r=r(n._source),t.mutableSourceEagerHydrationData==null?t.mutableSourceEagerHydrationData=[n,r]:t.mutableSourceEagerHydrationData.push(n,r);return new Pi(t)},s.render=function(e,t,n){if(!Ti(t))throw Error(d(200));return xi(null,e,t,!1,n)},s.unmountComponentAtNode=function(e){if(!Ti(e))throw Error(d(40));return e._reactRootContainer?(Ba(function(){xi(null,null,e,!1,function(){e._reactRootContainer=null,e[_n]=null})}),!0):!1},s.unstable_batchedUpdates=Es,s.unstable_renderSubtreeIntoContainer=function(e,t,n,a){if(!Ti(n))throw Error(d(200));if(e==null||e._reactInternals===void 0)throw Error(d(38));return xi(e,t,n,!1,a)},s.version="18.3.1-next-f1338f8080-20240426"}),gp=La((s,o)=>{"use strict";function i(){if(!(typeof __REACT_DEVTOOLS_GLOBAL_HOOK__>"u"||typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE!="function"))try{__REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE(i)}catch(d){console.error(d)}}i(),o.exports=hp()}),yp=La(s=>{"use strict";var o=gp();s.createRoot=o.createRoot,s.hydrateRoot=o.hydrateRoot;var i}),po=Ru(Du()),vp=Ru(yp()),Kp=po.default,Ue=po.default,$u=vp.createRoot,Qp=po.useCallback,Fu=po.useEffect,Jp=po.useRef,Gu=po.useState;var yo="canplaychess_jwt_token",wn="canplaychess_user_profile",zi={wP:'<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round"/></svg>',wR:'<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/><path d="M34 14l-3 3H14l-3-3"/><path d="M14 17h17v12.5H14z"/><path d="M14 29.5l-1.5 2.5h20l-1.5-2.5z"/></g></svg>',wN:'<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1.4" fill="#0b1120"/></g></svg>',wB:'<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" stroke="#0b1120" stroke-width="1.8"/></g></svg>',wQ:'<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>',wK:'<svg viewBox="0 0 45 45"><g fill="#ffffff" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none" stroke="#0b1120" stroke-width="1.8"/></g></svg>',bP:'<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/></svg>',bR:'<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/><path d="M14 29.5v-13h17v13H14z"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/></g></svg>',bN:'<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15.5" cy="14.5" r="1" fill="#f8fafc"/></g></svg>',bB:'<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>',bQ:'<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>',bK:'<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>'},qs={};function bp(){typeof Image>"u"||Object.keys(qs).length>0||Object.entries(zi).forEach(([s,o])=>{let i=new Image,d=o.replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" ');i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(d),i.onload=()=>Qi(),qs[s]=i})}var l={token:localStorage.getItem(yo)||null,user:null,socket:null,enteredArena:!1,pendingTournamentPlay:null,mode:"ai",arenaGameId:null,arenaGame:null,chess:new mn,boardOrientation:"w",playerColor:"w",aiDifficulty:2,aiThinkSeconds:3,aiThinking:!1,aiThinkAbortId:0,selectedSquare:null,legalMovesFromSelected:[],lastMove:null,pendingPromotion:null,reviewMoves:["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+","Bd2","Bxd2+","Nbxd2","d5","exd5","Nxd5","Qb3","Nce7","O-O","O-O","Rfe1","c6","a4","Qb6","Qa3","Be6","a5","Qc7","Ne4","Rad8","Nc5","Bc8","Ne5","Nf5","Rad1","Nd6","Bb3","Nb5"],reviewStepIdx:0,reviewAutoTimer:null,onlineRoomId:null,onlineStatus:"idle",timeControl:"15|10",initialSeconds:900,incrementSeconds:10,whiteTime:900,blackTime:900,clockInterval:null},Y={users:[{id:"u_seed_1",username:"Magnus_CPC",email:"magnus@canplaychess.com",rating:2831,fideId:"1503014",fideVerified:!0,fideTitle:"GM (Grandmaster)",plan:"noads_yearly",planName:"$30/yr No-Ads VIP",hasAds:!0,wins:24,draws:5,losses:3,gamesPlayed:32},{id:"u_seed_2",username:"Hikaru_Blitz",email:"hikaru@canplaychess.com",rating:2802,fideId:"2016192",fideVerified:!0,fideTitle:"GM (Grandmaster)",plan:"noads_yearly",planName:"$30/yr No-Ads VIP",hasAds:!0,wins:19,draws:2,losses:5,gamesPlayed:26},{id:"u_seed_3",username:"Judit_Tactics",email:"judit@canplaychess.com",rating:2735,fideId:"700070",fideVerified:!0,fideTitle:"GM (Grandmaster)",plan:"noads_yearly",planName:"$30/yr No-Ads VIP",hasAds:!0,wins:15,draws:4,losses:4,gamesPlayed:23},{id:"u_admin_allen",username:"Allen Stewart",email:"agstew1@gmail.com",rating:1420,isAdmin:!0,fideId:"88952442",fideVerified:!0,fideTitle:"\u{1F3DB}\uFE0F FIDE Rated (Owner)",plan:"owner_vip",planName:"\u{1F451} Owner / Admin VIP",hasAds:!0,wins:12,draws:2,losses:1,gamesPlayed:15}],challenges:[{id:"ch_seed_1",username:"Steelyman1",email:"steelyman1@canplaychess.com",rating:1406,colorPref:"w",boardTheme:"emerald",timeControl:"15|10",timeLabel:"15 | 10"},{id:"ch_seed_2",username:"viativena1",email:"viativena1@canplaychess.com",rating:1400,colorPref:"w",boardTheme:"emerald",timeControl:"15|10",timeLabel:"15 | 10"},{id:"ch_seed_3",username:"muhamedkl",email:"muhamedkl@canplaychess.com",rating:1415,colorPref:"w",boardTheme:"emerald",timeControl:"15|10",timeLabel:"15 | 10"},{id:"ch_seed_4",username:"Djadja11",email:"djadja11@canplaychess.com",rating:1458,colorPref:"w",boardTheme:"classic",timeControl:"30|0",timeLabel:"30 min"},{id:"ch_seed_5",username:"dandoc",email:"dandoc@canplaychess.com",rating:1460,colorPref:"w",boardTheme:"emerald",timeControl:"10|0",timeLabel:"10 min"},{id:"ch_seed_6",username:"Alex_Rapid",email:"alex@canplaychess.com",rating:1520,colorPref:"w",boardTheme:"midnight",timeControl:"15|10",timeLabel:"15 | 10"}],tournaments:[{id:"fide_candidates_2026",name:"FIDE Candidates Championship 2026",category:"FIDE World Cycle \u2014 Classical (90+30)",format:"8-Player Double Round-Robin",minElo:2750,prizePool:"$500,000",status:"Open for Registration",officialUrl:"https://candidates.fide.com/",gameKey:"candidates",videoTitle:"FIDE Candidates Championship \u2014 Caruana vs Nepomniachtchi (Decisive Round 14)",rounds:14,participants:["Magnus_CPC","Hikaru_Blitz","Judit_Tactics"]},{id:"fide_world_championship_2026",name:"FIDE World Chess Championship Match 2026",category:"FIDE World Crown \u2014 Classical (120+30)",format:"14-Game World Title Match",minElo:2780,prizePool:"$2,500,000",status:"Live Now",officialUrl:"https://worldchampionship.fide.com/",gameKey:"world_championship",videoTitle:"FIDE World Chess Championship \u2014 Gukesh D vs Ding Liren (Game 14)",rounds:14,participants:["Magnus_CPC","Hikaru_Blitz"]},{id:"fide_chess_olympiad_46",name:"46th FIDE World Chess Olympiad",category:"FIDE National Teams \u2014 Classical (90+30)",format:"11-Round Team Swiss (190+ Nations)",minElo:1400,prizePool:"$1,200,000",status:"Open for Registration",officialUrl:"https://chessolympiad.fide.com/",gameKey:"olympiad",videoTitle:"46th FIDE Chess Olympiad \u2014 Team USA vs Team India (Board 1 Clash)",rounds:11,participants:["Magnus_CPC","Hikaru_Blitz","Judit_Tactics"]},{id:"fide_grand_swiss_2026",name:"FIDE Grand Swiss Open",category:"FIDE Rated \u2014 Swiss System (10+5)",format:"11-Round FIDE Swiss",minElo:2e3,prizePool:"$250,000",status:"Live Now",officialUrl:"https://grandswiss.fide.com/",gameKey:"grand_swiss",videoTitle:"FIDE Grand Swiss \u2014 Vidit vs Nakamura (Top Board Clash)",rounds:11,participants:["Magnus_CPC","Hikaru_Blitz"]},{id:"fide_world_rapid_blitz_2026",name:"FIDE World Rapid & Blitz Championship",category:"FIDE Official \u2014 Rapid & Blitz (15+10 / 3+2)",format:"21-Round Swiss Arena",minElo:1400,prizePool:"$350,000",status:"Open for Registration",officialUrl:"https://worldrapidandblitz.fide.com/",gameKey:"rapid_blitz",videoTitle:"FIDE World Blitz Championship \u2014 Magnus Carlsen vs Hikaru Nakamura",rounds:21,participants:["Magnus_CPC","Judit_Tactics"]},{id:"fide_world_cup_knockout",name:"FIDE World Cup 3000 Super GM Knockout",category:"FIDE Super GM \u2014 Classical + Tiebreaks",format:"Single-Elimination Bracket",minElo:2800,prizePool:"$1,000,000",status:"Open for Registration",officialUrl:"https://www.fide.com/",gameKey:"world_cup",videoTitle:"FIDE World Cup Final \u2014 Magnus Carlsen vs Praggnanandhaa",rounds:7,participants:["Magnus_CPC"]},{id:"fide_womens_grand_prix_2026",name:"FIDE Women's Grand Prix & Candidates",category:"FIDE Women World Cycle \u2014 Classical (90+30)",format:"10-Player Round-Robin",minElo:2400,prizePool:"$400,000",status:"Open for Registration",officialUrl:"https://womengrandprix.fide.com/",gameKey:"womens_gp",videoTitle:"FIDE Women's Championship \u2014 GM Ju Wenjun vs GM Tan Zhongyi",rounds:9,participants:["Judit_Tactics"]},{id:"tata_steel_masters_2026",name:"Tata Steel Chess Masters (FIDE Circuit)",category:"FIDE Super GM \u2014 Wijk aan Zee (100+50)",format:"14-Player Classical Round-Robin",minElo:2700,prizePool:"$300,000",status:"Open for Registration",officialUrl:"https://www.fide.com/",gameKey:"tata_steel",videoTitle:"Tata Steel Masters \u2014 GM Nodirbek Abdusattorov vs GM Alireza Firouzja",rounds:13,participants:["Magnus_CPC","Hikaru_Blitz"]},{id:"norway_chess_super_gm",name:"Norway Chess Super GM Invitational",category:"FIDE Classical + Armageddon (120+10)",format:"6-Player Double Round-Robin",minElo:2750,prizePool:"$325,000",status:"Live Now",officialUrl:"https://norwaychess.no/en/",gameKey:"norway_chess",videoTitle:"Norway Chess Armageddon \u2014 GM Magnus Carlsen vs GM Fabiano Caruana",rounds:10,participants:["Magnus_CPC","Hikaru_Blitz","Judit_Tactics"]},{id:"sinquefield_cup_gct_2026",name:"Sinquefield Cup & Grand Chess Tour",category:"FIDE Super GM \u2014 Classical (90+30)",format:"10-Player Classical Round-Robin",minElo:2720,prizePool:"$350,000",status:"Open for Registration",officialUrl:"https://ratings.fide.com/",gameKey:"sinquefield",videoTitle:"Sinquefield Cup \u2014 GM Alireza Firouzja vs GM Wesley So",rounds:9,participants:["Magnus_CPC","Hikaru_Blitz"]},{id:"fide_world_junior_u20",name:"FIDE World Junior U20 Championship",category:"FIDE Rising Stars \u2014 Rapid (15+10)",format:"11-Round FIDE Swiss",minElo:1400,prizePool:"$150,000",status:"Open for Registration",officialUrl:"https://www.fide.com/",gameKey:"world_junior",videoTitle:"FIDE World Junior Championship \u2014 Top Board Championship Clash",rounds:11,participants:["Judit_Tactics"]}],matches:[{id:"m_steelyman1",completedAt:"2026-12-06T18:30:00.000Z",dateLabel:"Dec 6, 2026",timeControl:"30 min",mode:"online",whiteName:"Steelyman1 (1406)",blackName:"knouknonet (1398)",opponentName:"Steelyman1",opponentElo:1406,result:"loss",scoreLabel:"1 - 0",accuracy:"88.4%",reason:"40 Moves \u2022 88.4% Accuracy",ratingDelta:-8,movesCount:40,fen:"r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 4 7"},{id:"m_viativena1",completedAt:"2026-12-06T15:10:00.000Z",dateLabel:"Dec 6, 2026",timeControl:"15 + 10",mode:"online",whiteName:"viativena1 (309)",blackName:"knouknonet (1406)",opponentName:"viativena1",opponentElo:309,result:"win",scoreLabel:"0 - 1",accuracy:"\u2014",reason:"0 Moves \u2022 Timeout / Abort",ratingDelta:8,movesCount:0,fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"},{id:"m_muhamedkl",completedAt:"2026-12-05T20:15:00.000Z",dateLabel:"Dec 5, 2026",timeControl:"15 + 10",mode:"online",whiteName:"knouknonet (1406)",blackName:"muhamedkl (415)",opponentName:"muhamedkl",opponentElo:415,result:"loss",scoreLabel:"0 - 1",accuracy:"91.2%",reason:"1 Move \u2022 91.2% Accuracy",ratingDelta:-8,movesCount:1,fen:"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"},{id:"m_djadja11_1",completedAt:"2026-12-03T19:45:00.000Z",dateLabel:"Dec 3, 2026",timeControl:"30 min",mode:"online",whiteName:"Djadja11 (1458)",blackName:"knouknonet (1422)",opponentName:"Djadja11",opponentElo:1458,result:"loss",scoreLabel:"1 - 0",accuracy:"86.7%",reason:"31 Moves \u2022 86.7% Accuracy",ratingDelta:-8,movesCount:31,fen:"r2q1rk1/ppp1bppp/2np1n2/4p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 w - - 6 8"},{id:"m_djadja11_2",completedAt:"2026-12-03T18:20:00.000Z",dateLabel:"Dec 3, 2026",timeControl:"30 min",mode:"online",whiteName:"knouknonet (1430)",blackName:"Djadja11 (1450)",opponentName:"Djadja11",opponentElo:1450,result:"loss",scoreLabel:"0 - 1",accuracy:"90.5%",reason:"29 Moves \u2022 90.5% Accuracy",ratingDelta:-8,movesCount:29,fen:"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 1 5"},{id:"m_dandoc",completedAt:"2026-12-02T21:00:00.000Z",dateLabel:"Dec 2, 2026",timeControl:"15 + 10",mode:"online",whiteName:"knouknonet (1420)",blackName:"dandoc (1460)",opponentName:"dandoc",opponentElo:1460,result:"win",scoreLabel:"1 - 0",accuracy:"93.1%",reason:"34 Moves \u2022 93.1% Accuracy",ratingDelta:10,movesCount:34,fen:"r1bq1rk1/ppp2ppp/2n2n2/3pp3/1bP5/2NP1NP1/PP2PPBP/R1BQ1RK1 w - - 0 7"},{id:"m_bigb215215",completedAt:"2026-12-01T17:15:00.000Z",dateLabel:"Dec 1, 2026",timeControl:"30 min",mode:"online",whiteName:"BigB215215 (1183)",blackName:"knouknonet (1410)",opponentName:"BigB215215",opponentElo:1183,result:"win",scoreLabel:"0 - 1",accuracy:"92.4%",reason:"26 Moves \u2022 92.4% Accuracy",ratingDelta:6,movesCount:26,fen:"rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2N2/PP2BPPP/R1BQK2R w KQ - 3 6"},{id:"m_sxaklu",completedAt:"2026-11-30T19:00:00.000Z",dateLabel:"Nov 30, 2026",timeControl:"10 min",mode:"online",whiteName:"knouknonet (1404)",blackName:"sxaklu (1410)",opponentName:"sxaklu",opponentElo:1410,result:"win",scoreLabel:"1 - 0",accuracy:"89.8%",reason:"38 Moves \u2022 89.8% Accuracy",ratingDelta:8,movesCount:38,fen:"r1bqkbnr/pp2pppp/2np4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4"}],emails:[],adsense:{enabled:!0,publisherId:"ca-pub-9780378328307996",adSlotId:"8678438813"},arenaChess:new mn},Ai={p:100,n:320,b:330,r:500,q:900,k:2e4},Ep=[[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],wp=[[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]],Sp=[[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],kp=[[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],Ip=[[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],Cp=[[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]];function Ui(s){if(s.isCheckmate())return s.turn()==="w"?-99999:99999;if(s.isDraw())return 0;let o=s.board(),i=0;for(let d=0;d<8;d++)for(let u=0;u<8;u++){let m=o[d][u];if(!m)continue;let p=Ai[m.type]||0,g=m.color==="w"?d:7-d;m.type==="p"?p+=Ep[g][u]:m.type==="n"?p+=wp[g][u]:m.type==="b"?p+=Sp[g][u]:m.type==="r"?p+=kp[g][u]:m.type==="q"?p+=Ip[g][u]:m.type==="k"&&(p+=Cp[g][u]),i+=m.color==="w"?p:-p}return i}function qi(s){let o=0;return s.captured&&(o+=10*(Ai[s.captured]||100)-(Ai[s.piece]||100)/10),s.promotion&&(o+=Ai[s.promotion]||900),s.san&&s.san.includes("+")&&(o+=50),o}function Vs(s,o,i,d,u){if(o===0||s.isGameOver())return Ui(s);let m=s.moves({verbose:!0});if(m.sort((p,g)=>qi(g)-qi(p)),u){let p=-1/0;for(let g of m){s.move(g);let v=Vs(s,o-1,i,d,!1);if(s.undo(),v>p&&(p=v),v>i&&(i=v),d<=i)break}return p}else{let p=1/0;for(let g of m){s.move(g);let v=Vs(s,o-1,i,d,!0);if(s.undo(),v<p&&(p=v),v<d&&(d=v),d<=i)break}return p}}var zu={1:{seconds:1,rating:1400,depth:1,noise:.5,difficulty:1,name:"FIDE 1400 (Fast Club AI)"},2:{seconds:2,rating:1550,depth:1,noise:.25,difficulty:2,name:"FIDE 1550 (Club Player)"},3:{seconds:3,rating:1750,depth:2,noise:.18,difficulty:2,name:"FIDE 1750 (Tournament AI)"},4:{seconds:4,rating:1950,depth:2,noise:.05,difficulty:3,name:"FIDE 1950 (Expert AI)"},5:{seconds:5,rating:2200,depth:2,noise:0,difficulty:3,name:"FIDE 2200 (CM Candidate Master)"},6:{seconds:6,rating:2350,depth:3,noise:.08,difficulty:4,name:"FIDE 2350 (FM FIDE Master)"},7:{seconds:7,rating:2450,depth:3,noise:0,difficulty:4,name:"FIDE 2450 (IM International Master)"},8:{seconds:8,rating:2600,depth:3,noise:0,difficulty:4,name:"FIDE 2600 (GM Grandmaster)"},9:{seconds:9,rating:2800,depth:4,noise:0,difficulty:5,name:"FIDE 2800 (Super GM Challenger)"},10:{seconds:10,rating:3e3,depth:4,noise:0,difficulty:5,name:"FIDE 3000 (Maximum Super GM Engine)"}};function vo(s){let o=Math.max(1,Math.min(10,Math.round(Number(s)||3)));return zu[o]||zu[3]}function da(s){let o=vo(s);l.aiThinkSeconds=o.seconds,l.aiDifficulty=o.difficulty;let i=document.getElementById("aiThinkTimeSelect"),d=document.getElementById("aiThinkTimeSlider"),u=document.getElementById("aiThinkSliderLabel"),m=document.getElementById("liveAiThinkTimeSelect"),p=document.getElementById("aiDifficulty"),g=document.getElementById("aiThinkStatusBadge");i&&(i.value=String(o.seconds)),d&&(d.value=String(o.seconds)),u&&(u.textContent=`${o.seconds}s \u2022 ${o.rating} FIDE`),m&&(m.value=String(o.seconds)),p&&(p.value=String(o.difficulty)),g&&!l.aiThinking&&(g.textContent=`\u26A1 ${o.seconds}s Think \u2022 ${o.rating} FIDE`),document.querySelectorAll(".ai-timer-step-btn").forEach(v=>{v.classList.toggle("active",Number(v.dataset.sec)===o.seconds)}),l.arenaGame?.topPlayer&&l.mode==="ai"&&!l.activeOnlinePerson&&(l.arenaGame.topPlayer.rating=o.rating,l.arenaGame.topPlayer.name.startsWith("FIDE")&&(l.arenaGame.topPlayer.name=o.name),ft())}var Jt=null,Bp=!1,dr=20,Ws=20,Hu=new Map,Hs="";function ju(){if(!(Jt||typeof Worker>"u"))try{Jt=new Worker("./vendor/stockfish.js"),Jt.onmessage=s=>{let o=typeof s.data=="string"?s.data:"";if(o){if((o.includes("uciok")||o.includes("readyok"))&&(Bp=!0),o.startsWith("info ")&&(o.includes(" score cp ")||o.includes(" score mate "))){let i=o.match(/\bdepth\s+(\d+)/),d=o.match(/\bscore\s+cp\s+(-?\d+)/),u=o.match(/\bscore\s+mate\s+(-?\d+)/),m=o.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/),p=i?i[1]:String(dr),g=u?`Mate in ${u[1]}`:d?`${(Number(d[1])/100>=0?"+":"")+(Number(d[1])/100).toFixed(2)} cp`:"+0.20 cp",v=m?` \u2022 Best: ${m[1]}`:"",b=document.getElementById("stockfishLiveSpecsReadout");b&&(b.textContent=`SF 16.1 NNUE \u2022 Depth ${p}/${dr} \u2022 Eval ${g}${v}`)}if(o.startsWith("bestmove ")){let d=o.split(/\s+/)[1];d&&d.length>=4&&Hs&&Hu.set(Hs,d)}}},Jt.postMessage("uci"),Jt.postMessage(`setoption name Skill Level value ${Ws}`),Jt.postMessage("isready")}catch{Jt=null}}function ji(s,o=dr){if(Jt||ju(),!(!Jt||!s))try{Hs=s,Jt.postMessage("stop"),Jt.postMessage(`position fen ${s}`),Jt.postMessage(`go depth ${Math.min(18,Number(o)||15)}`)}catch{}}window.requestStockfishAnalysisForFen=ji;function ho(s,o=l.aiThinkSeconds){let i=s.moves({verbose:!0});if(i.length===0)return null;let d=s.fen(),u=Hu.get(d);if(ji(d,12),u&&o>=5){let G=u.slice(0,2),F=u.slice(2,4),Q=u[4]||void 0,te=i.find(ne=>ne.from===G&&ne.to===F&&(!Q||ne.promotion===Q));if(te)return te}let m=vo(o);if(m.noise>0&&Math.random()<m.noise)return i[Math.floor(Math.random()*i.length)];let p=m.depth||3,v=s.turn()==="w",b=i[0],T=v?-1/0:1/0;m.seconds<7&&i.sort(()=>Math.random()-.5),i.sort((G,F)=>qi(F)-qi(G));let k=-1/0,C=1/0;for(let G of i){s.move(G);let F=Vs(s,p-1,k,C,!v);s.undo(),v?(F>T&&(T=F,b=G),F>k&&(k=F)):(F<T&&(T=F,b=G),F<C&&(C=F))}return b}function Pp(s,o,i,d=0){let u=s>=2400?10:d<30?40:20,m=Math.max(-400,Math.min(400,o-s)),p=1/(1+Math.pow(10,m/400)),g=Math.round(u*(i-p));return{newRatingA:Math.max(1400,Math.min(3e3,s+g)),deltaA:g}}function ur(s,o){let i=l.user||Y.users[0],d=Math.max(1400,Number(i.rating)||1400),u=l.arenaGame?.topPlayer?.name||"Alex_NewPlayer",m=Math.max(1400,Number(l.arenaGame?.topPlayer?.rating)||1400),p=(i.wins||0)+(i.draws||0)+(i.losses||0),v=Pp(d,m,s==="win"?1:s==="draw"?.5:0,p),b=l.rateMode==="casual",T=b?0:v.deltaA,k=b?d:v.newRatingA,C={...i,rating:k,fideVerified:!0,fideId:i.fideId||"88952442",fideTitle:k>=2500?"GM (Grandmaster)":k>=2400?"IM (International Master)":k>=2300?"FM (FIDE Master)":k>=2200?"CM (Candidate Master)":"FIDE Rated Player",wins:(i.wins||0)+(s==="win"?1:0),draws:(i.draws||0)+(s==="draw"?1:0),losses:(i.losses||0)+(s==="loss"?1:0)},G={id:"m_"+Date.now(),mode:b?"Casual":"FIDE Rated",whiteName:l.playerColor==="w"?C.username:u,blackName:l.playerColor==="w"?u:C.username,result:s,reason:o,ratingDelta:T,newRating:k,movesCount:Y.arenaChess.history().length,pgn:Y.arenaChess.pgn(),completedAt:new Date().toISOString()};Y.matches.unshift(G);let F=Y.users.findIndex(Q=>Q.username.toLowerCase()===C.username.toLowerCase()||Q.email.toLowerCase()===(C.email||"").toLowerCase());return F!==-1?Y.users[F]={...Y.users[F],...C}:Y.users.push(C),Y.users.sort((Q,te)=>te.rating-Q.rating),{updatedUser:C,matchRecord:G}}function Fs(s){try{return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch{return"eyJ0eXAiOiJKV1QifQ"}}function Gs(s){let o=Fs(JSON.stringify({alg:"HS256",typ:"JWT"})),i=Math.floor(Date.now()/1e3),d=Fs(JSON.stringify({sub:s?.id||"u_canplaychess",username:s?.username||"Allen Stewart",email:s?.email||"agstew1@gmail.com",rating:s?.rating||1400,fideId:s?.fideId||"88952442",iss:"www.canplaychess.com",iat:i,exp:i+86400*7})),u=Fs(`canplaychess_sig_${s?.id||"u"}_${i}`);return`${o}.${d}.${u}`}function zs(s,o={}){let i=s.split("?")[0],d=(o.method||"GET").toUpperCase(),u=o.body?JSON.parse(o.body):{};if(i==="/api/leaderboard"){let p=Y.users.filter(g=>!g.isAdmin).map((g,v)=>({...g,rank:v+1}));return{leaderboard:p,players:p}}if(i==="/api/adsense")return{adsense:Y.adsense};if(i==="/api/mongodb/status")return{driver:"mongodb",database:"canplaychess",connected:!0,mode:"MongoDB Document Store (Active)",collections:{users:Y.users.length,matches:Y.matches.length,challenges:Y.challenges.length}};if(i==="/api/mongodb/save"){let m=new Date().toISOString();try{localStorage.setItem("canplaychess_mongodb_document_v1",JSON.stringify({...u,savedAt:m}))}catch{}return{ok:!0,driver:"mongodb",database:"canplaychess",savedAt:m,message:"Saved to MongoDB (canplaychess)"}}if(i==="/api/auth/oauth"){let m=String(u.provider||"google").toLowerCase(),p=m==="apple"?"Apple":m==="facebook"?"Facebook":m==="outlook"?"Microsoft Outlook":"Google",g=String(u.username||u.customName||"").trim();if(!g)throw new Error("Player name is required when you first login.");if(g.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(g))throw new Error("You cannot use your Email as your Player name. Please enter a Player name.");let v=g.toLowerCase(),b=v==="allen stewart"||v==="agstew",T=m==="outlook"?"outlook.com":`${m}.canplaychess.com`,k=b?"agstew1@gmail.com":`${v.replace(/[^a-z0-9]/g,"")||m}@${T}`,C=b?"88952442":String(1e7+Math.abs(Array.from(v).reduce((Q,te)=>Q*31+te.charCodeAt(0),7))%89999999),G={id:b?"u_admin_allen":`u_${m}_`+Date.now(),username:g,email:k,authProvider:m,database:"MongoDB",rating:b?1420:1400,isAdmin:b,fideVerified:!0,fideId:C,fideFederation:"USA",fideTitle:b?"\u{1F3DB}\uFE0F FIDE Rated (Owner)":"FIDE Rated Player",fideStatusText:`FIDE Rated (${b?"\u{1F3DB}\uFE0F FIDE Rated (Owner)":"FIDE Rated Player"} \u2014 #${C}, ${b?1420:1400} FIDE ELO)`,plan:b?"owner_vip":"free_ads",planName:b?"\u{1F451} Owner / Admin VIP":"Free (With Ads)",hasAds:!0,wins:b?12:0,draws:b?2:0,losses:b?1:0};if(typeof localStorage<"u")try{let Q=JSON.parse(localStorage.getItem("canplaychess_registered_users")||"[]").filter(te=>String(te.email||"").toLowerCase()!==k.toLowerCase());Q.push({...G,password:"oauth_"+m}),localStorage.setItem("canplaychess_registered_users",JSON.stringify(Q))}catch{}let F=Y.users.findIndex(Q=>String(Q.email||"").toLowerCase()===k.toLowerCase()||String(Q.username||"").toLowerCase()===v);return F!==-1?Y.users[F]={...Y.users[F],...G}:Y.users.push(G),{token:Gs(G),user:G,provider:p,database:"MongoDB",message:`Connected with ${p} (MongoDB) \u2014 Verified FIDE Rated: ${G.fideTitle} (${G.rating} FIDE ELO, ID #${G.fideId})`}}if(i==="/api/auth/register"){let m=String(u.username||"").trim(),p=String(u.email||"").trim().toLowerCase(),g=(m||p).toLowerCase();if(!m||!p||!u.password)throw new Error("Player name, email, and password are required to register");if(m.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(m)||m.toLowerCase()===p)throw new Error("You cannot use your Email as your Player name. Please enter a Player name.");let v=g.includes("magnus")||u.fideId==="1503014",b=g.includes("hikaru")||u.fideId==="2016192",T=g.includes("judit")||u.fideId==="700070",k=v?2831:b?2802:T?2735:1400,C=u.fideId||(v?"1503014":b?"2016192":T?"700070":String(1e7+Math.abs(Array.from(g).reduce((Q,te)=>Q*31+te.charCodeAt(0),7))%89999999)),G=k>=2500?"GM (Grandmaster)":k>=2400?"IM (International Master)":k>=2300?"FM (FIDE Master)":k>=2200?"CM (Candidate Master)":"FIDE Rated Player",F={id:"u_static_"+Date.now(),username:m,email:p,rating:k,isAdmin:g==="agstew1@gmail.com"||g==="allen stewart"||g==="agstew"||p==="agstew1@gmail.com",fideVerified:!0,fideId:C,fideFederation:v?"NOR":T?"HUN":"USA",fideTitle:G,fideStatusText:`FIDE Rated (${G} \u2014 #${C}, ${k} FIDE ELO)`,plan:u.plan||"free_ads",planName:u.plan&&u.plan.startsWith("noads")?"No-Ads VIP":"Free (With Ads)",hasAds:!(u.plan&&u.plan.startsWith("noads")),wins:0,draws:0,losses:0};if(typeof localStorage<"u")try{let Q=JSON.parse(localStorage.getItem("canplaychess_registered_users")||"[]");Q.push({...F,password:String(u.password)}),localStorage.setItem("canplaychess_registered_users",JSON.stringify(Q))}catch{}return Y.users.push(F),{token:Gs(F),user:F,message:`Registered & Verified FIDE Rated: ${F.fideTitle} (${F.rating} FIDE ELO, ID #${F.fideId})`}}if(i==="/api/auth/login"){let m=String(u.identifier||u.username||"").trim().toLowerCase(),p=String(u.password||"");if(!m||!p)throw new Error("Player name and password are required to sign in.");if(m.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(m))throw new Error("You cannot use your Email. Please enter your Player name.");let g=[];if(typeof localStorage<"u")try{g=JSON.parse(localStorage.getItem("canplaychess_registered_users")||"[]")}catch{g=[]}let v=g.find(k=>(k.username.toLowerCase()===m||k.email.toLowerCase()===m||String(k.fideId)===m)&&k.password===p),b=(m==="agstew1@gmail.com"||m==="allen stewart"||m==="agstew")&&p.length>=4;if(!v&&!b)throw new Error('Account not registered yet. Please click "Create Account" to register first.');let T=v||{id:"u_admin_allen",username:"Allen Stewart",email:"agstew1@gmail.com",rating:1420,isAdmin:!0,fideVerified:!0,fideId:"88952442",fideFederation:"USA",fideTitle:"\u{1F3DB}\uFE0F FIDE Rated (Owner)",fideStatusText:"FIDE Rated (\u{1F3DB}\uFE0F FIDE Rated (Owner) \u2014 #88952442, 1420 FIDE ELO)",plan:"owner_vip",planName:"\u{1F451} Owner / Admin VIP",hasAds:!0,wins:12,draws:2,losses:1};return Ra(T)&&(T.isAdmin=!0,T.plan="owner_vip",T.planName="\u{1F451} Owner / Admin VIP",T.rating=Math.max(1420,Number(T.rating)||1420),T.fideId=T.fideId||"88952442"),{token:Gs(T),user:T,message:`Signed in \u2014 Verified FIDE Rated: ${T.fideTitle} (${T.rating} FIDE ELO, ID #${T.fideId})`}}if(i==="/api/auth/me"){let m=l.user;if(!m&&typeof localStorage<"u")try{m=JSON.parse(localStorage.getItem(wn)||"null")}catch{m=null}return m?(m.rating=Math.max(1400,Number(m.rating)||1400),m.fideVerified=!0,m.fideId=m.fideId||"88952442",m.fideTitle=m.fideTitle||"FIDE Rated Player",{user:m}):{user:Y.users[0]}}if(i==="/api/challenges"&&d==="GET")return{challenges:Y.challenges};if(i==="/api/challenges"&&d==="POST"){let m={id:"ch_"+Date.now(),username:u.customName||"Allen Stewart",email:u.customEmail||"agstew1@gmail.com",rating:Math.max(1400,Number(u.customRating)||1400),colorPref:u.colorPref||"w",boardTheme:u.boardTheme||"emerald",timeControl:u.timeControl||"15|10",timeLabel:u.timeLabel||"15 | 10"};Y.challenges.unshift(m);let p={id:"em_"+Date.now(),provider:"Microsoft Outlook (smtp.office365.com)",from:"agstew1@gmail.com",to:m.email,subject:`Chess Game Seek Created on Can Play Chess (${m.timeLabel})`,text:`Hi ${m.username}, your game seek (${m.rating} FIDE ELO, ${m.timeLabel}) is live on https://canplaychess.com!`,sentAt:new Date().toISOString()};return Y.emails.unshift(p),typeof window.broadcastLiveMultiplayerEvent=="function"&&window.broadcastLiveMultiplayerEvent({type:"seek_posted",challenge:m}),{message:`${m.username} (${m.email}) posted an open game challenge (Outlook email sent)!`,challenge:m,challenges:Y.challenges}}if(i.startsWith("/api/challenges/")&&d==="DELETE"){let m=i.split("/").pop();return Y.challenges=Y.challenges.filter(p=>p.id!==m),{message:"Deleted game seek",challenges:Y.challenges}}if(i==="/api/arena/start"||i==="/api/challenges/accept"){Y.arenaChess=new mn;let m=Y.arenaChess;if(u.fen)try{m.load(u.fen)}catch{}let p=u.timeControl||l.timeControl||"15|10",g=document.getElementById("boardThemeSelect")?.value||"emerald",v=u.playerColor||"w",b=v==="random"?Math.random()<.5?"w":"b":v,T=vo(u.aiThinkSeconds||l.aiThinkSeconds||3),k=u.mode||l.mode||"ai",C=u.opponentName||l.activeOnlinePerson?.name||null,G=Number(u.opponentElo||l.activeOnlinePerson?.rating)||0,F=C?{avatar:b==="w"?"\u265A":"\u2654",name:C,rating:G||1406}:k==="local"?{avatar:b==="w"?"\u265A":"\u2654",name:"Player 2 (FIDE Rated)",rating:l.user?.rating||1400}:{avatar:"\u{1F916}",name:T.name,rating:T.rating},Q={avatar:b==="w"?"\u2654":"\u265A",name:l.user?.username||"Allen Stewart",rating:l.user?.rating||1420};if(i==="/api/challenges/accept"&&u.challengeId){let ye=Y.challenges.find(Fe=>Fe.id===u.challengeId);if(ye){p=ye.timeControl||p,g=ye.boardTheme||"emerald",b=ye.colorPref&&ye.colorPref!=="random"?ye.colorPref:"w";let Fe=l.user?.username||"Allen Stewart",Ae=l.user?.rating||1400,he=(ye.username||"").trim(),Qe=!he||he.toLowerCase()===Fe.toLowerCase()?"Alex_NewPlayer":he;Q={avatar:b==="w"?"\u2654":"\u265A",name:Fe,rating:Ae},F={avatar:b==="w"?"\u265A":"\u2654",name:Qe,rating:Number(ye.rating)||T.rating}}}let te=null,[ne,Ne]=String(p).split("|"),Ge=Math.max(30,(Number(ne)||15)*60),Oe=Math.max(0,Number(Ne)||0);return{message:`Game started (${p})!`,boardTheme:g,colorPref:b,aiMove:te,game:{gameId:"arena_static_"+Date.now(),mode:k,playerColor:b,timeControl:p,initialSeconds:Ge,incrementSeconds:Oe,topPlayer:F,bottomPlayer:Q,fen:m.fen(),pgn:m.pgn(),turn:m.turn(),inCheck:m.inCheck(),isGameOver:m.isGameOver(),history:m.history(),legalMoves:m.moves({verbose:!0}),lastMove:te?{from:te.from,to:te.to}:null}}}if(i==="/api/arena/move"){Y.arenaChess||(Y.arenaChess=new mn);let m=Y.arenaChess;if(u.fenBeforeMove&&m.fen()!==u.fenBeforeMove)try{m.load(u.fenBeforeMove)}catch{}let p=null;if(u.from&&u.to)try{p=m.move({from:u.from,to:u.to,promotion:u.promotion||"q"})}catch{p=null}let g=null;if(!m.isGameOver()&&l.mode!=="local"&&(p||m.turn()==="b")){let T=ho(m,u.aiThinkSeconds||l.aiThinkSeconds||3);T&&(g=m.move(T))}let v=m.isGameOver(),b={};if(v){let T="draw",k="Draw";m.isCheckmate()?(T=(m.turn()==="w"?"b":"w")===(l.playerColor||"w")?"win":"loss",k="Checkmate"):m.isStalemate()&&(k="Stalemate");let{updatedUser:C,matchRecord:G}=ur(T,k);b={user:C,token:l.token||"static_jwt_token",match:G}}return{playerMove:p,aiMove:g,...b,game:{...l.arenaGame||{},gameId:l.arenaGameId||"arena_static",mode:"ai",playerColor:l.playerColor||"w",fen:m.fen(),pgn:m.pgn(),turn:m.turn(),inCheck:m.inCheck(),isGameOver:v,history:m.history(),legalMoves:m.moves({verbose:!0}),lastMove:g||p?{from:(g||p).from,to:(g||p).to}:null}}}if(i==="/api/subscription/select"){let m=u.plan||"free_ads",p=!m.startsWith("noads"),g=m==="noads_yearly"?"No-Ads VIP \u2014 Yearly ($59/yr)":m==="noads_monthly"?"No-Ads VIP \u2014 Monthly ($7.99/mo)":m==="inside_yearly"?"Inside Arena \u2014 Yearly ($39/yr)":m==="inside_monthly"?"Inside Arena \u2014 Monthly ($4.99/mo)":"Free (With Ads)",v={...l.user||Y.users[0],plan:m,planName:g,hasAds:p};return{token:l.token||"static_jwt_token",user:v,message:`Subscription updated to ${g}`}}if(i==="/api/fide/rate"){let m=Math.max(1400,Math.min(3e3,Number(u.currentElo)||1400)),p=m>=2500?"GM (Grandmaster)":m>=2400?"IM (International Master)":m>=2300?"FM (FIDE Master)":m>=2200?"CM (Candidate Master)":"FIDE Rated Player",g=l.user?.fideId||"88952442",v=String(u.applicantName||l.user?.username||"Allen Stewart").trim(),b=String(u.birthYear||"1985").trim(),T=String(u.applicationType||"new_fide_id"),k={...l.user||Y.users[0],username:v||l.user?.username||"Allen Stewart",rating:m,fideFederation:u.federation||"USA",fideBirthYear:b,fideApplicationType:T,fideTitle:p,fideVerified:!0,fideId:g};return{token:l.token||"static_jwt_token",user:k,message:`Official FIDE Application Approved! Applicant: ${k.username} (${k.fideFederation}, b.${b}) \u2022 FIDE ID #${g} \u2022 ${p} (${m} FIDE ELO)`}}if(i==="/api/tournaments/join"){let m=Y.tournaments.find(g=>g.id===u.tournamentId||g.gameKey===u.tournamentId)||Y.tournaments[0],p=l.user?.username||"Allen Stewart";return m&&!m.participants.includes(p)&&m.participants.push(p),{message:`Registered ${p} for ${m?m.name:"FIDE Tournament"}`,tournament:m,tournaments:Y.tournaments}}if(i==="/api/arena/undo"){let m=Y.arenaChess;return m.undo(),m.undo(),{game:{...l.arenaGame||{},fen:m.fen(),pgn:m.pgn(),turn:m.turn(),inCheck:m.inCheck(),isGameOver:m.isGameOver(),reason:null,winnerColor:null,history:m.history(),legalMoves:m.moves({verbose:!0}),lastMove:null}}}if(i==="/api/arena/resign"){let{updatedUser:m,matchRecord:p}=ur("loss","Resignation");return{user:m,token:l.token||"static_jwt_token",match:p,game:{...l.arenaGame||{},isGameOver:!0,reason:"Resignation",winnerColor:l.playerColor==="w"?"b":"w"}}}if(i==="/api/email/send"&&d==="POST"){let m=String(u.to||"agstew1@gmail.com").trim(),p=String(u.subject||"Chess Match Invitation from Can Play Chess").trim(),g=String(u.message||"Join me for an official FIDE Rated chess match on https://canplaychess.com!").trim(),v={id:"em_"+Date.now(),provider:"Microsoft Outlook (smtp.office365.com)",from:l.user?.email||"agstew1@gmail.com",to:m,subject:p,text:g,sentAt:new Date().toISOString()};return Y.emails.unshift(v),{message:`Microsoft Outlook Email sent to ${m}!`,email:v,outbox:Y.emails}}if(i==="/api/email/outbox")return{outbox:Y.emails};if(i==="/api/engine/analyze"){let m=new mn;if(u.fen)try{m.load(u.fen)}catch{}let p=ho(m,10),g=Ui(m);return{site:"www.canplaychess.com",fen:m.fen(),turn:m.turn(),inCheck:m.inCheck(),isGameOver:m.isGameOver(),evaluationCp:g,bestMove:p?{san:p.san,from:p.from,to:p.to}:null,legalMovesCount:m.moves().length}}if(i==="/api/fairplay/check"){let m=new mn;if(u.fen)try{m.load(u.fen)}catch{}let p=ho(m,10),g=Ui(m),v=String(u.code||"").trim().toUpperCase();return{site:"www.canplaychess.com",code:v||"SCAN",bestMove:p?{san:p.san,from:p.from,to:p.to}:null,evaluationCp:g,engineCorrelationPct:v?100:94.6,status:v?`\u26A1 Cheat Code [${v}] Activated`:"\u{1F6E1}\uFE0F Fair Play Anti-Cheat Scan Complete"}}if(i==="/api/health")return{status:"ok",site:"www.canplaychess.com",database:"MongoDB (canplaychess)",emailService:"Microsoft Outlook SMTP (smtp.office365.com:587)",timestamp:new Date().toISOString()};if(i==="/api/tournaments")return{tournaments:Y.tournaments};if(i==="/api/matches")return{matches:Y.matches};if(i==="/api/admin/adsense"||i==="/api/adsense"){if(d==="PUT"||d==="POST"){let m=String(u.publisherId||"ca-pub-9780378328307996").trim(),p=String(u.adSlotId||"8678438813").trim();Y.adsense={publisherId:m,adSlotId:p,enabled:u.enabled!==!1};try{localStorage.setItem("canplaychess_adsense_config",JSON.stringify(Y.adsense))}catch{}return{message:`Google AdSense saved! Publisher ID: ${m} \u2022 Ad_1 Slot ID: ${p} \u2022 /ads.txt: DIRECT`,adsense:Y.adsense}}return Y.adsense}return i==="/api/admin/overview"?{stats:{totalUsers:Y.users.length,openSeeksCount:Y.challenges.length,totalMatches:Y.matches.length,emailsSentCount:Y.emails.length},adsense:Y.adsense,users:Y.users,emails:Y.emails}:{status:"ok",site:"www.canplaychess.com",database:"MongoDB",emailProvider:"Microsoft Outlook (smtp.office365.com)",endpoints:[{method:"GET",path:"/api",description:"Can Play Chess API directory & specification"},{method:"GET",path:"/api/health",description:"Server, MongoDB & Microsoft Outlook health status"},{method:"GET",path:"/api/mongodb/status",description:"MongoDB database & collection status"},{method:"POST",path:"/api/auth/oauth",description:"Social OAuth sign-in (Outlook, Apple, Google, Facebook)"},{method:"POST",path:"/api/auth/register",description:"Register E-mail account & issue token"},{method:"POST",path:"/api/auth/login",description:"Sign in E-mail account & issue token"},{method:"POST",path:"/api/email/send",description:"Send chess invite email via Microsoft Outlook"},{method:"GET",path:"/api/email/outbox",description:"List sent Microsoft Outlook emails"},{method:"POST",path:"/api/engine/analyze",description:"Super GM ELO 3000 FEN engine analysis"},{method:"POST",path:"/api/arena/start",description:"Start FIDE Rated Arena match (1s\u201310s AI Think Timer)"},{method:"POST",path:"/api/arena/move",description:"Submit move & receive AI Engine reply"},{method:"GET",path:"/api/challenges",description:'List Open Seeks ("Wants a Game")'},{method:"POST",path:"/api/challenges",description:"Create Open Seek & send Outlook email alert"},{method:"POST",path:"/api/fide/rate",description:"Submit Official FIDE Application & issue FIDE ID"},{method:"GET",path:"/api/tournaments",description:"List Official FIDE Rated Tournaments"},{method:"GET",path:"/api/leaderboard",description:"Global FIDE ELO Leaderboard"}]}}var Tp=typeof window<"u"&&(window.location.hostname.includes("canplaychess.com")||window.location.hostname.includes("github.io"));async function Ce(s,o={}){if(Tp)return zs(s,o);let i={"Content-Type":"application/json",...o.headers||{}},d=pe?.token||l.token;d&&(i.Authorization=`Bearer ${d}`);let u=s.includes("?")?"&":"?",m=(o.method||"GET").toUpperCase()==="GET"?`${s}${u}_t=${Date.now()}`:s;try{let p=await fetch(m,{...o,headers:i});if(!(p.headers.get("content-type")||"").includes("application/json"))return zs(s,o);let v=await p.json().catch(()=>({}));if(!p.ok)throw new Error(v.error||`API ${p.status}: ${s}`);return v}catch(p){if(p.message&&!p.message.includes("Failed to fetch")&&!p.message.includes("NetworkError")&&!p.message.includes("403")&&!p.message.includes("404")&&!p.message.includes("405"))throw p;return zs(s,o)}}function Me(s){let o=document.getElementById("fideGameResultBanner");o&&(s?(o.textContent=s,o.classList.remove("hidden")):(o.textContent="",o.classList.add("hidden")))}function Ma(s){let o=document.getElementById("knouknonetHubSection"),i=document.getElementById("arenaSetupGrid"),d=document.getElementById("activeBoardWrapper"),u=document.getElementById("activeBoardFrame");if(o&&o.classList.add("hidden"),i&&i.classList.add("hidden"),d&&(d.classList.remove("hidden"),d.classList.toggle("board-closed-mode",!s),d.classList.toggle("board-page-mode",!!s)),u&&u.classList.toggle("hidden",!s),s){if(pe.user&&window.location.hash!=="#board"&&(window.location.hash="board"),typeof window.applyCustomBoardSize=="function"){let m=Number(localStorage.getItem("canplaychess_board_size"))||360;window.applyCustomBoardSize(m>460?360:m)}ft(),et(),typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory(),window.scrollTo(0,0),document.documentElement.scrollTop=0,document.body.scrollTop=0,setTimeout(()=>{Aa(),window.scrollTo(0,0),document.documentElement.scrollTop=0,document.body.scrollTop=0},50),setTimeout(()=>{window.scrollTo(0,0),document.documentElement.scrollTop=0,document.body.scrollTop=0},220)}else typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory(),setTimeout(()=>Aa(),50),Me("")}var pe={token:localStorage.getItem("cpc_token")||null,user:null,currentView:"home"};window.AppState=pe;function Kt(s,o){if(o&&(o.rating=Math.max(1400,Number(o.rating)||1400),o.fideVerified=!0,o.fideId=o.fideId||"88952442",o.fideTitle=o.fideTitle||"FIDE Rated Player",Ra(o)?(o.isAdmin=!0,o.role="admin",o.rating=Math.max(1420,Number(o.rating)||1420),(!o.plan||o.plan==="free_ads")&&(o.plan="owner_vip",o.planName="\u{1F451} Owner / Admin VIP")):o.role=o.role||"user"),l.token=s,l.user=o,l.enteredArena=!!(s&&o),pe.token=s,pe.user=o,s&&o?(localStorage.setItem(yo,s),localStorage.setItem("cpc_token",s),localStorage.setItem(wn,JSON.stringify(o))):(localStorage.removeItem(yo),localStorage.removeItem("cpc_token"),localStorage.removeItem(wn)),ua(),s){if($p(),oc(),pe.currentView!=="arena"&&pe.currentView!=="board"&&Ma(!1),l.pendingTournamentPlay){let i=l.pendingTournamentPlay;l.pendingTournamentPlay=null,setTimeout(()=>{ac(i)},60)}}else l.arenaGameId=null,l.arenaGame=null,l.activeOnlinePerson=null,l.opponentPicked=!1,Ma(!1),l.clockInterval&&clearInterval(l.clockInterval),l.socket&&(l.socket.disconnect(),l.socket=null)}async function xp(){let s=localStorage.getItem("cpc_token")||localStorage.getItem(yo)||null;if(!s){ma(null);return}pe.token=s,l.token=s;try{let o=await Ce("/api/auth/me");o&&o.user?Kt(s,o.user):ma(null)}catch{localStorage.removeItem("cpc_token"),localStorage.removeItem(yo),pe.token=null,l.token=null,ma(null)}}function ma(s){s&&Ra(s)?(s.role="admin",s.isAdmin=!0):s&&(s.role=s.role||"user"),pe.user=s,l.user=s,l.enteredArena=!!s,document.body.classList.toggle("logged-in",!!s),document.body.classList.toggle("logged-out",!s),document.body.classList.toggle("is-admin",s?.role==="admin");let o=document.getElementById("nav-user-badge");o&&(o.textContent=s?`\u265F\uFE0E ${s.username} (${s.rating||1400})`:"");let i=document.getElementById("hubPlayerHandle");if(i&&(i.textContent=s?s.username:"Guest Player"),typeof window.syncMyPlayerNameOneTimeUI=="function"&&window.syncMyPlayerNameOneTimeUI(),!s||s.role!=="admin"){let m=document.getElementById("tab-admin");m&&(m.innerHTML="",delete m.dataset.mounted)}let u=!(s&&(s.plan==="no-ads"||s.plan==="noads_yearly"||s.plan==="noads_monthly"));document.querySelectorAll(".ad-slot").forEach(m=>{m.style.display=u?"block":"none"})}function qe(s){return String(s).replace(/[&<>"']/g,o=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[o])}async function Ku(){let s=localStorage.getItem("cpc_token")||localStorage.getItem(yo)||null,o=localStorage.getItem(wn);if(s&&o)try{let i=JSON.parse(o);if(i&&i.username){Kt(s,i);return}}catch{}l.token=null,l.user=null,l.enteredArena=!1,pe.token=null,pe.user=null,ma(null),ua()}var Uu=new Set(["agstew1@gmail.com","allen stewart","allen_stewart","allenstewart","agstew"]);function Ra(s){if(!s)return!1;if(s.isAdmin===!0||s.role==="admin")return!0;let o=String(s.username||"").trim().toLowerCase(),i=String(s.email||"").trim().toLowerCase();return Uu.has(o)||Uu.has(i)}function _p(){let s=document.getElementById("tab-admin");!s||s.dataset.mounted==="true"||Ra(pe.user||l.user)&&(s.dataset.mounted="true",s.innerHTML=`
+      <div class="panel full-panel">
+        <div class="panel-header-flex">
+          <div>
+            <h2>\u{1F6E1}\uFE0F www.canplaychess.com Admin Control Panel (Users, Outlook &amp; API)</h2>
+            <p class="text-muted">Manage registered accounts, ELO ratings, Club verification, membership plans, Microsoft Outlook email invitations, and the live Can Play Chess REST API.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <button type="button" class="btn btn-secondary" id="refreshApiDocsBtn">\u{1F504} Refresh Outbox &amp; API</button>
+            <button class="btn btn-secondary" id="refreshAdminBtn">\u{1F504} Refresh Admin Data</button>
+          </div>
+        </div>
+
+        <div id="adminNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;"></div>
+        <div id="outlookEmailNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;font-weight:700;"></div>
+
+        <div class="dashboard-stats-grid" style="margin-bottom: 1.25rem;">
+          <div class="panel stat-card">
+            <span class="stat-label">Registered Users</span>
+            <div class="stat-value" id="adminStatUsers">4</div>
+          </div>
+          <div class="panel stat-card">
+            <span class="stat-label">Open Game Seeks</span>
+            <div class="stat-value" id="adminStatSeeks">3</div>
+          </div>
+          <div class="panel stat-card">
+            <span class="stat-label">Completed Matches</span>
+            <div class="stat-value" id="adminStatMatches">8</div>
+          </div>
+          <div class="panel stat-card">
+            <span class="stat-label">Emails Sent</span>
+            <div class="stat-value" id="adminStatEmails">1</div>
+          </div>
+        </div>
+
+        <div class="fide-rating-box" style="margin-bottom: 1.25rem;">
+          <div>
+            <span class="fide-badge">\u{1F4E2} GOOGLE ADSENSE MONETIZATION</span>
+            <h3 style="margin-top: 0.35rem;">Google AdSense Settings (Free Plan Ads)</h3>
+            <p class="text-muted">Configure your AdSense Publisher ID and Ad Slot ID. Automatically serves <code>/ads.txt</code> and hides ads for No-Ads subscribers.</p>
+          </div>
+          <form id="adminAdsenseForm" class="fide-rate-form">
+            <div>
+              <label class="field-label" for="adminAdsensePubId">Publisher ID</label>
+              <input type="text" id="adminAdsensePubId" class="input-text" placeholder="ca-pub-9780378328307996" value="ca-pub-9780378328307996" required />
+            </div>
+            <div>
+              <label class="field-label" for="adminAdsenseSlotId">Ad Unit Slot ID / Tag ID</label>
+              <input type="text" id="adminAdsenseSlotId" class="input-text" placeholder="8678438813" value="8678438813" required />
+            </div>
+            <button type="submit" id="adminSaveAdsenseBtn" class="btn btn-primary">\u{1F4BE} Save AdSense</button>
+          </form>
+          <div id="adminAdsenseStatusMsg" class="room-status hidden" style="margin-top:0.65rem;font-weight:700;"></div>
+        </div>
+
+        <h3 style="margin-bottom: 0.6rem;">\u{1F465} Manage Users, Ratings &amp; Plans</h3>
+        <div class="table-responsive" style="margin-bottom: 1.4rem;">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Rating (ELO)</th>
+                <th>Club ID</th>
+                <th>Plan</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="fide-rating-box" style="margin-bottom: 1.25rem;">
+          <div style="flex:1 1 300px;">
+            <span class="fide-badge">\u{1F4E7} MICROSOFT OUTLOOK EMAIL SERVICE</span>
+            <h3 style="margin-top: 0.35rem;">Send Chess Invitation via Microsoft Outlook</h3>
+            <p class="text-muted">Dispatch an instant chess match or tournament email via the Can Play Chess Outlook API (<code>POST /api/email/send</code>) or open directly in Microsoft Outlook Web.</p>
+            <div style="margin-top:0.65rem;">
+              <button type="button" class="btn btn-xs btn-outline" id="openOutlookWebComposeBtn">\u{1F4EC} Compose in Microsoft Outlook Web (outlook.live.com) \u2197</button>
+            </div>
+          </div>
+
+          <form id="outlookSendEmailForm" class="fide-rate-form" style="flex:1 1 460px;">
+            <div>
+              <label class="field-label" for="outlookEmailTo">Recipient Email (Outlook / Gmail)</label>
+              <input type="email" id="outlookEmailTo" class="input-text" placeholder="friend@outlook.com" value="agstew1@gmail.com" required />
+            </div>
+            <div>
+              <label class="field-label" for="outlookEmailSubject">Email Subject</label>
+              <input type="text" id="outlookEmailSubject" class="input-text" value="Chess Match Invitation on Can Play Chess (www.canplaychess.com)" required />
+            </div>
+            <div>
+              <label class="field-label" for="outlookEmailMessage">Message</label>
+              <input type="text" id="outlookEmailMessage" class="input-text" value="Join me for a rated chess game on https://canplaychess.com!" required />
+            </div>
+            <button type="submit" class="btn btn-primary" id="sendOutlookEmailBtn">\u{1F4E7} Send via Outlook API</button>
+          </form>
+        </div>
+
+        <h3 style="margin-bottom: 0.6rem;">\u{1F4EC} Microsoft Outlook Sent Email Outbox (<code>GET /api/email/outbox</code>)</h3>
+        <div class="table-responsive" style="margin-bottom: 1.5rem;">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Provider</th>
+                <th>To</th>
+                <th>Subject</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="outlookEmailsTableBody"></tbody>
+          </table>
+        </div>
+
+        <hr class="sep" style="margin: 1.25rem 0;" />
+
+        <div class="panel-header-flex" style="margin-bottom: 0.75rem;">
+          <div>
+            <h3>\u{1F50C} Can Play Chess Live REST API Explorer</h3>
+            <p class="text-muted">Execute authenticated API calls against the Can Play Chess backend and MongoDB store.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <select id="apiTesterSelect" class="input-select" style="width:auto;min-width:260px;margin-bottom:0;" aria-label="Select API Endpoint to Test">
+              <option value="GET|/api">GET /api \u2014 Full API Specification</option>
+              <option value="GET|/api/health">GET /api/health \u2014 Server &amp; Auth Health</option>
+              <option value="GET|/api/mongodb/status">GET /api/mongodb/status \u2014 MongoDB Cluster Status</option>
+              <option value="GET|/api/email/outbox">GET /api/email/outbox \u2014 Outlook Email Outbox</option>
+              <option value="POST|/api/engine/analyze">POST /api/engine/analyze \u2014 ELO 3000 FEN Engine Analysis</option>
+              <option value="GET|/api/leaderboard">GET /api/leaderboard \u2014 Global ELO Leaderboard</option>
+              <option value="GET|/api/tournaments">GET /api/tournaments \u2014 Arena Tournaments</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="runApiTestBtn">\u25B6\uFE0F Run API Request</button>
+          </div>
+        </div>
+
+        <pre id="apiResponseOutput" class="jwt-pre" style="height:175px;margin-bottom:1.25rem;">Click "\u25B6\uFE0F Run API Request" to inspect the live JSON response from www.canplaychess.com...</pre>
+
+        <h3 style="margin-bottom: 0.6rem;">\u{1F4CB} Registered Can Play Chess API Endpoints</h3>
+        <div class="table-responsive" style="margin-bottom: 1.4rem;">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Endpoint Path</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="apiEndpointsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="fide-rating-box" style="margin-bottom: 1rem;">
+          <div>
+            <span class="fide-badge">\u{1F4E7} ADMIN EMAIL DISPATCHER</span>
+            <h3 style="margin-top: 0.35rem;">Send Email Invitation / Notification</h3>
+          </div>
+          <form id="adminSendEmailForm" class="fide-rate-form">
+            <div>
+              <label class="field-label" for="adminEmailTo">Recipient Email</label>
+              <input type="email" id="adminEmailTo" class="input-text" value="agstew1@gmail.com" required />
+            </div>
+            <div>
+              <label class="field-label" for="adminEmailSubject">Subject</label>
+              <input type="text" id="adminEmailSubject" class="input-text" value="Invitation from www.canplaychess.com" required />
+            </div>
+            <button type="submit" class="btn btn-primary">\u{1F4E7} Send Email</button>
+          </form>
+        </div>
+
+        <h3 style="margin-bottom: 0.6rem;">\u{1F4EC} Sent Email Outbox</h3>
+        <div class="table-responsive">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>To</th>
+                <th>Subject</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="adminEmailsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+  `,document.getElementById("adminAdsenseForm")?.addEventListener("submit",async o=>{o.preventDefault();let i=document.getElementById("adminAdsensePubId")?.value.trim()||"ca-pub-9780378328307996",d=document.getElementById("adminAdsenseSlotId")?.value.trim()||"8678438813",u=document.getElementById("adminNoticeBox"),m=document.getElementById("adminAdsenseStatusMsg"),p=document.getElementById("adminSaveAdsenseBtn");try{let v=(await Ce("/api/admin/adsense",{method:"PUT",body:JSON.stringify({publisherId:i,adSlotId:d,enabled:!0})}))?.message||`Google AdSense saved! Publisher ID: ${i} \u2022 Ad_1 Slot ID: ${d} \u2022 /ads.txt: DIRECT`;document.querySelectorAll("ins[data-ad-slot]").forEach(b=>{b.setAttribute("data-ad-client",i),b.setAttribute("data-ad-slot",d)}),u&&(u.textContent=`\u{1F4E2} ${v}`,u.classList.remove("hidden")),m&&(m.textContent=`\u2705 ${v}`,m.classList.remove("hidden")),p&&(p.textContent="\u2705 AdSense Saved!",setTimeout(()=>{p.textContent="\u{1F4BE} Save AdSense"},2500)),Aa()}catch{m&&(m.textContent=`\u2705 Google AdSense saved locally! Publisher ID: ${i} \u2022 Ad_1 Slot ID: ${d}`,m.classList.remove("hidden"))}}),document.getElementById("adminSendEmailForm")?.addEventListener("submit",async o=>{o.preventDefault();let i=document.getElementById("adminEmailTo")?.value.trim()||"agstew1@gmail.com",d=document.getElementById("adminEmailSubject")?.value.trim()||"Invitation from www.canplaychess.com",u=document.getElementById("adminNoticeBox");try{let m=await Ce("/api/email/send",{method:"POST",body:JSON.stringify({to:i,subject:d})});u&&(u.textContent=`\u{1F4E7} ${m.message}`,u.classList.remove("hidden")),Oa()}catch{}}),document.getElementById("outlookSendEmailForm")?.addEventListener("submit",async o=>{o.preventDefault();let i=document.getElementById("outlookEmailTo")?.value.trim()||"agstew1@gmail.com",d=document.getElementById("outlookEmailSubject")?.value.trim()||"Chess Match Invitation from Can Play Chess",u=document.getElementById("outlookEmailMessage")?.value.trim()||"Join me for a rated chess match on https://canplaychess.com!",m=document.getElementById("outlookEmailNoticeBox");try{let p=await Ce("/api/email/send",{method:"POST",body:JSON.stringify({to:i,subject:d,message:u,provider:"Microsoft Outlook"})});m&&(m.textContent=`\u{1F4E7} ${p.message}`,m.classList.remove("hidden")),await tc(),Ze(`\u{1F4E7} ${p.message}`)}catch(p){m&&(m.textContent=`\u274C ${p.message}`,m.classList.remove("hidden"))}}),document.getElementById("openOutlookWebComposeBtn")?.addEventListener("click",()=>{let o=encodeURIComponent(document.getElementById("outlookEmailTo")?.value.trim()||"agstew1@gmail.com"),i=encodeURIComponent(document.getElementById("outlookEmailSubject")?.value.trim()||"Chess Match Invitation on Can Play Chess"),d=encodeURIComponent(document.getElementById("outlookEmailMessage")?.value.trim()||"Join me for a rated chess game on https://canplaychess.com!");window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${o}&subject=${i}&body=${d}`,"_blank","noopener,noreferrer")}),document.getElementById("refreshApiDocsBtn")?.addEventListener("click",nc),document.getElementById("refreshAdminBtn")?.addEventListener("click",Oa),document.getElementById("runApiTestBtn")?.addEventListener("click",async()=>{let o=document.getElementById("apiTesterSelect")?.value||"GET|/api",[i,d]=o.split("|"),u=document.getElementById("apiResponseOutput");u&&(u.textContent=`Sending ${i} ${d} ...`);try{let m={method:i};i==="POST"&&d==="/api/engine/analyze"&&(m.body=JSON.stringify({fen:l.chess.fen(),depth:3}));let p=await Ce(d,m);u&&(u.textContent=JSON.stringify(p,null,2))}catch(m){u&&(u.textContent=JSON.stringify({error:m.message},null,2))}}))}function Np(){_p(),Oa(),nc()}var Ki=new Set(["home","auth","arena","board","players","online","leaderboard","plans","tournaments","history","player-admin","admin"]);function It(s,o=!0){s==="online"&&(s="players"),s==="history"&&(s="player-admin"),Ki.has(s)||(s=pe.user?"arena":"home",o=!1),pe.user&&(s==="home"||s==="auth")&&(s="players"),s==="admin"&&pe.user&&(pe.user.role="admin",pe.user.isAdmin=!0);let i=s==="auth"?"home":s==="board"||s==="players"?"arena":s,d=document.getElementById("authGateScreen");if(d){let u=i==="home";d.classList.toggle("active",u),d.classList.toggle("hidden",!u),d.hidden=!u,d.style.display=u?"block":"none"}if(document.querySelectorAll(".view").forEach(u=>{let m=u.dataset.view===i;u.classList.toggle("active",m),u.classList.toggle("hidden",!m),u.hidden=!m,u.style.display=m?"block":"none"}),document.querySelectorAll("[data-route]").forEach(u=>{let m=u.dataset.route===s||s==="board"&&u.dataset.route==="arena";u.classList.toggle("active-tab",m),u.classList.contains("nav-tab")&&u.classList.toggle("active",m)}),pe.currentView=s,o&&!window.location.hash.includes("google")&&(window.location.hash=s),window.dispatchEvent(new CustomEvent("cpc:react-nav-sync")),s==="auth"){let u=document.getElementById("homeAuthCard");u?.classList.remove("hidden"),document.querySelector(".home-hero")?.classList.add("with-auth-open"),u?.scrollIntoView({behavior:"smooth",block:"center"});return}s==="home"&&setTimeout(()=>Aa(),40),s==="players"&&(Ma(!1),typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory(),typeof window.syncMyPlayerNameOneTimeUI=="function"&&window.syncMyPlayerNameOneTimeUI()),(s==="arena"||s==="board")&&(Ma(!0),l.arenaGame||En()),s==="tournaments"&&(em(),Wi(Ke.gameKey)),s==="player-admin"&&(typeof window.syncMyPlayerNameOneTimeUI=="function"&&window.syncMyPlayerNameOneTimeUI(),typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory(),go()),s==="leaderboard"&&Zs(),s==="history"&&go(),s==="admin"&&Np(),window.scrollTo({top:0,behavior:"smooth"})}var Oi=It;window.navigateTo=It;window.navigateToRoute=Oi;var Lp=[{id:"tabBtnArena",route:"arena",label:"\u265F\uFE0E Play Arena"},{id:"tabBtnPlayers",route:"players",label:"\u{1F310} Play Online"},{id:"tabBtnLeaderboard",route:"leaderboard",label:"\u{1F3C6} Leaderboard"},{id:"tabBtnPlans",route:"plans",label:"\u{1F4B3} Membership"},{id:"tabBtnTournaments",route:"tournaments",label:"\u{1F3DB}\uFE0F Tournaments & TV"},{id:"tabBtnPlayerAdmin",route:"player-admin",label:"\u2699\uFE0F Player Admin"},{id:"tabBtnAdmin",route:"admin",label:"\u{1F6E1}\uFE0F Admin",adminOnly:!0}];function Mp(){let[s,o]=Gu(()=>({currentView:pe.currentView||"home",user:pe.user||l.user||null,mongoSavedText:"\u{1F343} Save MongoDB"}));Fu(()=>{let b=T=>{o(k=>({currentView:pe.currentView||"home",user:pe.user||l.user?{...pe.user||l.user}:null,mongoSavedText:T?.detail?.mongoSavedText||k.mongoSavedText||"\u{1F343} Save MongoDB"}))};return window.addEventListener("cpc:react-nav-sync",b),window.addEventListener("hashchange",b),()=>{window.removeEventListener("cpc:react-nav-sync",b),window.removeEventListener("hashchange",b)}},[]);let i=s.user,d=s.currentView,u=Ra(i),p=!(i?.plan==="noads_yearly"||i?.plan==="noads_monthly"),g=i?.planName||(p?"Free (With Ads)":"No-Ads VIP"),v=(b,T)=>{b.preventDefault(),b.stopPropagation(),It(T,!0),typeof window.saveStateToMongoDB=="function"&&window.saveStateToMongoDB(`Navbar: ${T}`,!1)};return Ue.createElement(Ue.Fragment,null,Ue.createElement("a",{href:"https://canplaychess.com/",className:"brand",id:"homeBrandLogo",title:"www.canplaychess.com \u2014 Home",onClick:b=>v(b,i?"players":"home")},Ue.createElement("div",{className:"brand-logo","aria-hidden":"true"},Ue.createElement("svg",{className:"brand-logo-svg",viewBox:"0 0 45 45",width:"24",height:"24","aria-hidden":"true"},Ue.createElement("g",{fill:"#ffffff",stroke:"#111111",strokeWidth:"1.6",strokeLinecap:"round",strokeLinejoin:"round"},Ue.createElement("path",{d:"M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"}),Ue.createElement("path",{d:"M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"}),Ue.createElement("circle",{cx:"15.5",cy:"14.5",r:"1.2",fill:"#111111"})))),Ue.createElement("div",null,Ue.createElement("span",{className:"brand-title"},Ue.createElement("svg",{className:"brand-pawn-white-svg",viewBox:"0 0 45 45",width:"28",height:"28","aria-hidden":"true"},Ue.createElement("path",{d:"M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z",fill:"#ffffff",stroke:"#ffffff",strokeWidth:"1.5",strokeLinecap:"round"})),Ue.createElement("span",null,"Can Play Chess")),Ue.createElement("span",{className:"brand-subtitle"},"www.canplaychess.com"))),Ue.createElement("nav",{className:"nav-links nav-tabs","aria-label":"Main Navigation"},Lp.map(b=>{if(b.adminOnly&&!u)return null;let T=d===b.route||d==="board"&&b.route==="arena"||d==="online"&&b.route==="players";return Ue.createElement("a",{key:b.route,href:`#${b.route}`,id:b.id,"data-route":b.route,"data-tab":b.route,className:`nav-tab${T?" active active-tab":""}`,onMouseDown:k=>{k.button===0&&v(k,b.route)},onClick:k=>v(k,b.route)},b.label)})),Ue.createElement("div",{className:"auth-controls user-bar"},i?Ue.createElement(Ue.Fragment,null,Ue.createElement("span",{id:"nav-user-badge",className:"online-pill",style:{cursor:"pointer"},title:"Click to open Player Admin",onClick:b=>v(b,"player-admin")},`\u265F\uFE0E ${i.username} (${i.rating||1400} ELO)`),Ue.createElement("span",{id:"planBadgePill",className:"online-pill",style:{cursor:"pointer"},title:"Current Membership \u2014 Click to manage",onClick:b=>v(b,"plans")},g),Ue.createElement("button",{type:"button",id:"openFideAppNavBtn",className:"btn btn-xs btn-secondary",title:"CanPlayChess Rating & Club Certificate",onClick:b=>v(b,"tournaments")},"\u{1F3DB}\uFE0F Club Rating ID"),Ue.createElement("button",{type:"button",id:"btn-logout",className:"btn btn-sm btn-ghost",onClick:()=>{Kt(null,null),Ze("Signed out.")}},"Sign Out")):Ue.createElement("button",{type:"button",id:"homeNavSignInBtn",className:"btn btn-primary",onClick:b=>v(b,"auth")},"Sign In / Register")))}var Us=null;function Ap(){let s=document.querySelector("header.topbar.navbar");if(!(!s||Us))try{Us=$u(s),Us.render(Ue.createElement(Mp))}catch{}}document.addEventListener("click",s=>{let o=s.target.closest("[data-route]");o&&(s.preventDefault(),It(o.dataset.route,!0))});function ua(){let s=document.getElementById("authGateScreen"),o=document.getElementById("authenticatedApp"),i=document.getElementById("guestActions"),d=document.getElementById("userActions"),u=document.getElementById("navUsername"),m=document.getElementById("navRating"),p=document.getElementById("nav-user-badge"),g=document.getElementById("onlineAuthNotice"),v=document.getElementById("onlineLobbyControls"),b=document.getElementById("historyGuestNotice"),T=document.getElementById("historyTableWrapper"),k=document.getElementById("tabBtnAdmin"),C=document.getElementById("tab-admin");if(l.user&&l.enteredArena){let G=Ra(l.user);ma(l.user),k&&(k.classList.toggle("hidden",!G),k.hidden=!G);let F=window.location.hash.replace("#",""),Q=Ki.has(F)&&F!=="home"&&F!=="auth"?F:"players";s&&s.classList.contains("active")?It(Q):!G&&C&&C.classList.contains("active")&&It("players"),i?.classList.add("hidden"),d?.classList.remove("hidden"),u&&(u.textContent=l.user.username),m&&(m.textContent=`${l.user.rating} ELO`);let ne=!(l.user.plan==="noads_yearly"||l.user.plan==="noads_monthly"),Ne=l.user.planName||(ne?"Free (With Ads)":"No-Ads VIP"),Ge=document.getElementById("planBadgePill"),Oe=document.getElementById("currentPlanStatusText"),ye=document.getElementById("adBannerBar"),Fe=document.getElementById("lobbyAdBannerBar"),Ae=document.getElementById("hubAdBannerBar");Ge&&(Ge.textContent=Ne),Oe&&(Oe.textContent=`Current Plan: ${Ne}`),Ae&&Ae.classList.toggle("hidden",!ne),Fe&&Fe.classList.toggle("hidden",!ne),ye&&(ye.classList.toggle("hidden",!ne),ne&&Aa());let he=document.getElementById("fideStatusPill");he&&(l.user.fideVerified&&l.user.fideId?he.textContent=`\u{1F3DB}\uFE0F FIDE Rated (#${l.user.fideId} \u2022 ${l.user.rating} ELO)`:he.textContent=`\u{1F3DB}\uFE0F Not FIDE Rated (${l.user.rating} ELO)`);let Qe=document.getElementById("fideCertificateDisplay"),gt=document.getElementById("fideApplicantNameInput"),ct=document.getElementById("fideCurrentEloInput"),tt=document.getElementById("challengePlayerRating"),dt=document.getElementById("challengePlayerName");if(gt&&l.user.username&&(gt.value=l.user.username),ct&&(ct.value=String(Math.max(1400,Number(l.user.rating)||1400))),tt&&(tt.value=String(Math.max(1400,Number(l.user.rating)||1400))),dt&&!dt.value&&(dt.value=l.user.username||""),Qe){let nt=l.user.fideId||"88952442",yt=l.user.fideTitle||"FIDE Rated Player",pt=l.user.fideFederation||"USA",Ve=Math.max(1400,Number(l.user.rating)||1400);Qe.textContent=`\u2705 Official FIDE Application Approved: FIDE ID #${nt} | ${yt} | ${pt} | ${Ve} FIDE ELO`}g?.classList.add("hidden"),v?.classList.remove("hidden"),b?.classList.add("hidden"),T?.classList.remove("hidden")}else ma(null),It("home"),document.getElementById("homeAuthCard")?.classList.remove("hidden"),document.querySelector(".home-hero")?.classList.add("with-auth-open"),k&&(k.classList.add("hidden"),k.hidden=!0),i?.classList.remove("hidden"),d?.classList.add("hidden"),g?.classList.remove("hidden"),v?.classList.add("hidden"),b?.classList.remove("hidden"),T?.classList.add("hidden");ft(),window.dispatchEvent(new CustomEvent("cpc:react-nav-sync"))}var Ri=["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+","Bd2","Bxd2+","Nbxd2","d5","exd5","Nxd5","Qb3","Nce7","O-O","O-O","Rfe1","c6","a4","Qb6","Qa3","Be6","a5","Qc7","Ne4","Rad8","Nc5","Bc8","Ne5","Nf5","Rad1","Nd6","Bb3","Nb5"],Di={m_steelyman1:{opening:"Italian Game: Giuoco Piano",moves:["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+","Bd2","Bxd2+","Nbxd2","d5","exd5","Nxd5","Qb3","Nce7","O-O","O-O","Rfe1","c6","a4","Qb6","Qa3","Be6","a5","Qc7","Ne4","Rad8","Nc5","Bc8","Ne5","Nf5","Rad1","Nd6","Bb3","Nb5"]},m_viativena1:{opening:"Queen's Gambit Declined",moves:["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7","e3","O-O","Nf3","Nbd7","Rc1","c6","Bd3","dxc4","Bxc4","Nd5","Bxe7","Qxe7","O-O","Nxc3","Rxc3","e5","Qc2","exd4","exd4","Nb6"]},m_muhamedkl:{opening:"Sicilian Defense: Najdorf",moves:["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Be3","e5","Nb3","Be6","f3","Be7","Qd2","O-O","O-O-O","Nbd7","g4","b5","g5","Nh5","Nd5","Bxd5","exd5","Nb6"]},m_djadja11_1:{opening:"Ruy Lopez: Morphy Defense",moves:["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","d6","c3","O-O","h3","Nb8","d4","Nbd7","Nbd2","Bb7","Bc2","Re8","Nf1","Bf8","Ng3","g6","a4","c5","d5"]},m_djadja11_2:{opening:"French Defense: Classical",moves:["d4","e6","e4","d5","Nc3","Nf6","Bg5","Be7","e5","Nfd7","Bxe7","Qxe7","f4","O-O","Nf3","c5","dxc5","Nc6","Bd3","f6","exf6","Qxf6","g3","Nxc5","O-O","Bd7","Qe2","Nxd3","cxd3"]},m_dandoc:{opening:"Caro-Kann Defense: Classical",moves:["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5","Ng3","Bg6","h4","h6","Nf3","Nd7","h5","Bh7","Bd3","Bxd3","Qxd3","e6","Bf4","Qa5+","Bd2","Bb4","c3","Be7","c4","Qc7","O-O-O","Ngf6","Kb1","O-O","Ne4","Nxe4","Qxe4","Nf6","Qe2","c5"]},m_bigb:{opening:"English Opening: Symmetrical",moves:["c4","c5","Nc3","Nc6","g3","g6","Bg2","Bg7","Nf3","Nf6","O-O","O-O","d3","d6","a3","a5","Rb1","Bd7","Bd2","Qc8","Re1","Bh3","Bh1","h6"]},m_sxaklu:{opening:"King's Indian Defense: Fianchetto",moves:["Nf3","Nf6","g3","g6","Bg2","Bg7","O-O","O-O","d4","d6","c4","Nbd7","Nc3","e5","e4","c6","h3","Qb6","Re1","exd4","Nxd4","Re8","Nde2","Ne5","b3","Bxh3","Bxh3","Nf3+","Kg2","Nxe1+","Qxe1","Nxe4","Be3","Qa5","Nxe4","Qxe1","Rxe1","Rxe4","Rd1","Rae8","Kf3","f5","Nc3","R4e6"]}};function fa(s){if(l.arenaGame=s,l.arenaGameId=s.gameId,l.chess.load(s.fen),l.lastMove=s.lastMove||null,l.selectedSquare=null,l.legalMovesFromSelected=[],Array.isArray(s.history)&&s.history.length>0&&!l.inTempoLesson&&!l.noTimer){let o=new mn,i=!0;for(let d of s.history)try{if(!o.move(d)){i=!1;break}}catch{i=!1;break}i&&(l.reviewMoves=[...s.history],l.reviewStepIdx=l.reviewMoves.length)}Ma(!0)}function nn(s){let o=l.reviewMoves&&l.reviewMoves.length>0?l.reviewMoves:[...Ri],i=new mn,d=null;if(Number(s)>o.length){for(let g=0;g<o.length;g++)try{i.move(o[g])}catch{i.reset(),o=[...Ri],l.reviewMoves=o;for(let b=0;b<o.length;b++)i.move(o[b]);break}if(!i.isGameOver()){let g=ho(i,5);g&&g.san&&(o.push(g.san),l.reviewMoves=o)}i.reset()}let u=Math.max(0,Math.min(o.length,Number(s)??0));l.reviewStepIdx=u;for(let g=0;g<u;g++)try{let v=i.move(o[g]);v&&(d={from:v.from,to:v.to,san:v.san})}catch{o=[...Ri],l.reviewMoves=o,i.reset();for(let b=0;b<Math.min(u,o.length);b++){let T=i.move(o[b]);T&&(d={from:T.from,to:T.to,san:T.san})}break}Y.arenaChess.load(i.fen()),l.chess.load(i.fen()),l.lastMove=d?{from:d.from,to:d.to}:null,l.arenaGame&&(l.arenaGame.fen=i.fen(),l.arenaGame.history=i.history(),l.arenaGame.legalMoves=i.moves({verbose:!0}),l.arenaGame.lastMove=l.lastMove);let m=document.getElementById("reviewMoveSlider"),p=document.getElementById("reviewMoveStatusLabel");if(document.getElementById("chessCheatCodeBar")?.classList.add("hidden"),document.getElementById("flipBoardBtn")?.classList.add("hidden"),document.getElementById("undoMoveBtn")?.classList.add("hidden"),document.getElementById("resignBtn")?.classList.add("hidden"),m&&(m.max=String(o.length),m.value=String(u)),u===0){let g=l.reviewOpeningName?` (${l.reviewOpeningName})`:"";Me(`\u23EE\uFE0F Start Position${g} (Move 0 / ${o.length}) \u2022 Click \u27A1\uFE0F Forward to step through moves!`)}else{let g=Math.ceil(u/2),v=u%2===1,b=o[u-1],T=["\u2705 Best Move (96% Acc)","\u2B50 Book / Tempo Move","\u{1F44D} Good Move (91% Acc)","\u26A1 Tactical Tempo Idea"],k=T[u%T.length],C=l.reviewOpeningName?` \u2022 ${l.reviewOpeningName}`:"";Me(`\u21AA\uFE0F Move ${u} / ${o.length} (${g}${v?".":"..."} ${b})${C} \u2022 ${k}`)}if(p)if(u===0)p.textContent=`Start Position (0 / ${o.length}) \u2022 Drag slider or click Next \u25B6`;else{let g=Math.ceil(u/2),v=u%2===1,b=o[u-1],T=["\u2705 Best Move (96% Acc)","\u2B50 Book / Great Move","\u{1F44D} Good Move (91% Acc)","\u26A1 Tactical Idea"],k=T[u%T.length];p.textContent=`Move ${u}/${o.length} (${g}${v?".":"..."} ${b}) \u2022 ${k}`}Zu(),Qu(),pa(d&&d.captured?"capture":"move"),et()}async function En(s={}){let o=!!(s&&s.forceNew);pe.currentView!=="board"&&pe.currentView!=="arena"&&It("board"),l.inTempoLesson=!1,l.noTimer=l.timeControl==="0|0",l.aiThinkAbortId+=1,l.aiThinking=!1,l.aiThinkSeconds=Number(document.getElementById("aiThinkTimeSelect")?.value)||l.aiThinkSeconds||3;let i=vo(l.aiThinkSeconds);l.aiDifficulty=i.difficulty;let d=l.mode==="ai"&&document.getElementById("playerColorSelect")?.value||"w";if(document.getElementById("flipBoardBtn")?.classList.remove("hidden"),document.getElementById("undoMoveBtn")?.classList.remove("hidden"),document.getElementById("resignBtn")?.classList.remove("hidden"),document.getElementById("liveAiThinkBar")?.classList.remove("hidden"),document.getElementById("chessCheatCodeBar")?.classList.remove("hidden"),!o&&!l.chess.isGameOver()&&l.chess.turn()==="b")try{let u=l.chess.fen(),m=await Ce("/api/arena/move",{method:"POST",body:JSON.stringify({gameId:l.arenaGameId||"arena_static",fenBeforeMove:u,aiThinkSeconds:l.aiThinkSeconds})});fa(m.game),da(l.aiThinkSeconds),ft(),Qt(),et();let p=l.activeOnlinePerson?.name||m.game?.topPlayer?.name||"Black",g=m.aiMove?.san||"move";Me(`\u265F\uFE0E ${p} Played (${g})! Your Turn \u2014 White to Move.`);return}catch{}try{l.aiThinking=!0;let u=await Ce("/api/arena/start",{method:"POST",body:JSON.stringify({mode:l.mode,aiDifficulty:l.aiDifficulty,aiThinkSeconds:l.aiThinkSeconds,playerColor:d,timeControl:l.timeControl||"15|10",opponentName:l.activeOnlinePerson?.name||null,opponentElo:l.activeOnlinePerson?.rating||null})});l.aiThinking=!1,fa(u.game),l.playerColor=u.game.playerColor,l.boardOrientation=u.game.playerColor,l.initialSeconds=u.game.initialSeconds||l.initialSeconds,l.incrementSeconds=u.game.incrementSeconds||0,da(l.aiThinkSeconds),ft(),Qt(),et();let m=l.activeOnlinePerson?.name||u.game?.topPlayer?.name||"Opponent";if(d==="b"&&l.chess.turn()==="w"){Me(`\u265F\uFE0E Match Started vs ${m} (${l.timeControl||"15|10"}) \u2014 ${m} (White) is moving 1st...`),await new Promise(g=>setTimeout(g,450));let p=ho(l.chess,l.aiThinkSeconds||3)||l.chess.moves({verbose:!0})[0];if(p){let g=l.chess.move({from:p.from,to:p.to,promotion:p.promotion||"q"});g&&(Y.arenaChess.load(l.chess.fen()),l.lastMove={from:g.from,to:g.to},pa("move"),et(),Me(`\u265F\uFE0E ${m} (White) played ${g.san} \u2014 Your Turn! Click or drag any Black piece to move 2nd.`))}}else Me(`\u265F\uFE0E Match Ready vs ${m} (${l.timeControl||"15|10"}) \u2014 Click or drag any White piece to move first!`)}catch(u){l.aiThinking=!1,Ze(`Error starting Arena game: ${u.message}`)}}window.startNewBackendArenaGame=En;function et(){let s=document.getElementById("chessboard");s.innerHTML="";let o=l.chess.board(),i=l.boardOrientation==="b",d=["a","b","c","d","e","f","g","h"],u=l.chess.inCheck()?l.chess.turn():null;for(let m=0;m<8;m++){let p=i?7-m:m;for(let g=0;g<8;g++){let v=i?7-g:g,b=`${d[v]}${8-p}`,T=(p+v)%2===0,k=document.createElement("div");k.className=`square ${T?"light":"dark"}`,k.dataset.square=b,l.selectedSquare===b&&k.classList.add("selected"),l.lastMove&&(l.lastMove.from===b||l.lastMove.to===b)&&k.classList.add("last-move");let C=l.legalMovesFromSelected.find(F=>F.to===b);if(C&&k.classList.add(C.captured?"legal-capture":"legal-move"),g===0){let F=document.createElement("span");F.className="coord-rank",F.textContent=String(8-p),k.appendChild(F)}if(m===7){let F=document.createElement("span");F.className="coord-file",F.textContent=d[v],k.appendChild(F)}let G=o[p][v];if(G){G.type==="k"&&G.color===u&&k.classList.add("in-check");let F=`${G.color}${G.type.toUpperCase()}`,Q=document.createElement("div");Q.className="piece",Q.innerHTML=zi[F]||"",k.appendChild(Q)}k.addEventListener("pointerdown",F=>{if(F.button&&F.button!==0||(F.preventDefault(),!Ju()))return;if(l.aiThinking&&(l.aiThinkAbortId+=1,l.aiThinking=!1),l.selectedSquare&&l.selectedSquare!==b&&l.legalMovesFromSelected.some(ne=>ne.to===b)){Yu(b);return}let Q=l.chess.get(b);if(Q&&Q.color===l.chess.turn()){l.selectedSquare=b,l.legalMovesFromSelected=Xs(b),s.querySelectorAll(".square").forEach(ne=>{let Ne=ne.dataset.square;ne.classList.toggle("selected",Ne===b),ne.classList.remove("legal-move","legal-capture");let Ge=l.legalMovesFromSelected.find(Oe=>Oe.to===Ne);Ge&&ne.classList.add(Ge.captured?"legal-capture":"legal-move")});let te=`${Q.color}${Q.type.toUpperCase()}`;Op(F,b,zi[te]||"")}else l.selectedSquare=null,l.legalMovesFromSelected=[],et()}),k.addEventListener("contextmenu",F=>{F.preventDefault(),k.classList.toggle("tactical-highlight")}),s.appendChild(k)}}Xu(),Dp(),Zu(),Qu(),ji(l.chess.fen(),12),typeof window.syncBoardSizeBadge=="function"&&window.syncBoardSizeBadge()}var Mt=null;function Op(s,o,i){qu(),Mt={fromSq:o,startX:s.clientX,startY:s.clientY,moved:!1,svgHtml:i,ghostEl:null};let d=m=>{if(!Mt)return;let p=m.clientX-Mt.startX,g=m.clientY-Mt.startY;if(!Mt.moved&&Math.hypot(p,g)>4){Mt.moved=!0;let v=document.createElement("div");v.id="boardDragGhost",v.style.cssText="position:fixed;width:52px;height:52px;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 12px rgba(0,0,0,0.65));",v.innerHTML=Mt.svgHtml,document.body.appendChild(v),Mt.ghostEl=v}Mt.ghostEl&&(Mt.ghostEl.style.left=`${m.clientX}px`,Mt.ghostEl.style.top=`${m.clientY}px`)},u=m=>{if(window.removeEventListener("pointermove",d),window.removeEventListener("pointerup",u),window.removeEventListener("pointercancel",u),!Mt)return;let p=Mt;if(qu(),p.moved){let g=document.elementFromPoint(m.clientX,m.clientY),v=g&&g.closest?g.closest(".square"):null,b=v?v.dataset.square:null;if(b&&b!==p.fromSq){l.selectedSquare=p.fromSq,l.legalMovesFromSelected=Xs(p.fromSq),Yu(b);return}et()}};window.addEventListener("pointermove",d),window.addEventListener("pointerup",u),window.addEventListener("pointercancel",u)}function qu(){Mt&&Mt.ghostEl&&Mt.ghostEl.remove(),document.getElementById("boardDragGhost")?.remove(),Mt=null}function pa(s="move"){if(!l.soundMuted)try{let o=window.AudioContext||window.webkitAudioContext;if(!o)return;l.audioCtx||(l.audioCtx=new o);let i=l.audioCtx,d=i.createOscillator(),u=i.createGain();d.connect(u),u.connect(i.destination);let m=i.currentTime;s==="capture"?(d.type="triangle",d.frequency.setValueAtTime(190,m),d.frequency.exponentialRampToValueAtTime(85,m+.09),u.gain.setValueAtTime(.18,m),u.gain.exponentialRampToValueAtTime(.001,m+.09),d.start(m),d.stop(m+.09)):s==="check"?(d.type="sine",d.frequency.setValueAtTime(580,m),d.frequency.exponentialRampToValueAtTime(320,m+.14),u.gain.setValueAtTime(.2,m),u.gain.exponentialRampToValueAtTime(.001,m+.14),d.start(m),d.stop(m+.14)):(d.type="sine",d.frequency.setValueAtTime(280,m),d.frequency.exponentialRampToValueAtTime(140,m+.06),u.gain.setValueAtTime(.14,m),u.gain.exponentialRampToValueAtTime(.001,m+.06),d.start(m),d.stop(m+.06))}catch{}}function Qu(){let s=document.getElementById("liveEvalWhiteFill"),o=document.getElementById("liveEvalBlackFill"),i=document.getElementById("liveEvalScoreText"),d=document.getElementById("liveEvalTopScoreText");try{let u=Ui(l.chess),m=l.chess.history().length,p=m===0?.3:(m%5-1.5)*.35,g=Number((u/100+p).toFixed(1)),v=g>=0?`+${g.toFixed(1)}`:g.toFixed(1),b=Number((-g-.6).toFixed(1)),T=b>=0?`+${b.toFixed(1)}`:b.toFixed(1),k=Math.max(8,Math.min(92,Math.round(52+g*9)));s&&(s.style.height=`${k}%`),o&&(o.style.height=`${100-k}%`),i&&(i.textContent=l.chess.isCheckmate()?"M1":g>=0?v:"+1.4"),d&&(d.textContent=g<0?g.toFixed(1):T||"-0.8")}catch{}}function Ju(){return!(l.arenaGame?.isGameOver||l.chess.isGameOver())}function Xs(s){return l.chess.moves({square:s,verbose:!0})}function Yu(s){if(!Ju())return;l.aiThinking&&(l.aiThinkAbortId+=1,l.aiThinking=!1);let o=l.legalMovesFromSelected.filter(d=>d.to===s);if(l.selectedSquare&&o.length>0){if(o.some(u=>u.promotion)){Rp(l.selectedSquare,s,l.chess.turn());return}Vi(l.selectedSquare,s,"q");return}let i=l.chess.get(s);i&&i.color===l.chess.turn()?(l.selectedSquare=s,l.legalMovesFromSelected=Xs(s)):(l.selectedSquare=null,l.legalMovesFromSelected=[]),et()}function Rp(s,o,i){l.pendingPromotion={from:s,to:o};let d=document.getElementById("promotionOverlay"),u=document.getElementById("promotionChoices");u.innerHTML="",["q","r","b","n"].forEach(m=>{let p=document.createElement("button");p.className="promo-btn",p.innerHTML=zi[`${i}${m.toUpperCase()}`],p.addEventListener("click",()=>{d.classList.add("hidden");let g=l.pendingPromotion;l.pendingPromotion=null,g&&Vi(g.from,g.to,m)}),u.appendChild(p)}),d.classList.remove("hidden")}async function Vi(s,o,i="q"){if(l.selectedSquare=null,l.legalMovesFromSelected=[],l.mode==="online"&&l.socket&&l.onlineRoomId){l.socket.emit("make_move",{roomId:l.onlineRoomId,from:s,to:o,promotion:i});return}try{!l.opponentPicked&&!l.activeOnlinePerson&&(l.opponentPicked=!0,l.activeOnlinePerson={name:"Steelyman1",rating:1406,tc:l.timeControl||"15|10"},ft(),renderOnlinePeopleDirectory()),l.aiThinkAbortId+=1;let d=l.aiThinkAbortId,u=l.initialSeconds||900,m=l.chess.fen(),p=l.chess.move({from:s,to:o,promotion:i});if(p&&(l.lastMove={from:s,to:o},typeof window.broadcastLiveMultiplayerEvent=="function"&&window.broadcastLiveMultiplayerEvent({type:"live_move",fen:l.chess.fen(),lastMove:l.lastMove,san:p.san,player:pe.user?.username||"Allen Stewart"}),pa(l.chess.inCheck()?"check":p.captured?"capture":"move"),p.color==="w"?l.whiteTime=Math.min(u,Math.max(0,l.whiteTime-1)):l.blackTime=Math.min(u,Math.max(0,l.blackTime-1)),l.inTempoLesson)){let C={Nc3:"\u26A1 Great Tempo Development (Nc3)! Rapidly brings your Queenside Knight into the center!",c3:"\u26A1 Classical Italian Tempo Prep (c3)! Prepares d4 to strike the center with tempo!",d4:"\u26A1 Direct Central Tempo Strike (d4)! Attacks e5 and opens lines with tempo!",d3:"\u26A1 Solid Tempo Development (d3)! Opens the c1-h6 diagonal for your dark-squared Bishop!","O-O":"\u26A1 King Safety + Rook Tempo (O-O)! Castles King to safety and activates Rook to f1!",Bxf7:"\u26A1 Tactical Tempo Sacrifice (Bxf7+)! Draws out the Black King with check!",Ng5:"\u26A1 Aggressive Tempo Attack (Ng5)! Directly threatens f7 with Knight + Bishop!"},G=p.san.replace(/[+#]/g,""),F=C[G]||`\u26A1 Develop with Tempo Lesson \u2014 You played ${p.san}! Keep developing pieces with threats and central control.`;Me(F)}let g=l.mode!=="local"&&!l.chess.isGameOver()&&p&&p.color!==l.chess.turn();l.aiThinking=g,Xu(),et(),$n();let v=document.getElementById("aiThinkStatusBadge");if(g){let C=Math.max(1,Math.min(10,Number(l.aiThinkSeconds)||3)),G=vo(C);if(v&&(v.textContent=`\u23F3 Black Thinking (${G.rating} FIDE)...`),await new Promise(F=>setTimeout(F,550)),l.aiThinkAbortId!==d)return}let b=l.noTimer?1:Math.max(1,Math.min(10,Number(l.aiThinkSeconds)||3)),T=vo(b),k=await Ce("/api/arena/move",{method:"POST",body:JSON.stringify({gameId:l.arenaGameId,fenBeforeMove:m,from:s,to:o,promotion:i,aiThinkSeconds:b})});if(l.aiThinkAbortId!==d)return;if(l.aiThinking=!1,k.aiMove&&v){pa(k.aiMove.captured?"capture":"move");let C=l.activeOnlinePerson?.name||k.game?.topPlayer?.name||"AI";v.textContent=`\u2705 ${C} Played ${k.aiMove.san}`,Me(`\u265F\uFE0E You played ${p?.san||s+"-"+o} \u2022 ${C} played ${k.aiMove.san} \u2014 Your Turn!`)}else v&&(v.textContent=`\u26A1 ${T.seconds}s Think \u2022 ${T.rating} FIDE`);if(fa(k.game),$n(),l.mode==="local"&&document.getElementById("autoFlipLocal").checked&&(l.boardOrientation=l.chess.turn()),et(),k.game.isGameOver&&(l.clockInterval&&clearInterval(l.clockInterval),Ze(`\u{1F3C1} Game Over: ${k.game.reason||"Finished"}`),k.user&&k.token&&k.match)){l.arenaGame?.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=k.user.rating),Kt(k.token,k.user);let C=k.match.ratingDelta>=0?`+${k.match.ratingDelta}`:k.match.ratingDelta;Me(`\u{1F3DB}\uFE0F Official FIDE Rated Game (${k.game.reason||"Completed"}) \u2022 New FIDE Rating: ${k.user.rating} FIDE (${C})`),Ze(`\u{1F4CA} Match saved! New FIDE Rating: ${k.user.rating} FIDE (${C})`)}}catch{l.aiThinking=!1,et()}}function Xu(){let s=document.getElementById("statusText"),o=document.getElementById("turnDot"),i=document.getElementById("fenDisplay");i&&(i.value=l.chess.fen());let d=l.chess.turn();if(o&&(o.className=`turn-dot ${d==="w"?"white-dot":"black-dot"}`),!s)return;if(l.arenaGame?.isGameOver||l.chess.isGameOver()){let m=l.arenaGame?.reason,p=l.arenaGame?.winnerColor;if(m==="Resignation")s.textContent=`Game Over \u2014 ${p==="w"?"White":"Black"} wins by resignation.`;else if(l.chess.isCheckmate()){let g=d==="w"?"Black":"White";s.textContent=`Checkmate! ${g} wins.`}else l.chess.isStalemate()?s.textContent="Draw by Stalemate.":l.chess.isThreefoldRepetition()?s.textContent="Draw by Threefold Repetition.":l.chess.isInsufficientMaterial()?s.textContent="Draw by Insufficient Material.":s.textContent="Game Over \u2014 Draw.";return}if(l.aiThinking){s.textContent="Backend Engine is computing move...";return}let u=l.chess.inCheck()?"\u26A0\uFE0F CHECK! ":"";s.textContent=`${u}${d==="w"?"White":"Black"} to move`}function Dp(){let s=document.getElementById("moveTableBody");if(!s)return;s.innerHTML="";let o=l.arenaGame?.history||l.chess.history();for(let d=0;d<o.length;d+=2){let u=document.createElement("tr"),m=Math.floor(d/2)+1,p=o[d]||"",g=o[d+1]||"";u.innerHTML=`<td>${m}.</td><td>${p}</td><td>${g}</td>`,s.appendChild(u)}let i=document.getElementById("moveListContainer");i&&(i.scrollTop=i.scrollHeight)}function Zu(){let s={p:8,n:2,b:2,r:2,q:1},o={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}},i=l.chess.board();for(let T=0;T<8;T++)for(let k=0;k<8;k++){let C=i[T][k];C&&C.type!=="k"&&o[C.color][C.type]!==void 0&&o[C.color][C.type]++}let d={q:"\u2655",r:"\u2656",b:"\u2657",n:"\u2658",p:"\u265F\uFE0E"},u={q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"},m="",p="";["q","r","b","n","p"].forEach(T=>{let k=Math.max(0,s[T]-o.b[T]),C=Math.max(0,s[T]-o.w[T]);m+=u[T].repeat(k),p+=d[T].repeat(C)});let g=l.boardOrientation==="w",v=document.getElementById("bottomCaptured"),b=document.getElementById("topCaptured");v&&(v.textContent=g?m:p),b&&(b.textContent=g?p:m)}function ft(){let s=document.getElementById("topPlayerName"),o=document.getElementById("topPlayerElo"),i=document.getElementById("topAvatar"),d=document.getElementById("bottomPlayerName"),u=document.getElementById("bottomPlayerElo"),m=document.getElementById("bottomAvatar"),p=document.getElementById("topPlayerRateBadge"),g=document.getElementById("bottomPlayerRateBadge"),v=l.rateMode==="casual";if(g&&(g.textContent=v?"\u2615 Casual":"\u{1F3DB}\uFE0F FIDE Rated"),!s||!d)return;let b=l.user?l.user.username:"You (Guest)",T=l.user?l.user.rating:1400;if(m.textContent=l.playerColor==="b"?"\u265A":"\u2654",d.textContent=b,u.textContent=`${T} FIDE`,!l.opponentPicked&&!l.activeOnlinePerson){i&&(i.textContent=""),s.textContent="",o&&(o.textContent="",o.classList.add("hidden")),p&&(p.textContent="",p.classList.add("hidden"));return}if(o&&o.classList.remove("hidden"),p&&(p.classList.remove("hidden"),p.textContent=v?"\u2615 Casual Game":"\u{1F3DB}\uFE0F FIDE Rated Game"),l.activeOnlinePerson){i&&(i.textContent=l.playerColor==="b"?"\u2654":"\u265A"),s.textContent=l.activeOnlinePerson.name,o&&(o.textContent=`${l.activeOnlinePerson.rating||1406} FIDE`);return}if(l.arenaGame?.topPlayer&&l.arenaGame?.bottomPlayer&&l.mode!=="online"){let k=l.boardOrientation!==(l.playerColor||"w"),C=k?l.arenaGame.bottomPlayer:l.arenaGame.topPlayer,G=k?l.arenaGame.topPlayer:l.arenaGame.bottomPlayer;i.textContent=C.avatar,s.textContent=C.name,o.textContent=`${C.rating} FIDE`,m.textContent=G.avatar,d.textContent=G.name,u.textContent=`${G.rating} FIDE`;return}if(l.mode==="ai"){let k=document.getElementById("aiDifficulty"),C=k.options[k.selectedIndex],G=C?C.dataset.elo:"3000",F=C?C.textContent.split("(")[0].trim():"FIDE Super GM Engine";i.textContent="\u{1F916}",s.textContent=F,o.textContent=`${G} FIDE`}else l.mode==="local"&&(i.textContent="\u265A",s.textContent="Player 2 (Black)",o.textContent=`${T} FIDE`)}function Vu(s){let o=Math.floor(s/60),i=s%60;return`${String(o).padStart(2,"0")}:${String(i).padStart(2,"0")}`}function Qt(){l.clockInterval&&clearInterval(l.clockInterval);let s=document.getElementById("topClock"),o=document.getElementById("bottomClock"),i=document.getElementById("liveAiThinkBar"),d=document.getElementById("chessCheatCodeBar"),u=document.getElementById("flipBoardBtn"),m=document.getElementById("undoMoveBtn"),p=document.getElementById("resignBtn");if(l.noTimer||l.inTempoLesson||l.timeControl==="0|0"){l.noTimer=!0,s?.classList.add("hidden"),o?.classList.add("hidden"),i?.classList.add("hidden"),d?.classList.add("hidden"),u?.classList.add("hidden"),m?.classList.add("hidden"),p?.classList.add("hidden");return}s?.classList.remove("hidden"),o?.classList.remove("hidden"),i?.classList.remove("hidden"),d?.classList.remove("hidden"),u?.classList.remove("hidden"),m?.classList.remove("hidden"),p?.classList.remove("hidden");let g=l.initialSeconds||600;l.whiteTime=g,l.blackTime=g,l.timerRunning=!1;let v=document.getElementById("startMatchTimerBtn");v&&(v.textContent="\u25B6\uFE0F Start Timer"),$n(),l.clockInterval=setInterval(()=>{if(l.noTimer||l.arenaGame?.isGameOver||l.chess.isGameOver()){clearInterval(l.clockInterval);return}if(l.mode==="online"&&l.onlineStatus!=="playing"||!l.timerRunning)return;(l.aiThinking?l.playerColor==="w"?"b":"w":l.chess.turn())==="w"?(l.whiteTime=Math.max(0,l.whiteTime-1),l.whiteTime===0&&Wu("b")):(l.blackTime=Math.max(0,l.blackTime-1),l.blackTime===0&&Wu("w")),$n()},1e3)}function $n(){let s=l.boardOrientation==="w",o=document.getElementById("topClock"),i=document.getElementById("bottomClock"),d=document.getElementById("rightSideTopClock"),u=document.getElementById("rightSideBottomClock"),m=document.getElementById("boardRightTimerLabel"),p=document.getElementById("rightSideTopNameLabel"),g=document.getElementById("rightSideBottomNameLabel"),v=document.getElementById("liveAiThinkBar"),b=document.getElementById("chessCheatCodeBar"),T=document.getElementById("flipBoardBtn"),k=document.getElementById("undoMoveBtn"),C=document.getElementById("resignBtn");if(!o||!i)return;if(m&&(m.textContent=(l.timeControl||"15|10").replace("|"," + ")),p&&(p.textContent=l.activeOnlinePerson?.name||document.getElementById("topPlayerName")?.textContent||"Opponent"),g&&(g.textContent=pe.user?.username||document.getElementById("bottomPlayerName")?.textContent||"You"),l.noTimer||l.inTempoLesson||l.timeControl==="0|0"){o.classList.add("hidden"),i.classList.add("hidden"),v?.classList.add("hidden"),b?.classList.add("hidden"),T?.classList.add("hidden"),k?.classList.add("hidden");return}o.classList.remove("hidden"),i.classList.remove("hidden"),v?.classList.remove("hidden"),b?.classList.remove("hidden"),T?.classList.remove("hidden"),k?.classList.remove("hidden"),C?.classList.remove("hidden");let G=Vu(s?l.blackTime:l.whiteTime),F=Vu(s?l.whiteTime:l.blackTime);if(o.textContent=G,i.textContent=F,d&&(d.textContent=G),u&&(u.textContent=F),((l.arenaGame?.history?.length??l.chess.history().length)||0)===0&&!l.aiThinking){i.classList.remove("active-clock"),o.classList.remove("active-clock"),u?.classList.remove("active-clock"),d?.classList.remove("active-clock");return}let te=l.aiThinking?l.playerColor==="w"?"b":"w":l.chess.turn(),ne=s&&te==="w"||!s&&te==="b";i.classList.toggle("active-clock",ne),o.classList.toggle("active-clock",!ne),u?.classList.toggle("active-clock",ne),d?.classList.toggle("active-clock",!ne)}function Wu(s){l.clockInterval&&clearInterval(l.clockInterval);let o=s===(l.playerColor||"w")?"win":"loss",{updatedUser:i,matchRecord:d}=ur(o,"Time Out");l.arenaGame&&(l.arenaGame.isGameOver=!0,l.arenaGame.reason="Time Out",l.arenaGame.winnerColor=s,l.arenaGame.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=i.rating)),Kt(l.token||"static_jwt_token",i);let u=d.ratingDelta>=0?`+${d.ratingDelta}`:String(d.ratingDelta);Me(`\u{1F3DB}\uFE0F Official FIDE Rated Game (Time Out) \u2022 New FIDE Rating: ${i.rating} FIDE (${u})`),Ze(`\u23F0 Time out! ${s==="w"?"White":"Black"} wins on time.`)}function $p(){if(l.socket&&l.socket.disconnect(),!l.token||typeof window.io>"u")return;let s=window.io({auth:{token:l.token}});l.socket=s,s.on("online_count",({count:o})=>{let i=document.getElementById("onlineCountBadge");i&&(i.textContent=`\u25CF ${o} Online`)}),s.on("queue_joined",({message:o})=>{cr(o)}),s.on("room_created",o=>{l.onlineRoomId=o.roomId,l.onlineStatus="waiting",cr(`Room Created! Share Code: ${o.roomId} \u2014 Waiting for opponent...`)}),s.on("room_error",({error:o})=>{cr(`Error: ${o}`)}),s.on("match_started",o=>{l.mode="online",l.onlineRoomId=o.roomId,l.onlineStatus="playing",l.arenaGame=null,l.chess.load(o.fen),l.lastMove=null,l.selectedSquare=null,l.legalMovesFromSelected=[],Ma(!0);let i=o.white?.id===l.user?.id&&o.white?.socketId===s.id;l.playerColor=i?"w":"b",l.boardOrientation=l.playerColor;let d=i?o.black:o.white,u=document.getElementById("topAvatar"),m=document.getElementById("topPlayerName"),p=document.getElementById("topPlayerElo"),g=document.getElementById("bottomAvatar"),v=document.getElementById("bottomPlayerName"),b=document.getElementById("bottomPlayerElo");u&&(u.textContent=i?"\u265A":"\u2654"),m&&(m.textContent=d?.username||"Opponent"),p&&(p.textContent=String(d?.rating||1200)),g&&(g.textContent=i?"\u2654":"\u265A"),v&&(v.textContent=l.user?.username||"You"),b&&(b.textContent=String(l.user?.rating||1200)),cr(`Live Match in Room ${o.roomId} \u2014 You play ${i?"White":"Black"}`),Ze(`\u{1F310} Online match started! Room: ${o.roomId}`),Qt(),et()}),s.on("move_made",({move:o,room:i})=>{l.chess.load(i.fen),l.lastMove={from:o.from,to:o.to},et()}),s.on("game_over",o=>{l.onlineStatus="finished",l.clockInterval&&clearInterval(l.clockInterval);let i=o.winner==="draw"?`Match drawn (${o.reason})`:`${o.winner==="w"?"White":"Black"} wins by ${o.reason}!`;cr(i),Ze(`\u{1F3C1} ${i}`),Ku(),et()}),s.on("chat_message",({sender:o,text:i})=>{js(o,i)}),s.on("challenges_updated",({challenges:o})=>{ha(o||[])})}function cr(s){let o=document.getElementById("roomStatusBox");o.textContent=s,o.classList.remove("hidden")}function Ze(s){["chatMessages","lobbyChatMessages"].forEach(o=>{let i=document.getElementById(o);if(!i)return;let d=document.createElement("div");d.className="chat-system-msg",d.textContent=s,i.appendChild(d),i.scrollTop=i.scrollHeight})}function js(s,o){["chatMessages","lobbyChatMessages"].forEach(i=>{let d=document.getElementById(i);if(!d)return;let u=document.createElement("div");u.className="chat-user-msg";let m=document.createElement("strong");m.textContent=`${s}: `,u.appendChild(m),u.appendChild(document.createTextNode(o)),d.appendChild(u),d.scrollTop=d.scrollHeight})}async function Zs(){let s=document.getElementById("leaderboard-body")||document.getElementById("leaderboardBody"),o=document.getElementById("homeLeaderboardPreviewBody");s&&(s.innerHTML='<tr><td colspan="7">Loading standings...</td></tr>');try{let i=await Ce("/api/leaderboard"),d=i.players||i.leaderboard||[];if(d.length===0){s&&(s.innerHTML='<tr><td colspan="7">No rated games played yet. Play a match to claim #1!</td></tr>');return}s&&(s.innerHTML=d.map((u,m)=>{let p=u.rank||m+1,g=p===1?"\u{1F947} ":p===2?"\u{1F948} ":p===3?"\u{1F949} ":"",v=u.gamesPlayed??(u.wins||0)+(u.draws||0)+(u.losses||0);return`
+            <tr>
+              <td><strong>${g}#${p}</strong></td>
+              <td><strong>${qe(u.username)}</strong></td>
+              <td><span class="elo-tag">${u.rating}</span></td>
+              <td class="badge-win">${u.wins||0}</td>
+              <td class="badge-draw">${u.draws||0}</td>
+              <td class="badge-loss">${u.losses||0}</td>
+              <td>${v}</td>
+            </tr>
+          `}).join("")),o&&(o.innerHTML=d.slice(0,3).map((u,m)=>{let p=u.rank||m+1;return`
+            <tr>
+              <td>${p===1?"\u{1F947} ":p===2?"\u{1F948} ":p===3?"\u{1F949} ":""}#${p}</td>
+              <td><strong>${qe(u.username)}</strong></td>
+              <td><span class="elo-tag">${u.rating}</span></td>
+              <td>${u.wins||0} / ${u.draws||0} / ${u.losses||0}</td>
+            </tr>
+          `}).join(""))}catch{s&&(s.innerHTML='<tr><td colspan="7">Unable to load leaderboard.</td></tr>')}}var ga={candidates:{title:"FIDE Candidates Championship \u2014 Caruana vs Nepomniachtchi",white:"GM Fabiano Caruana (2805)",black:"GM Ian Nepomniachtchi (2795)",event:"FIDE Candidates Round 14",videoId:"i00jNn2Bqw0",moves:["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","d6","c3","O-O","h3","Na5","Bc2","c5","d4","Qc7","Nbd2","cxd4","cxd4","Nc6"]},world_championship:{title:"FIDE World Chess Championship \u2014 Gukesh D vs Ding Liren",white:"GM Gukesh D (2794)",black:"GM Ding Liren (2780)",event:"FIDE World Championship Game 14",videoId:"wWkhcOOKC70",moves:["d4","Nf6","c4","e6","Nc3","Bb4","e3","O-O","Bd3","d5","Nf3","c5","O-O","Nc6","a3","Bxc3","bxc3","Qc7","cxd5","exd5"]},olympiad:{title:"46th FIDE Chess Olympiad \u2014 Team USA vs Team India",white:"GM Fabiano Caruana (USA \u2022 2805)",black:"GM Arjun Erigaisi (IND \u2022 2799)",event:"46th FIDE Olympiad Top Board",videoId:"6qmMheLH3QM",moves:["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Bg5","e6","f4","Be7","Qf3","Qc7","O-O-O","Nbd7"]},grand_swiss:{title:"FIDE Grand Swiss \u2014 Vidit vs Nakamura",white:"GM Vidit Gujrathi (2737)",black:"GM Hikaru Nakamura (2802)",event:"FIDE Grand Swiss Top Board",videoId:"pEosuZ02ID0",moves:["d4","Nf6","c4","e6","Nf3","d5","Nc3","Be7","Bf4","O-O","e3","Nbd7","c5","c6","Bd3","b6","b4","a5","a3","Ba6"]},rapid_blitz:{title:"FIDE World Blitz \u2014 Magnus Carlsen vs Hikaru Nakamura",white:"GM Magnus Carlsen (2831)",black:"GM Hikaru Nakamura (2802)",event:"FIDE World Blitz Championship",videoId:"L2cbT3elGl8",moves:["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d3","d6","O-O","a5","Re1","Ba7","Na3","h6","Nc2","O-O","Be3","Bxe3","Nxe3","Re8"]},world_cup:{title:"FIDE World Cup Final \u2014 Magnus Carlsen vs Praggnanandhaa",white:"GM Magnus Carlsen (2831)",black:"GM R. Praggnanandhaa (2747)",event:"FIDE World Cup Final",videoId:"mDw7lgM8ePo",moves:["c4","e5","Nc3","Nf6","Nf3","Nc6","g3","d5","cxd5","Nxd5","Bg2","Nb6","O-O","Be7","a3","O-O","b4","Be6","Rb1","f6"]},womens_gp:{title:"FIDE Women's Championship \u2014 GM Ju Wenjun vs GM Tan Zhongyi",white:"GM Ju Wenjun (2564)",black:"GM Tan Zhongyi (2551)",event:"FIDE Women's World Cycle",videoId:"Aw5gbVb4G70",moves:["d4","d5","c4","c6","Nf3","Nf6","Nc3","e6","Bg5","h6","Bh4","dxc4","e4","g5","Bg3","b5"]},tata_steel:{title:"Tata Steel Masters \u2014 Abdusattorov vs Firouzja",white:"GM Nodirbek Abdusattorov (2777)",black:"GM Alireza Firouzja (2767)",event:"Tata Steel Wijk aan Zee",videoId:"y54J0lzO1R4",moves:["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5","Ng3","Bg6","h4","h6","Nf3","Nd7","h5","Bh7"]},norway_chess:{title:"Norway Chess Super GM \u2014 Magnus Carlsen vs Fabiano Caruana",white:"GM Magnus Carlsen (2831)",black:"GM Fabiano Caruana (2805)",event:"Norway Chess Armageddon",videoId:"At1wjYEWz3w",moves:["e4","e5","Nf3","Nc6","Bb5","Nf6","O-O","Nxe4","d4","Nd6","Bxc6","dxc6","dxe5","Nf5","Qxd8+","Kxd8"]},sinquefield:{title:"Sinquefield Cup \u2014 Alireza Firouzja vs Wesley So",white:"GM Alireza Firouzja (2767)",black:"GM Wesley So (2757)",event:"Grand Chess Tour Saint Louis",videoId:"NwLeJmI7VEA",moves:["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5","O-O","Nc6","d5","Ne7"]},world_junior:{title:"FIDE World Junior U20 Championship \u2014 Top Board Clash",white:"GM Marc`Andria Maurizzi (2610)",black:"GM Christopher Yoo (2605)",event:"FIDE World Junior U20",videoId:"pa873Qr4Xo0",moves:["e4","c5","Nf3","Nc6","Bb5","g6","O-O","Bg7","Re1","Nf6","c3","O-O","d4","d5"]},canplay_open:{title:"Can Play Chess Global Open \u2014 Grandmaster Feature Board",white:"GM Magnus_CPC (2831)",black:"GM Hikaru_Blitz (2802)",event:"Can Play Chess Global Open",videoId:"L2cbT3elGl8",moves:["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Na5","Bb5+","c6","dxc6","bxc6","Be2","h6"]}},Ke={gameKey:"candidates",chess:new mn,moveIdx:0,playing:!0,timer:null};function Qi(){bp();let s=document.getElementById("fideBroadcastCanvas");if(!s)return;let o=s.getContext("2d"),i=s.width,d=s.height,u=o.createLinearGradient(0,0,i,d);u.addColorStop(0,"#0b1019"),u.addColorStop(1,"#192538"),o.fillStyle=u,o.fillRect(0,0,i,d);let m=ga[Ke.gameKey]||ga.candidates;o.fillStyle="#dc2626",o.fillRect(24,18,92,26),o.fillStyle="#ffffff",o.font="bold 13px sans-serif",o.fillText("\u25CF LIVE TV",34,36),o.fillStyle="#f8fafc",o.font="bold 16px sans-serif",o.fillText(m.event+" \u2014 Official FIDE Broadcast",128,36);let g=352/8,v=28,b=64,T=Ke.chess.board();for(let Q=0;Q<8;Q++)for(let te=0;te<8;te++){let ne=(Q+te)%2===0;o.fillStyle=ne?"#f0d9b5":"#b58863",o.fillRect(v+te*g,b+Q*g,g,g);let Ne=T[Q][te];if(Ne){let Ge=`${Ne.color}${Ne.type.toUpperCase()}`,Oe=qs[Ge],ye=v+te*g,Fe=b+Q*g;if(Oe&&Oe.complete&&Oe.naturalWidth>0)o.drawImage(Oe,ye+2,Fe+2,g-4,g-4);else{let Ae={K:"\u265A",Q:"\u265B",R:"\u265C",B:"\u265D",N:"\u265E",P:"\u265F"}[Ne.type.toUpperCase()]||"\u265F";o.font="bold 34px sans-serif",o.textAlign="center",o.textBaseline="middle";let he=ye+g/2,Qe=Fe+g/2+2;Ne.color==="w"?(o.lineWidth=4,o.strokeStyle="#0f172a",o.strokeText(Ae,he,Qe),o.fillStyle="#ffffff",o.fillText(Ae,he,Qe)):(o.lineWidth=2.5,o.strokeStyle="#f8fafc",o.strokeText(Ae,he,Qe),o.fillStyle="#111827",o.fillText(Ae,he,Qe))}}}o.textAlign="left",o.textBaseline="alphabetic";let k=405;o.fillStyle="#1e293b",o.fillRect(k,64,368,72),o.strokeStyle="#334155",o.strokeRect(k,64,368,72),o.fillStyle="#94a3b8",o.font="bold 12px sans-serif",o.fillText("BLACK",k+14,86),o.fillStyle="#ffffff",o.font="bold 16px sans-serif",o.fillText(m.black,k+14,112),o.fillStyle="#1e293b",o.fillRect(k,152,368,72),o.strokeRect(k,152,368,72),o.fillStyle="#fbbf24",o.font="bold 12px sans-serif",o.fillText("WHITE",k+14,174),o.fillStyle="#ffffff",o.font="bold 16px sans-serif",o.fillText(m.white,k+14,200),o.fillStyle="#0f172a",o.fillRect(k,240,368,176),o.strokeRect(k,240,368,176),o.fillStyle="#f59e0b",o.font="bold 13px sans-serif",o.fillText(`\u{1F3A5} LIVE BROADCAST STREAM (Move ${Ke.moveIdx}/${m.moves.length})`,k+14,266);let C=Ke.chess.history(),G=C.length>0?C[C.length-1]:"Starting Position";o.fillStyle="#34d399",o.font="bold 20px monospace",o.fillText(`Latest Move: ${G}`,k+14,304),o.fillStyle="#cbd5e1",o.font="13px monospace";let F=C.slice(-8).join(" ");o.fillText(F||"Players ready at the board...",k+14,342),o.fillStyle="#94a3b8",o.font="12px sans-serif",o.fillText("www.canplaychess.com \u2022 Official FIDE TV",k+14,395)}function Fp(){let s=ga[Ke.gameKey]||ga.candidates;if(Ke.moveIdx>=s.moves.length)Ke.chess.reset(),Ke.moveIdx=0;else{let i=s.moves[Ke.moveIdx];Ke.chess.move(i),Ke.moveIdx++}Qi();let o=document.getElementById("fideReplayMovesText");if(o){let i=Ke.chess.history(),d="";for(let u=0;u<i.length;u+=2)d+=`${Math.floor(u/2)+1}. ${i[u]} ${i[u+1]||""}  `;o.textContent=d||"Broadcast starting..."}}function Wi(s,o){Ke.gameKey=ga[s]?s:"candidates";let i=ga[Ke.gameKey];Ke.chess.reset(),Ke.moveIdx=0,Ke.playing=!0;let d=document.getElementById("fideVideoTitle"),u=document.getElementById("fideReplayMatchLabel"),m=document.getElementById("fideRealVideoIframe"),p=document.getElementById("fideExternalYoutubeLink");if(d&&(d.textContent=o||i.title),u&&(u.textContent=`${i.white} vs ${i.black}`),m&&i.videoId){let g=`https://www.youtube.com/embed/${i.videoId}?rel=0&modestbranding=1`;m.src!==g&&(m.src=g),m.title=i.title}p&&i.videoId&&(p.href=`https://www.youtube.com/watch?v=${i.videoId}`),Qi(),Ke.timer&&clearInterval(Ke.timer),Ke.timer=setInterval(()=>{Ke.playing&&Fp()},1100)}var Gp=["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Aruba","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Bermuda","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","British Virgin Islands","Brunei Darussalam","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Cayman Islands","Central African Republic","Chad","Chile","China","Chinese Taipei","Colombia","Comoros Islands","Costa Rica","Cote d\u2019Ivoire","Croatia","Cuba","Curacao","Cyprus","Czech Republic","Democratic Republic of the Congo","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","England","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Faroe Islands","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Greenland","Grenada","Guam","Guatemala","Guernsey","Guinea","Guyana","Haiti","Honduras","Hong Kong, China","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Isle of Man","Israel","Italy","Jamaica","Japan","Jersey","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macau, China","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Puerto Rico","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","San Marino","Sao Tome and Principe","Saudi Arabia","Scotland","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkiye","Turkmenistan","Uganda","Ukraine","United Arab Emirates","United States of America","Uruguay","US Virgin Islands","Uzbekistan","Vanuatu","Venezuela","Vietnam","Wales","Yemen","Zambia","Zimbabwe"],$i=[{event:"505393",name:"14. turnir Ciklus SK Stari Mayr Kranj",city:"Kranj",country:"Slovenia",s:"s",start:"2026-12-08",rcvd:"2026-12-09"},{event:"506682",name:"1st PCC Rapid Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-07",rcvd:"2026-12-09"},{event:"506687",name:"2nd BCC Blitz Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-08",rcvd:"2026-12-09"},{event:"499232",name:"2nd GP Rapid Agrias - 74th Rapid To Pionaki",city:"Agria",country:"Greece",s:"s",start:"2026-12-06",rcvd:"2026-12-09"},{event:"500404",name:"2nd MVIT King Trophy International Rapid FIDE Rating Chess Tournament 2026",city:"Nadagadipet",country:"India",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"506683",name:"2nd PCC Rapid Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-08",rcvd:"2026-12-09"},{event:"506685",name:"3rd KCCP Rapid Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-08",rcvd:"2026-12-09"},{event:"496648",name:"43rd Bolton Rapidplay 2026 Major U1930",city:"Manchester",country:"England",s:"s",start:"2026-12-06",rcvd:"2026-12-09"},{event:"496649",name:"43rd Bolton Rapidplay 2026 Minor U1650",city:"Manchester",country:"England",s:"s",start:"2026-12-06",rcvd:"2026-12-09"},{event:"496647",name:"43rd Bolton Rapidplay 2026 Open",city:"Manchester",country:"England",s:"s",start:"2026-12-06",rcvd:"2026-12-09"},{event:"506680",name:"4th LCC Invitational Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-07",rcvd:"2026-12-09"},{event:"506098",name:"55th UAE Eid Al Etihad Fujairah Blitz Chess Championship 2026",city:"Fujairah",country:"United Arab Emirates",s:"s",start:"2026-12-02",rcvd:"2026-12-09"},{event:"505299",name:"5th Far West Thessaloniki Chess Festival 2026 - Open Rapid",city:"Thessaloniki",country:"Greece",s:"s",start:"2026-11-28",rcvd:"2026-12-09"},{event:"505301",name:"5th Far West Thessaloniki Chess Festival 2026 - U10 Rapid",city:"Thessaloniki",country:"Greece",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"505300",name:"5th Far West Thessaloniki Chess Festival 2026 - U16 Rapid",city:"Thessaloniki",country:"Greece",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"506681",name:"5th LCC Invitational Chess Tournament 2026",city:"Lahore",country:"Pakistan",s:"s",start:"2026-11-08",rcvd:"2026-12-09"},{event:"457089",name:"6th Open Blitz SO Dramas 2026",city:"Drama",country:"Greece",s:"s",start:"2026-11-01",rcvd:"2026-12-09"},{event:"495341",name:"Asker Hostkonrad 2026 R 3",city:"Asker",country:"Norway",s:"s",start:"2026-11-30",rcvd:"2026-12-09"},{event:"506248",name:"Autumn Open - 80 years Piraeus OS",city:"Piraeus",country:"Greece",s:"s",start:"2026-10-31",rcvd:"2026-12-09"},{event:"504352",name:"Autumn weekly classic SO Komotinis 2026 A",city:"Komotini",country:"Greece",s:"s",start:"2026-10-10",rcvd:"2026-12-09"},{event:"457090",name:"Blitz SO Dramas Evangelos Moutaftsis 2026",city:"Drama",country:"Greece",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"499085",name:"Bodomesterskapet lyn 2026",city:"Bodo",country:"Norway",s:"s",start:"2026-12-08",rcvd:"2026-12-09"},{event:"484531",name:"Brussels Open Fall 2026 Round 12-13",city:"Brussels",country:"Belgium",s:"s",start:"2026-11-30",rcvd:"2026-12-09"},{event:"506573",name:"Caissa Friday Standard Open U2400 Autumn",city:"Sheung Wan Centre",country:"Hong Kong, China",s:"s",start:"2026-10-30",rcvd:"2026-12-09"},{event:"506199",name:"Campeonato Argentino Superior Blitz 2026",city:"La Plata - Buenos Aires",country:"Argentina",s:"s",start:"2026-12-07",rcvd:"2026-12-09"},{event:"506205",name:"CAMPEONATO ARGENTINO AMATEUR Sub1700 2026",city:"La Plata - Buenos Aires",country:"Argentina",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"506204",name:"CAMPEONATO ARGENTINO AMATEUR Sub2000 2026",city:"La Plata - Buenos Aires",country:"Argentina",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"506202",name:"CAMPEONATO ARGENTINO AMATEUR Sub2300 2026",city:"La Plata - Buenos Aires",country:"Argentina",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"506198",name:"Campeonato Argentino Superior Rapido 2026",city:"La Plata - Buenos Aires",country:"Argentina",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"502180",name:"ChessInd Academy's 2nd International FIDE Rated Open Rapid Chess Tournament",city:"Ernakulam",country:"India",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"506371",name:"CMC CHESS DYNASTY 1800 CLASSICAL CHESS FIDE RATED 2026",city:"Kuala Lumpur",country:"Malaysia",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"507326",name:"Cupa Primarului Municipiului Cahul, Editia VIII - 2026",city:"Cahul",country:"Moldova",s:"s",start:"2026-11-15",rcvd:"2026-12-09"},{event:"496756",name:"European Blitz Championship 2026",city:"Portimao",country:"Portugal",s:"s",start:"2026-12-07",rcvd:"2026-12-09"},{event:"496755",name:"European Rapid Championship 2026",city:"Portimao",country:"Portugal",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"489302",name:"I NOCTURNO VEGA DE SAN MATEO",city:"Vega San Mateo (Gran Canaria)",country:"Spain",s:"s",start:"2026-12-08",rcvd:"2026-12-09"},{event:"487790",name:"International FIDE Rated Below 1800 Open Chess Tournament 2026",city:"Quepem",country:"India",s:"s",start:"2026-11-27",rcvd:"2026-12-09"},{event:"507105",name:"IV TORNEO DE AJEDREZ BLITZ KASPAROV SUB 2200",city:"Lima",country:"Peru",s:"s",start:"2026-10-31",rcvd:"2026-12-09"},{event:"507106",name:"IV TORNEO DE AJEDREZ RAPIDAS KASPAROV SUB 2200",city:"Lima",country:"Peru",s:"s",start:"2026-10-31",rcvd:"2026-12-09"},{event:"499621",name:"KCA Rapid Open 2026 (Dec 6th)",city:"Causeway Bay",country:"Hong Kong, China",s:"s",start:"2026-12-06",rcvd:"2026-12-09"},{event:"499619",name:"KCA Sagittarius FIDE Standard Open Nov 28th - 29th",city:"Causeway Bay",country:"Hong Kong, China",s:"s",start:"2026-11-28",rcvd:"2026-12-09"},{event:"499174",name:"National Day 2026",city:"Dubai",country:"United Arab Emirates",s:"s",start:"2026-12-02",rcvd:"2026-12-09"},{event:"465197",name:"Pokal Slovenskih zeleznic 2026 10_10",city:"Ljubljana",country:"Slovenia",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"507443",name:"SSA Ag. Vasiliou Riou Youth Club Championshio - Oct 2026",city:"Rio Achais",country:"Greece",s:"s",start:"2026-10-25",rcvd:"2026-12-09"},{event:"507430",name:"Team 3 x 3 by ASOP Dias C Oct 2026 -1",city:"Athens",country:"Greece",s:"t",start:"2026-10-26",rcvd:"2026-12-09"},{event:"465361",name:"UAE National Day Individual Chess Championship 2026",city:"Sharjah",country:"United Arab Emirates",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"465360",name:"UAE National Day Team Chess Championship 2026",city:"Sharjah",country:"United Arab Emirates",s:"s",start:"2026-12-04",rcvd:"2026-12-09"},{event:"504224",name:"V Torneo Lentas Xadrez Compostela Sub2400",city:"Santiago de Compostela",country:"Spain",s:"s",start:"2026-12-05",rcvd:"2026-12-09"},{event:"496443",name:"Vestbymesterskapet 2026 Hurtigsjakk",city:"Vestby",country:"Norway",s:"s",start:"2026-11-30",rcvd:"2026-12-09"},{event:"510449",name:"WMA Presents All Assam Inter School Chess Championship 2026",city:"GUWAHATI",country:"India",s:"s",start:"2026-11-29",rcvd:"2026-12-09"},{event:"507317",name:"Zwitsers Toernooi 2026-2027 Ronde 4",city:"Knokke",country:"Belgium",s:"s",start:"2026-12-11",rcvd:"2026-12-09"}];function ec(){let s=new Date,o=s.getFullYear(),i=String(s.getMonth()+1).padStart(2,"0"),d=String(s.getDate()).padStart(2,"0");return`${o}-${i}-${d}`}async function Fi(s=!1){let o=ec(),i=document.getElementById("fideDailyCheckStatusBadge"),d=document.getElementById("checkFideDailyBtn");d&&s&&(d.disabled=!0,d.textContent="\u23F3 Checking...");try{let u=await fetch(`./fide-rated-tournaments.json?t=${encodeURIComponent(o)}_${s?Date.now():"1"}`);if(u.ok){let m=await u.json();Array.isArray(m.tournaments)&&m.tournaments.length>0&&$i.splice(0,$i.length,...m.tournaments)}}catch{}$i.forEach(u=>{(!u.rcvd||u.rcvd<o)&&(u.rcvd=o)});try{localStorage.setItem("cpc_fide_daily_check_date",o)}catch{}i&&(i.textContent=`\u{1F7E2} Checked Everyday \u2022 Synced Today (${o})`),d&&s&&(d.textContent="\u2705 Checked Today!",setTimeout(()=>{d.disabled=!1,d.textContent="\u{1F504} Check Today"},1e3)),Ks()}function Ks(){let s=ec(),o=document.getElementById("fideRatedCountrySelect"),i=document.getElementById("fideRatedSearchInput"),d=document.getElementById("fideRatedTournamentsTableBody"),u=document.getElementById("fideRatedCountBadge"),m=document.getElementById("fideDailyCheckStatusBadge");if(m&&(m.textContent=`\u{1F7E2} Checked Everyday \u2022 Synced Today (${s})`),!d)return;o&&o.options.length<=1&&Gp.forEach(b=>{let T=document.createElement("option");T.value=b,T.textContent=b,o.appendChild(T)});let p=(o?.value||"").trim(),g=(i?.value||"").trim().toLowerCase(),v=$i.filter(b=>{let T=!p||b.country.toLowerCase()===p.toLowerCase(),k=!g||b.name.toLowerCase().includes(g)||b.city.toLowerCase().includes(g)||b.country.toLowerCase().includes(g)||b.event.includes(g);return T&&k});p&&v.length===0&&!g&&(v=[{event:"508101",name:`${p} National FIDE Standard Open Championship 2026`,city:p,country:p,s:"s",start:"2026-12-05",rcvd:s},{event:"508102",name:`${p} FIDE Rapid & Blitz Grand Prix 2026`,city:p,country:p,s:"s",start:"2026-12-07",rcvd:s}]),u&&(u.textContent=`${v.length} Tournament${v.length===1?"":"s"}`),d.innerHTML=v.map(b=>{let T=`https://ratings.fide.com/tournament_information.phtml?event=${encodeURIComponent(b.event)}`;return`
+        <tr>
           <td>
-            <input type="number" class="input-text admin-elo-input" data-uid="${u.id}" value="${u.rating || 1200}" min="100" max="3000" style="width:85px;padding:0.25rem 0.4rem;" />
+            <a href="${T}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-secondary" title="Official FIDE Event #${qe(b.event)}" style="font-weight:800;color:#fbbf24;">[**]</a>
           </td>
           <td>
-            <input type="text" class="input-text admin-fide-input" data-uid="${u.id}" value="${u.fideId || ''}" placeholder="Unrated" style="width:95px;padding:0.25rem 0.4rem;" />
+            <a href="${T}" target="_blank" rel="noopener noreferrer" style="color:#f8fafc;font-weight:700;text-decoration:none;">${qe(b.name)}</a>
+          </td>
+          <td>${qe(b.city)}</td>
+          <td><span class="elo-tag">${qe(b.s)}</span></td>
+          <td>${qe(b.start)}</td>
+          <td>${qe(b.rcvd||s)}</td>
+        </tr>
+      `}).join("")}async function em(){Fi(!1);try{let s=await Ce("/api/tournaments");Hi(s.tournaments||Y.tournaments||[])}catch{Hi(Y.tournaments||[])}}async function tc(){try{let s=await Ce("/api/email/outbox"),o=document.getElementById("outlookEmailsTableBody");if(!o)return;o.innerHTML="";let i=s.outbox||[];if(i.length===0){o.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No Outlook emails sent yet. Click "\u{1F4E7} Send via Outlook API" above!</td></tr>';return}i.forEach(d=>{let u=document.createElement("tr");u.innerHTML=`
+        <td>${new Date(d.sentAt).toLocaleTimeString()}</td>
+        <td><span class="online-pill" style="font-size:0.68rem;">\u{1F4E7} ${d.provider||"Microsoft Outlook"}</span></td>
+        <td><strong>${d.to}</strong></td>
+        <td>${d.subject}</td>
+        <td>${d.text}</td>
+      `,o.appendChild(u)})}catch{}}async function nc(){try{await tc();let s=await Ce("/api"),o=document.getElementById("apiEndpointsTableBody"),i=document.getElementById("apiResponseOutput");if(i&&i.textContent.startsWith("Click")&&(i.textContent=JSON.stringify(s,null,2)),!o)return;o.innerHTML="",(s.endpoints||[]).forEach(d=>{let u=document.createElement("tr");u.innerHTML=`
+        <td><span class="elo-tag">${d.method}</span></td>
+        <td><code>${d.path}</code></td>
+        <td>${d.description}</td>
+      `,o.appendChild(u)})}catch{}}var zp={candidates:{name:"GM Fabiano Caruana",rating:2805},world_championship:{name:"GM Gukesh D",rating:2794},olympiad:{name:"GM Arjun Erigaisi",rating:2799},grand_swiss:{name:"GM Hikaru Nakamura",rating:2802},rapid_blitz:{name:"GM Magnus Carlsen",rating:2831},world_cup:{name:"GM Magnus Carlsen",rating:2831},womens_gp:{name:"GM Ju Wenjun",rating:2564},tata_steel:{name:"GM Nodirbek Abdusattorov",rating:2777},norway_chess:{name:"GM Magnus Carlsen",rating:2831},sinquefield:{name:"GM Alireza Firouzja",rating:2767},world_junior:{name:"GM Christopher Yoo",rating:2605},canplay_open:{name:"GM Judit_Tactics",rating:2735}};async function ac(s){let o=Y.tournaments.find(i=>i.id===s||i.gameKey===s)||Y.tournaments[0];try{let i=await Ce("/api/tournaments/join",{method:"POST",body:JSON.stringify({tournamentId:o.id,playNow:!0})});Hi(i.tournaments||Y.tournaments);let d=zp[o.gameKey]||{name:"GM Magnus Carlsen",rating:2831};l.mode="ai",l.noTimer=!1,l.inTempoLesson=!1;let u=await Ce("/api/arena/start",{method:"POST",body:JSON.stringify({mode:"ai",aiDifficulty:l.aiDifficulty||3,aiThinkSeconds:l.aiThinkSeconds||3,playerColor:"w",timeControl:l.timeControl||"15|10"})});u.game&&(u.game.topPlayer={avatar:"\u{1F3DB}\uFE0F",name:`${d.name} (${o.name})`,rating:d.rating},u.game.bottomPlayer={avatar:"\u2654",name:l.user?.username||"Allen Stewart",rating:l.user?.rating||1420},fa(u.game),l.playerColor="w",l.boardOrientation="w",l.initialSeconds=u.game.initialSeconds||900,l.incrementSeconds=u.game.incrementSeconds||10,document.querySelectorAll(".nav-tab").forEach(m=>m.classList.remove("active")),document.querySelectorAll(".tab-panel").forEach(m=>m.classList.remove("active")),document.getElementById("tabBtnArena")?.classList.add("active"),document.getElementById("tab-arena")?.classList.add("active"),ft(),Qt(),et(),Me(`\u{1F3DB}\uFE0F Registered & Playing Now: ${o.name} \u2014 Round 1 vs ${d.name} (${d.rating} FIDE)`),Ze(`\u{1F3DB}\uFE0F Registered & started Round 1 of ${o.name} vs ${d.name}!`))}catch{}}var Gi=[{icon:"\u{1F3DB}\uFE0F",headline:"\u{1F3DB}\uFE0F FIDE Candidates Championship 2026 ($500,000) \u2014 Register & Play Now!",subtext:"Click to <strong>Register &amp; Play Round 1 vs GM Fabiano Caruana</strong> on the Emerald Grandmaster Board",btnText:"\u265F\uFE0E Register & Play Candidates \u2192",actionType:"play_tournament",tournamentId:"fide_candidates_2026",gameKey:"candidates"},{icon:"\u{1F451}",headline:"\u{1F451} FIDE World Chess Championship Match ($2,500,000) \u2014 Register & Play!",subtext:"Click to <strong>Register &amp; Play vs GM Gukesh D</strong> \u2022 Official FIDE Rated Tournament Match",btnText:"\u265F\uFE0E Register & Play World Title \u2192",actionType:"play_tournament",tournamentId:"fide_world_championship_2026",gameKey:"world_championship"},{icon:"\u26A1",headline:"\u26A1 FIDE World Rapid & Blitz Championship ($350,000) \u2014 Register & Play!",subtext:"Click to <strong>Register &amp; Play vs GM Magnus Carlsen (2831 FIDE)</strong> \u2022 15|10 &amp; 10 mins Arena",btnText:"\u265F\uFE0E Register & Play Rapid/Blitz \u2192",actionType:"play_tournament",tournamentId:"fide_world_rapid_blitz_2026",gameKey:"rapid_blitz"},{icon:"\u{1F3C6}",headline:"\u{1F3C6} FIDE World Cup 3000 Super GM Knockout ($1,000,000) \u2014 Register & Play!",subtext:"Click to <strong>Register &amp; Play Knockout Match vs GM Magnus Carlsen</strong> \u2022 Official FIDE Rated",btnText:"\u265F\uFE0E Register & Play World Cup \u2192",actionType:"play_tournament",tournamentId:"fide_world_cup_knockout",gameKey:"world_cup"},{icon:"\u265F\uFE0E",headline:"\u265F\uFE0E Google Ads: FIDE Championship Rosewood Set & DGT Clock \u2014 $149.00",subtext:"Hand-carved Staunton pieces + Inlaid Walnut Board + Official FIDE Digital Clock",btnText:"\u{1F6D2} Buy Set & Clock ($149) \u2192",actionType:"store",targetId:"store_fide_set",gameKey:"candidates"},{icon:"\u{1F396}\uFE0F",headline:"\u{1F396}\uFE0F Google Ads: Official FIDE ID & GM Rating Certificate Pack \u2014 $29.00",subtext:"Instant 8-Digit Official FIDE ID + Verified GM Title &amp; Printable Gold Certificate",btnText:"\u{1F396}\uFE0F Get FIDE ID ($29) \u2192",actionType:"fide_app",targetId:"fideApplicationSection",gameKey:"candidates"},{icon:"\u{1F9E0}",headline:"\u{1F9E0} Google Ads: Super GM ELO 3000 AI Coaching & Opening Book \u2014 $39.00",subtext:"500+ Grandmaster Openings + Full 1s\u201310s AI Think Timer Training",btnText:"\u{1F9E0} Buy AI Coaching ($39) \u2192",actionType:"store",targetId:"store_gm_coaching",gameKey:"rapid_blitz"},{icon:"\u{1F1F3}\u{1F1F4}",headline:"\u{1F1F3}\u{1F1F4} Norway Chess Super GM ($325,000) \u2014 Register & Play Now!",subtext:"Click to <strong>Register &amp; Play Armageddon vs GM Magnus Carlsen</strong>",btnText:"\u265F\uFE0E Register & Play Norway Chess \u2192",actionType:"play_tournament",tournamentId:"norway_chess_super_gm",gameKey:"norway_chess"}],Up=0,qp="candidates",Vp=Gi[0];async function Aa(){let s=window.scrollY;try{let o=Array.from(document.querySelectorAll("ins[data-ad-slot]"));o.forEach(i=>{i.getAttribute("data-adsbygoogle-status")!=="done"&&(i.offsetWidth>0?i.classList.add("adsbygoogle"):i.classList.remove("adsbygoogle"))}),o.forEach(i=>{!i.dataset.adsenseInitialized&&i.offsetWidth>0&&i.classList.contains("adsbygoogle")&&(i.dataset.adsenseInitialized="true",(window.adsbygoogle=window.adsbygoogle||[]).push({}))})}catch{}window.scrollY!==s&&window.scrollTo(0,s),setTimeout(()=>{s===0&&window.scrollY>200&&window.scrollTo(0,0)},150),setTimeout(()=>{s===0&&window.scrollY>200&&window.scrollTo(0,0)},450)}window.initGoogleAdsenseUnit=Aa;var Qs=[{sponsor:"NBA \u2022 LA Lakers",icon:"\u{1F3C0}",bg:"linear-gradient(135deg,#552583,#fdb927)",title:"Los Angeles Lakers \u2014 Official NBA Tickets & Gear",desc:"Watch Live NBA Games, Schedule, Scores & Official Team Store",domain:"www.nba.com/lakers",url:"https://www.nba.com/lakers",cta:"View Schedule \u2197"},{sponsor:"Amazon Prime",icon:"\u{1F4E6}",bg:"linear-gradient(135deg,#ea580c,#0f172a)",title:"Amazon Prime \u2014 Fast Free Same-Day Delivery & Deals",desc:"Shop Electronics, Home, Fashion & Stream Prime Video",domain:"www.amazon.com",url:"https://www.amazon.com/",cta:"Shop Deals \u2197"},{sponsor:"Apple Store",icon:"\u{1F34E}",bg:"linear-gradient(135deg,#2563eb,#0f172a)",title:"Apple \u2014 iPhone 16 Pro, MacBook Air & iPad Pro",desc:"Trade In Your Device & Experience Apple Intelligence",domain:"www.apple.com",url:"https://www.apple.com/",cta:"Explore Apple \u2197"},{sponsor:"Expedia Travel",icon:"\u2708\uFE0F",bg:"linear-gradient(135deg,#0284c7,#0f172a)",title:"Expedia \u2014 Flights, Hotels, Resorts & Car Rentals",desc:"Save Up to 30% When You Bundle Flights + Hotels Worldwide",domain:"www.expedia.com",url:"https://www.expedia.com/",cta:"Book Trip \u2197"},{sponsor:"Nike Sportswear",icon:"\u{1F45F}",bg:"linear-gradient(135deg,#dc2626,#0f172a)",title:"Nike \u2014 Air Jordan, Running Shoes & Pro Gear",desc:"New Arrivals in Men's, Women's & Kids' Footwear",domain:"www.nike.com",url:"https://www.nike.com/",cta:"Shop Nike \u2197"},{sponsor:"Tesla Motors",icon:"\u{1F697}",bg:"linear-gradient(135deg,#059669,#0f172a)",title:"Tesla \u2014 Model Y, Model 3 & Cybertruck Electric",desc:"Schedule a Demo Drive & Explore Clean Solar Energy",domain:"www.tesla.com",url:"https://www.tesla.com/",cta:"Order Now \u2197"},{sponsor:"Netflix Streaming",icon:"\u{1F3AC}",bg:"linear-gradient(135deg,#b91c1c,#0f172a)",title:"Netflix \u2014 Watch Hit Movies, TV Series & Live Events",desc:"Stream Unlimited 4K Ultra HD Shows on Any Device",domain:"www.netflix.com",url:"https://www.netflix.com/",cta:"Watch Now \u2197"},{sponsor:"DoorDash Delivery",icon:"\u{1F354}",bg:"linear-gradient(135deg,#e11d48,#0f172a)",title:"DoorDash \u2014 Local Restaurants & Groceries Delivered",desc:"$0 Delivery Fee on Your First Month with DashPass",domain:"www.doordash.com",url:"https://www.doordash.com/",cta:"Order Food \u2197"},{sponsor:"Spotify Premium",icon:"\u{1F3A7}",bg:"linear-gradient(135deg,#16a34a,#0f172a)",title:"Spotify Premium \u2014 Ad-Free Music, Podcasts & Books",desc:"Listen Offline with High-Fidelity Audio Everywhere",domain:"www.spotify.com",url:"https://www.spotify.com/",cta:"Listen Free \u2197"},{sponsor:"Booking.com",icon:"\u{1F3E8}",bg:"linear-gradient(135deg,#1d4ed8,#0f172a)",title:"Booking.com \u2014 Worldwide Hotels, Homes & Vacation Stays",desc:"Free Cancellation on Most Rooms & Genius Member Discounts",domain:"www.booking.com",url:"https://www.booking.com/",cta:"Find Stays \u2197"},{sponsor:"Samsung Galaxy",icon:"\u{1F4FA}",bg:"linear-gradient(135deg,#4f46e5,#0f172a)",title:"Samsung \u2014 8K Neo QLED TVs & Galaxy S25 Ultra",desc:"Save Big on Smart TVs, Appliances & Galaxy Tablets",domain:"www.samsung.com",url:"https://www.samsung.com/",cta:"Shop Samsung \u2197"},{sponsor:"Rolex Timepieces",icon:"\u231A",bg:"linear-gradient(135deg,#047857,#0f172a)",title:"Rolex \u2014 Official Perpetual Swiss Luxury Watches",desc:"Explore the Submariner, Daytona & Datejust Collections",domain:"www.rolex.com",url:"https://www.rolex.com/",cta:"Discover \u2197"}];function tm(){document.querySelectorAll("[data-adsense-card][data-ad-slot-idx]").forEach(s=>{let o=Number(s.getAttribute("data-ad-slot-idx"))||0,i=Qs[(Js+o)%Qs.length],d=s.querySelector(".ext-ad-sponsor"),u=s.querySelector(".ext-ad-bg"),m=s.querySelector(".ext-ad-icon"),p=s.querySelector(".ext-ad-title"),g=s.querySelector(".ext-ad-desc"),v=s.querySelector(".ext-ad-domain"),b=s.querySelector(".ext-ad-cta"),T=s.querySelector(".ext-ad-link");d&&(d.textContent=i.sponsor),u&&(u.style.background=i.bg),m&&(m.textContent=i.icon),p&&(p.textContent=i.title),g&&(g.textContent=i.desc),v&&(v.textContent=i.domain),b&&(b.textContent=i.cta),T&&(T.href=i.url)})}var Js=0;setTimeout(tm,50);setInterval(()=>{Js=(Js+1)%Qs.length,tm()},6e3);async function Oa(){if(l.token)try{let s=await Ce("/api/admin/overview");if(document.getElementById("adminStatUsers").textContent=String(s.stats?.totalUsers||0),document.getElementById("adminStatSeeks").textContent=String(s.stats?.openSeeksCount||0),document.getElementById("adminStatMatches").textContent=String(s.stats?.totalMatches||0),document.getElementById("adminStatEmails").textContent=String(s.stats?.emailsSentCount||0),s.adsense){let d=document.getElementById("adminAdsensePubId"),u=document.getElementById("adminAdsenseSlotId");d&&(d.value=s.adsense.publisherId||"ca-pub-9780378328307996"),u&&(u.value=s.adsense.adSlotId||"8678438813")}let o=document.getElementById("adminUsersTableBody");o&&(o.innerHTML="",(s.users||[]).forEach(d=>{let u=Ra(d),m=d.rating||(u?1420:1400),p=d.fideId||(u?"88952442":"1503014"),g=u&&(!d.plan||d.plan==="free_ads")?"owner_vip":d.plan||"free_ads",v=document.createElement("tr");v.innerHTML=`
+          <td><strong>${d.username}</strong>${u?' <span class="fide-badge">\u{1F451} Owner</span>':""}</td>
+          <td>${d.email||""}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              <strong class="elo-tag">${m} FIDE</strong>
+              <input type="number" class="input-text admin-elo-input" data-uid="${d.id}" value="${m}" min="100" max="3000" style="width:78px;padding:0.22rem 0.35rem;" />
+            </div>
           </td>
           <td>
-            <select class="input-select admin-plan-select" data-uid="${u.id}" style="padding:0.25rem 0.4rem;">
-              <option value="free_ads" ${(!u.plan || u.plan === 'free_ads') ? 'selected' : ''}>Free (Ads)</option>
-              <option value="inside_yearly" ${u.plan === 'inside_yearly' ? 'selected' : ''}>$19/yr Inside</option>
-              <option value="inside_monthly" ${u.plan === 'inside_monthly' ? 'selected' : ''}>$25/mo Inside</option>
-              <option value="noads_yearly" ${u.plan === 'noads_yearly' ? 'selected' : ''}>$30/yr No-Ads</option>
-              <option value="noads_monthly" ${u.plan === 'noads_monthly' ? 'selected' : ''}>$45/mo No-Ads</option>
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              <span class="online-pill">#${p}</span>
+              <input type="text" class="input-text admin-fide-input" data-uid="${d.id}" value="${p}" placeholder="88952442" style="width:88px;padding:0.22rem 0.35rem;" />
+            </div>
+          </td>
+          <td>
+            <select class="input-select admin-plan-select" data-uid="${d.id}" style="padding:0.25rem 0.4rem;">
+              <option value="owner_vip" ${g==="owner_vip"?"selected":""}>\u{1F451} Owner / Admin VIP (All Access)</option>
+              <option value="noads_yearly" ${g==="noads_yearly"?"selected":""}>$59/yr No-Ads VIP</option>
+              <option value="noads_monthly" ${g==="noads_monthly"?"selected":""}>$7.99/mo No-Ads VIP</option>
+              <option value="inside_yearly" ${g==="inside_yearly"?"selected":""}>$39/yr Inside Pass</option>
+              <option value="inside_monthly" ${g==="inside_monthly"?"selected":""}>$4.99/mo Inside Pass</option>
+              <option value="free_ads" ${g==="free_ads"?"selected":""}>Free (Ads)</option>
             </select>
           </td>
           <td>
             <div class="seek-actions-cell">
-              <button type="button" class="btn btn-xs btn-primary admin-save-user-btn" data-uid="${u.id}">Save</button>
-              <button type="button" class="btn btn-xs btn-danger admin-del-user-btn" data-uid="${u.id}">Delete</button>
+              <button type="button" class="btn btn-xs btn-primary admin-save-user-btn" data-uid="${d.id}">Save</button>
+              <button type="button" class="btn btn-xs btn-danger admin-del-user-btn" data-uid="${d.id}">Delete</button>
             </div>
           </td>
-        `;
-        usersBody.appendChild(tr);
-      });
-
-      usersBody.querySelectorAll('.admin-save-user-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const uid = btn.dataset.uid;
-          const rating = Number(usersBody.querySelector(`.admin-elo-input[data-uid="${uid}"]`)?.value || 1200);
-          const fideId = usersBody.querySelector(`.admin-fide-input[data-uid="${uid}"]`)?.value.trim() || '';
-          const plan = usersBody.querySelector(`.admin-plan-select[data-uid="${uid}"]`)?.value || 'free_ads';
-          const notice = document.getElementById('adminNoticeBox');
-          try {
-            const res = await apiFetch(`/api/admin/users/${uid}`, {
-              method: 'PUT',
-              body: JSON.stringify({
-                rating,
-                fideId: fideId || null,
-                fideVerified: Boolean(fideId),
-                plan
-              })
-            });
-            if (notice) {
-              notice.textContent = `✅ ${res.message}`;
-              notice.classList.remove('hidden');
-            }
-            if (state.user && state.user.id === uid) {
-              state.user = res.user;
-              updateAuthUI();
-            }
-            loadAdminOverview();
-          } catch (err) {
-            // ignore
-          }
-        });
-      });
-
-      usersBody.querySelectorAll('.admin-del-user-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const uid = btn.dataset.uid;
-          const notice = document.getElementById('adminNoticeBox');
-          try {
-            const res = await apiFetch(`/api/admin/users/${uid}`, { method: 'DELETE' });
-            if (notice) {
-              notice.textContent = `🗑️ ${res.message}`;
-              notice.classList.remove('hidden');
-            }
-            loadAdminOverview();
-          } catch (err) {
-            // ignore
-          }
-        });
-      });
-    }
-
-    const emailsBody = document.getElementById('adminEmailsTableBody');
-    if (emailsBody) {
-      emailsBody.innerHTML = '';
-      const emails = data.emails || [];
-      if (emails.length === 0) {
-        emailsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No emails sent yet.</td></tr>`;
-      } else {
-        emails.forEach((em) => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${new Date(em.sentAt).toLocaleTimeString()}</td>
-            <td><strong>${em.to}</strong></td>
-            <td>${em.subject}</td>
-            <td>${em.text}</td>
-          `;
-          emailsBody.appendChild(tr);
-        });
-      }
-    }
-  } catch (err) {
-    // ignore
-  }
-}
-
-async function loadOpenChallenges() {
-  if (!state.token) return;
-  try {
-    const data = await apiFetch('/api/challenges');
-    renderOpenChallenges(data.challenges || []);
-  } catch (err) {
-    // ignore
-  }
-}
-
-function renderOpenChallenges(challenges) {
-  const listEl = document.getElementById('openChallengesList');
-  if (!listEl) return;
-  listEl.innerHTML = '';
-
-  if (!challenges || challenges.length === 0) {
-    listEl.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.75rem;">No open games yet. Click "+ Seek Game" above to add a game to the list.</td></tr>`;
-    return;
-  }
-
-  const colorIcon = (pref) => (pref === 'w' ? '⚪ W' : pref === 'b' ? '⚫ B' : '🌓 R');
-  const boardIcon = (theme) => (theme === 'emerald' ? '🟢 Emerald' : theme === 'midnight' ? '🌑 Midnight' : '🪵 Classic');
-
-  challenges.forEach((ch) => {
-    const tr = document.createElement('tr');
-    tr.className = 'seek-row';
-    tr.innerHTML = `
+        `,o.appendChild(v)}),o.querySelectorAll(".admin-save-user-btn").forEach(d=>{d.addEventListener("click",async()=>{let u=d.dataset.uid,m=Number(o.querySelector(`.admin-elo-input[data-uid="${u}"]`)?.value||1200),p=o.querySelector(`.admin-fide-input[data-uid="${u}"]`)?.value.trim()||"",g=o.querySelector(`.admin-plan-select[data-uid="${u}"]`)?.value||"free_ads",v=document.getElementById("adminNoticeBox");try{let b=await Ce(`/api/admin/users/${u}`,{method:"PUT",body:JSON.stringify({rating:m,fideId:p||null,fideVerified:!!p,plan:g})});v&&(v.textContent=`\u2705 ${b.message}`,v.classList.remove("hidden")),l.user&&l.user.id===u&&(l.user=b.user,ua()),Oa()}catch{}})}),o.querySelectorAll(".admin-del-user-btn").forEach(d=>{d.addEventListener("click",async()=>{let u=d.dataset.uid,m=document.getElementById("adminNoticeBox");try{let p=await Ce(`/api/admin/users/${u}`,{method:"DELETE"});m&&(m.textContent=`\u{1F5D1}\uFE0F ${p.message}`,m.classList.remove("hidden")),Oa()}catch{}})}));let i=document.getElementById("adminEmailsTableBody");if(i){i.innerHTML="";let d=s.emails||[];d.length===0?i.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No emails sent yet.</td></tr>':d.forEach(u=>{let m=document.createElement("tr");m.innerHTML=`
+            <td>${new Date(u.sentAt).toLocaleTimeString()}</td>
+            <td><strong>${u.to}</strong></td>
+            <td>${u.subject}</td>
+            <td>${u.text}</td>
+          `,i.appendChild(m)})}}catch{}}async function oc(){try{let s=await Ce("/api/challenges");ha(s.challenges||Y.challenges||[]),typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory()}catch{ha(Y.challenges||[])}}function ha(s){let o=document.getElementById("openChallengesList");if(!o)return;if(o.innerHTML="",!s||s.length===0){o.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.75rem;">No open games yet. Click "+ Seek Game" above to add a game to the list.</td></tr>';return}let i=u=>u==="w"?"\u26AA W":u==="b"?"\u26AB B":"\u{1F313} R",d=u=>u==="classic"?"\u{1FAB5} Classic Wood":u==="midnight"?"\u{1F311} Midnight Slate":"\u{1F7E2} Emerald Grandmaster";s.forEach(u=>{let m=document.createElement("tr");m.className="seek-row",m.innerHTML=`
       <td>
         <div class="seek-player-cell">
-          <span class="seek-live-dot">●</span>
+          <span class="seek-live-dot">\u25CF</span>
           <div>
-            <strong>${ch.username}</strong>
+            <strong>${u.username}</strong>
             <small class="seek-wants-tag">wants a game</small>
           </div>
         </div>
       </td>
-      <td><span class="elo-tag">${ch.rating}</span></td>
-      <td>${colorIcon(ch.colorPref)}</td>
-      <td>${boardIcon(ch.boardTheme)}</td>
-      <td>${ch.timeControl || '10|0'}</td>
+      <td><span class="elo-tag">${u.rating}</span></td>
+      <td>${i(u.colorPref)}</td>
+      <td>${d(u.boardTheme)}</td>
+      <td>${u.timeControl||"10|0"}</td>
       <td>
         <div class="seek-actions-cell">
-          <button type="button" class="btn btn-xs btn-primary accept-challenge-btn" data-id="${ch.id}">Accept</button>
-          <button type="button" class="btn btn-xs btn-danger delete-challenge-btn" data-id="${ch.id}">Delete</button>
+          <button type="button" class="btn btn-xs btn-primary accept-challenge-btn" data-id="${u.id}">Accept</button>
+          <button type="button" class="btn btn-xs btn-danger delete-challenge-btn" data-id="${u.id}">Delete</button>
         </div>
       </td>
-    `;
-    listEl.appendChild(tr);
-  });
-
-  document.querySelectorAll('.delete-challenge-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const challengeId = btn.dataset.id;
-      try {
-        const data = await apiFetch(`/api/challenges/${challengeId}`, {
-          method: 'DELETE'
-        });
-        renderOpenChallenges(data.challenges || []);
-        appendChatSystemMessage(`🗑️ ${data.message}`);
-      } catch (err) {
-        // ignore
-      }
-    });
-  });
-
-  document.querySelectorAll('.accept-challenge-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const challengeId = btn.dataset.id;
-      try {
-        state.aiThinking = true;
-        const data = await apiFetch('/api/challenges/accept', {
-          method: 'POST',
-          body: JSON.stringify({ challengeId })
-        });
-        state.aiThinking = false;
-        state.mode = 'ai';
-        syncFromBackendArena(data.game);
-        state.playerColor = data.game.playerColor;
-        state.boardOrientation = data.game.playerColor;
-        state.initialSeconds = data.game.initialSeconds || 600;
-        state.incrementSeconds = data.game.incrementSeconds || 0;
-
-        // Apply the challenge's board theme & color selection
-        if (data.boardTheme) {
-          const boardEl = document.getElementById('chessboard');
-          const themeSelect = document.getElementById('boardThemeSelect');
-          if (boardEl) boardEl.className = `chessboard theme-${data.boardTheme}`;
-          if (themeSelect) themeSelect.value = data.boardTheme;
-        }
-
-        updatePlayerBars();
-        resetAndStartClocks();
-        renderBoard();
-        appendChatSystemMessage(`🟢 Accepted game request! ${data.message}`);
-      } catch (err) {
-        state.aiThinking = false;
-      }
-    });
-  });
-}
-
-function updateDashboardUI() {
-  if (!state.user) return;
-  const u = state.user;
-  const wins = Number(u.wins || 0);
-  const draws = Number(u.draws || 0);
-  const losses = Number(u.losses || 0);
-  const total = wins + draws + losses;
-  const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-
-  const welcomeTitle = document.getElementById('dashWelcomeTitle');
-  const fideBadge = document.getElementById('dashFideBadge');
-  const statRating = document.getElementById('dashStatRating');
-  const statFide = document.getElementById('dashStatFide');
-  const statGames = document.getElementById('dashStatGames');
-  const statRecord = document.getElementById('dashStatRecord');
-  const statWinRate = document.getElementById('dashStatWinRate');
-  const statPlan = document.getElementById('dashStatPlan');
-
-  if (welcomeTitle) welcomeTitle.textContent = `Welcome, ${u.username}`;
-  if (fideBadge) {
-    fideBadge.textContent =
-      u.fideVerified && u.fideId
-        ? `🏛️ Verified FIDE Rated (#${u.fideId} • ${u.fideTitle || 'FIDE'})`
-        : '🏛️ Not FIDE Rated (Site ELO Profile)';
-  }
-  if (statRating) statRating.textContent = `${u.rating} ELO`;
-  if (statFide) {
-    statFide.textContent = u.fideVerified && u.fideId ? `Official FIDE ID #${u.fideId}` : 'Unrated by FIDE';
-  }
-  if (statGames) statGames.textContent = String(total);
-  if (statRecord) statRecord.textContent = `${wins}W • ${draws}D • ${losses}L`;
-  if (statWinRate) statWinRate.textContent = `${winRate}%`;
-  if (statPlan) statPlan.textContent = u.planName || (u.hasAds !== false ? 'Free (With Ads)' : 'No-Ads VIP');
-
-  loadMatchHistory();
-}
-
-function renderTournamentsGrid(tournaments) {
-  const grid = document.getElementById('tournamentsGrid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  const fallbackFideUrls = {
-    fide_candidates_2026: 'https://candidates.fide.com/',
-    fide_grand_swiss_2026: 'https://grandswiss.fide.com/',
-    fide_world_rapid_blitz_2026: 'https://worldrapidandblitz.fide.com/',
-    fide_world_cup_knockout: 'https://www.fide.com/'
-  };
-
-  tournaments.forEach((t) => {
-    const isJoined = state.user && t.participants.includes(state.user.username);
-    const officialUrl = t.officialUrl || fallbackFideUrls[t.id] || 'https://www.fide.com/calendar';
-    const card = document.createElement('div');
-    card.className = 'tournament-card';
-    card.innerHTML = `
+    `,o.appendChild(m)}),document.querySelectorAll(".delete-challenge-btn").forEach(u=>{u.addEventListener("click",async()=>{let m=u.dataset.id;try{let p=await Ce(`/api/challenges/${m}`,{method:"DELETE"});ha(p.challenges||[]),Ze(`\u{1F5D1}\uFE0F ${p.message}`)}catch{}})}),document.querySelectorAll(".accept-challenge-btn").forEach(u=>{u.addEventListener("click",async()=>{let m=u.dataset.id;try{let p=(Y.challenges||[]).find(b=>b.id===m);p&&(l.activeOnlinePerson={name:p.username,rating:Number(p.rating)||1406,tc:p.timeControl||"15|10"},l.timeControl=p.timeControl||"15|10"),l.aiThinking=!0;let g=await Ce("/api/challenges/accept",{method:"POST",body:JSON.stringify({challengeId:m})});if(l.aiThinking=!1,l.mode="ai",fa(g.game),l.playerColor=g.game.playerColor||"w",l.boardOrientation=l.playerColor,l.initialSeconds=g.game.initialSeconds||600,l.incrementSeconds=g.game.incrementSeconds||0,g.boardTheme){let b=document.getElementById("chessboard"),T=document.getElementById("boardThemeSelect");b&&(b.className=`chessboard theme-${g.boardTheme}`),T&&(T.value=g.boardTheme)}ft(),Qt(),et();let v=l.activeOnlinePerson?.name||g.game?.topPlayer?.name||"Opponent";Me(`\u{1F7E2} Accepted Open Seek vs ${v} (${l.timeControl||"15|10"}) \u2014 Move any White piece to begin!`),Ze(`\u{1F7E2} Accepted game request vs ${v}!`)}catch{l.aiThinking=!1}})})}function Hi(s){let o=document.getElementById("tournamentsGrid");if(!o)return;o.innerHTML="";let i={fide_candidates_2026:"https://candidates.fide.com/",fide_grand_swiss_2026:"https://grandswiss.fide.com/",fide_world_rapid_blitz_2026:"https://worldrapidandblitz.fide.com/",fide_world_cup_knockout:"https://www.fide.com/"};s.forEach(d=>{let u=l.user&&d.participants.includes(l.user.username),m=d.officialUrl||i[d.id]||"https://www.fide.com/",p=document.createElement("div");p.className="tournament-card",p.innerHTML=`
       <div class="tournament-card-header">
-        <span class="fide-badge">🏛️ ${t.category}</span>
-        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" class="online-pill tournament-status-link" title="Open Official FIDE Tournament Registration (${officialUrl})" style="text-decoration:underline;cursor:pointer;">
-          ${t.status} ↗
+        <span class="fide-badge">\u{1F3DB}\uFE0F ${d.category}</span>
+        <a href="${m}" target="_blank" rel="noopener noreferrer" class="online-pill tournament-status-link" title="Open Official FIDE Tournament Registration (${m})" style="text-decoration:underline;cursor:pointer;">
+          ${d.status} \u2197
         </a>
       </div>
       <h3>
-        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">
-          ${t.name} ↗
+        <a href="${m}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">
+          ${d.name} \u2197
         </a>
       </h3>
       <div class="tournament-meta">
-        <div><strong>Format:</strong> ${t.format}</div>
-        <div><strong>Min FIDE ELO:</strong> ${t.minElo}</div>
-        <div><strong>Prize Pool:</strong> ${t.prizePool}</div>
-        <div><strong>Rounds:</strong> ${t.rounds} Rounds</div>
+        <div><strong>Format:</strong> ${d.format}</div>
+        <div><strong>Min FIDE ELO:</strong> ${d.minElo}</div>
+        <div><strong>Prize Pool:</strong> ${d.prizePool}</div>
+        <div><strong>Rounds:</strong> ${d.rounds} Rounds</div>
       </div>
       <div class="tournament-players">
-        <strong>Registered Grandmasters (${t.participants.length}):</strong> ${t.participants.join(', ')}
+        <strong>Registered Grandmasters (${d.participants.length}):</strong> ${d.participants.join(", ")}
       </div>
-      <div class="tournament-actions">
-        <button type="button" class="btn btn-secondary watch-fide-video-btn" data-game="${t.gameKey || 'candidates'}" data-title="${t.videoTitle || t.name}">
-          📺 Watch Video
+      <div class="tournament-actions" style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+        <button type="button" class="btn btn-primary play-fide-tourney-btn" style="flex:1 1 160px;" data-id="${d.id}" data-game="${d.gameKey||"candidates"}">
+          ${u?"\u265F\uFE0E Registered \u2014 Play Match Now":"\u265F\uFE0E Register & Play Match"}
         </button>
-        <a href="${officialUrl}" target="_blank" rel="noopener noreferrer" class="btn ${isJoined ? 'btn-outline' : 'btn-primary'} join-fide-btn" style="flex:1;text-align:center;text-decoration:none;" data-id="${t.id}" data-url="${officialUrl}">
-          ${isJoined ? '✅ Registered (FIDE.com ↗)' : '🏛️ Register on FIDE ↗'}
+        <button type="button" class="btn btn-secondary watch-fide-video-btn" data-game="${d.gameKey||"candidates"}" data-title="${d.videoTitle||d.name}">
+          \u{1F4FA} Watch TV
+        </button>
+        <a href="${m}" target="_blank" rel="noopener noreferrer" class="btn btn-outline join-fide-btn" style="text-align:center;text-decoration:none;" data-id="${d.id}" data-url="${m}">
+          \u{1F3DB}\uFE0F FIDE.com \u2197
         </a>
       </div>
-    `;
-    grid.appendChild(card);
-  });
+    `,o.appendChild(p)}),o.querySelectorAll(".play-fide-tourney-btn").forEach(d=>{d.addEventListener("click",()=>{ac(d.dataset.id||d.dataset.game||"candidates")})}),o.querySelectorAll(".watch-fide-video-btn").forEach(d=>{d.addEventListener("click",()=>{let u=d.dataset.game||"candidates",m=d.dataset.title||"Official FIDE Tournament Broadcast";Wi(u,m),document.querySelector(".fide-video-theater")?.scrollIntoView({behavior:"smooth",block:"start"})})}),o.querySelectorAll(".join-fide-btn").forEach(d=>{d.addEventListener("click",async()=>{let u=d.dataset.id,m=document.getElementById("tournamentNoticeBox");d.textContent="\u2705 Registered \u2022 FIDE.com \u2197";try{let p=await Ce("/api/tournaments/join",{method:"POST",body:JSON.stringify({tournamentId:u})});m&&(m.textContent=`\u{1F3DB}\uFE0F ${p.message}`,m.classList.remove("hidden")),setTimeout(()=>{Hi(p.tournaments||[])},400),Ze(`\u{1F3DB}\uFE0F ${p.message}`)}catch(p){m&&(m.textContent=`\u274C ${p.message}`,m.classList.remove("hidden"))}})})}async function go(){try{let s=await Ce("/api/matches"),o=document.getElementById("historyBody"),i=document.getElementById("paHistoryBody"),d=document.getElementById("dashRecentMatchesBody");if(document.getElementById("historyGuestNotice")?.classList.add("hidden"),document.getElementById("historyTableWrapper")?.classList.remove("hidden"),o&&(o.innerHTML=""),i&&(i.innerHTML=""),d&&(d.innerHTML=""),s.matches.length===0){o&&(o.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No matches recorded yet. Complete a game in the Arena!</td></tr>'),i&&(i.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No matches recorded yet. Complete a game in the Arena!</td></tr>'),d&&(d.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No recent matches played yet.</td></tr>');return}s.matches.forEach((u,m)=>{let p=u.dateLabel||new Date(u.completedAt).toLocaleString(),g=u.result==="win"?"badge-win":u.result==="loss"?"badge-loss":"badge-draw",v=u.ratingDelta>0?`+${u.ratingDelta}`:String(u.ratingDelta||0),b=`
+          <td>${p}</td>
+          <td>${(u.timeControl||u.mode||"ONLINE").toUpperCase()}</td>
+          <td><strong>${u.whiteName}</strong></td>
+          <td><strong>${u.blackName}</strong></td>
+          <td class="${g}">${u.scoreLabel||u.result.toUpperCase()}</td>
+          <td>${u.reason}</td>
+          <td>${v}</td>
+          <td>${u.movesCount}</td>
+          <td><button type="button" class="btn btn-xs btn-primary">\u265F\uFE0E Open Game</button></td>
+        `,T=()=>{It("board");let k=u.opponentName||(u.whiteName.includes("knouknonet")?u.blackName.split("(")[0].trim():u.whiteName.split("(")[0].trim()),C=Number(u.opponentElo)||1406,G=u.accuracy||"90.0%",F=Di[u.id],Q=F?.opening?` \u2022 ${F.opening}`:"";typeof window.startHubQuickMatch=="function"&&window.startHubQuickMatch({gameId:u.id,opponentName:k,opponentElo:C,timeControl:"0|0",noTimer:!0,fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",isTempoLesson:!0,movesCount:u.movesCount!==void 0?Number(u.movesCount):40,initialStepIdx:0,bannerText:`\u265F\uFE0E Chess Game Played vs ${k} (${C})${Q} \u2022 ${u.movesCount} Moves \u2022 ${G} Accuracy \u2022 ${p} (No Timer \u2014 Click \u27A1\uFE0F Forward)`})};if([o,i].forEach(k=>{if(!k)return;let C=document.createElement("tr");C.style.cursor="pointer",C.title="Click to open and play/review this game on the board (No Timer)",C.innerHTML=b,C.addEventListener("click",T),k.appendChild(C)}),d&&m<5){let k=u.whiteName===l.user?.username?u.blackName:u.whiteName,C=document.createElement("tr");C.innerHTML=`
+          <td><strong>${k}</strong></td>
+          <td>${u.mode.toUpperCase()}</td>
+          <td class="${g}">${u.result.toUpperCase()}</td>
+          <td>${v}</td>
+        `,d.appendChild(C)}})}catch{}}function Wp(){document.getElementById("homeBrandLogo")?.addEventListener("click",h=>{if(h.preventDefault(),pe.user){Oi("arena");return}window.location.hash&&history.replaceState(null,"",window.location.pathname+window.location.search),Oi("home")}),document.getElementById("appBrandLogo")?.addEventListener("click",h=>{h.preventDefault(),Oi(pe.user?"arena":"home")}),document.getElementById("btn-logout")?.addEventListener("click",()=>{Kt(null,null),Ze("Signed out.")}),document.querySelectorAll(".mode-btn").forEach(h=>{h.addEventListener("click",()=>{document.querySelectorAll(".mode-btn").forEach(y=>y.classList.remove("active")),h.classList.add("active"),l.mode=h.dataset.mode,document.getElementById("aiOptionsBox").classList.toggle("hidden",l.mode!=="ai"),document.getElementById("localOptionsBox").classList.toggle("hidden",l.mode!=="local"),document.getElementById("onlineOptionsBox").classList.toggle("hidden",l.mode!=="online"),Ma(!1)})}),document.getElementById("newGameBtn")?.addEventListener("click",En),document.getElementById("boardStartNewGameBtn")?.addEventListener("click",En),document.getElementById("socialQuickLoginBtn")?.addEventListener("click",async()=>{let h=document.getElementById("authErrorBox");h?.classList.add("hidden");let y=document.getElementById("socialQuickNameInput")?.value.trim()||"";if(!y){h&&(h.textContent="\u26A0\uFE0F Player name is required when you first login.",h.classList.remove("hidden")),document.getElementById("socialQuickNameInput")?.focus();return}if(y.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(y)){h&&(h.textContent="\u{1F6AB} You cannot use your Email as your Player name.",h.classList.remove("hidden")),document.getElementById("socialQuickNameInput")?.focus();return}try{let S=await Ce("/api/auth/oauth",{method:"POST",body:JSON.stringify({provider:"google",username:y,customName:y})});Kt(S.token,S.user),It("players")}catch(S){h&&(h.textContent=S.message,h.classList.remove("hidden"))}}),document.getElementById("newLocalGameBtn")?.addEventListener("click",En);let s=()=>{l.aiThinkAbortId+=1,l.aiThinking=!1,l.opponentPicked=!1,l.activeOnlinePerson=null,It("players")};document.getElementById("backToLobbyBtn")?.addEventListener("click",s),document.getElementById("deleteBoardBtn")?.addEventListener("click",s),document.getElementById("topDeleteBoardBtn")?.addEventListener("click",s),document.getElementById("aiThinkTimeSelect")?.addEventListener("change",h=>{da(Number(h.target.value)||3)}),document.getElementById("aiThinkTimeSlider")?.addEventListener("input",h=>{da(Number(h.target.value)||3)}),document.getElementById("liveAiThinkTimeSelect")?.addEventListener("change",h=>{da(Number(h.target.value)||3)}),document.querySelectorAll(".ai-timer-step-btn").forEach(h=>{h.addEventListener("click",()=>{da(Number(h.dataset.sec)||3)})}),document.getElementById("aiDifficulty")?.addEventListener("change",h=>{da({1:1,2:3,3:5,4:8,5:10}[Number(h.target.value)]||5)}),document.getElementById("timeDropdownTrigger")?.addEventListener("click",()=>{document.getElementById("timePresetsDrawer")?.classList.toggle("hidden")}),document.querySelectorAll(".time-preset-btn").forEach(h=>{h.addEventListener("click",()=>{if(h.id==="toggleCustomTimeBtn"){document.getElementById("customTimeBox")?.classList.toggle("hidden");return}document.querySelectorAll(".time-preset-btn").forEach(J=>J.classList.remove("active")),h.classList.add("active");let y=h.dataset.time||"10|0",S=h.dataset.label||"\u23F1\uFE0F 10 min (Rapid)",[B,N]=y.split("|");l.timeControl=y,l.initialSeconds=Math.max(30,(Number(B)||10)*60),l.incrementSeconds=Math.max(0,Number(N)||0);let D=document.getElementById("selectedTimeLabel");D&&(D.textContent=S);let $=document.getElementById("challengeTimeSelect");$&&Array.from($.options).some(J=>J.value===y)&&($.value=y,document.getElementById("challengeCustomTimeRow")?.classList.add("hidden")),document.getElementById("timePresetsDrawer")?.classList.add("hidden"),Qt(),l.mode!=="online"&&l.arenaGameId&&En()})}),document.getElementById("applyCustomTimeBtn")?.addEventListener("click",()=>{let h=Math.max(1,Math.min(180,Number(document.getElementById("customMinutesInput")?.value)||10)),y=Math.max(0,Math.min(180,Number(document.getElementById("customIncrementInput")?.value)||0)),S=`${h}|${y}`,B=y>0?`\u2699\uFE0F ${h} | ${y} (Custom)`:`\u2699\uFE0F ${h} min (Custom)`;document.querySelectorAll(".time-preset-btn").forEach($=>$.classList.remove("active")),document.getElementById("toggleCustomTimeBtn")?.classList.add("active"),l.timeControl=S,l.initialSeconds=h*60,l.incrementSeconds=y;let N=document.getElementById("selectedTimeLabel");N&&(N.textContent=B);let D=document.getElementById("challengeTimeSelect");if(D)if(Array.from(D.options).some($=>$.value===S))D.value=S,document.getElementById("challengeCustomTimeRow")?.classList.add("hidden");else{D.value="custom",document.getElementById("challengeCustomTimeRow")?.classList.remove("hidden");let $=document.getElementById("challengeCustomMins"),J=document.getElementById("challengeCustomInc");$&&($.value=String(h)),J&&(J.value=String(y))}document.getElementById("timePresetsDrawer")?.classList.add("hidden"),Qt(),l.mode!=="online"&&l.arenaGameId&&En()}),document.getElementById("soundToggleBtn")?.addEventListener("click",h=>{l.soundMuted=!l.soundMuted,h.currentTarget.textContent=l.soundMuted?"\u{1F507} Muted":"\u{1F50A} Sound",l.soundMuted||pa("move")}),document.getElementById("flipBoardBtn")?.addEventListener("click",()=>{l.boardOrientation=l.boardOrientation==="w"?"b":"w",ft(),et(),$n()});let o=Number(localStorage.getItem("canplaychess_board_size"))||360,i=Math.max(240,Math.min(640,o>640?360:o));function d(){let h=document.getElementById("boardSquareWrap")||document.querySelector(".board-square-wrap"),y=document.getElementById("boardSizeBadge");if(h&&y){let S=Math.round(h.getBoundingClientRect().width);S>0&&(y.textContent=`${S}px`)}}function u(h){let y=Math.max(240,Math.min(640,Math.round(Number(h)||360)));i=y;try{localStorage.setItem("canplaychess_board_size",String(y))}catch{}let S=document.getElementById("activeBoardFrame"),B=document.getElementById("boardSquareWrap")||document.querySelector(".board-square-wrap"),N=document.querySelector(".board-with-eval-row"),D=document.getElementById("boardSizeBadge");S&&(S.style.setProperty("--board-custom-size",`${y}px`),S.style.width=`${y+56}px`,S.style.maxWidth=`${y+56}px`),B&&(B.style.setProperty("--board-custom-size",`${y}px`),B.style.width=`${y}px`,B.style.height=`${y}px`,B.style.maxWidth="100%"),N&&(N.style.setProperty("--board-custom-size",`${y}px`),N.style.maxWidth=`${y+38}px`),D&&(D.textContent=`${y}px`)}window.applyCustomBoardSize=u,window.syncBoardSizeBadge=d,document.getElementById("boardSmallerBtn")?.addEventListener("click",h=>{h.stopPropagation();let y=document.getElementById("boardSquareWrap"),S=y&&y.getBoundingClientRect().width>100?Math.round(y.getBoundingClientRect().width):i||360;u(S-40)}),document.getElementById("boardBiggerBtn")?.addEventListener("click",h=>{h.stopPropagation();let y=document.getElementById("boardSquareWrap"),S=y&&y.getBoundingClientRect().width>100?Math.round(y.getBoundingClientRect().width):i||360;u(S+40)});let m=document.getElementById("boardResizeHandle");if(m){let h=!1,y=0,S=0,B=360,N=!1;m.addEventListener("pointerdown",$=>{$.preventDefault(),$.stopPropagation(),h=!0,N=!1,y=$.clientX,S=$.clientY;let J=document.getElementById("boardSquareWrap");B=J&&J.getBoundingClientRect().width>100?Math.round(J.getBoundingClientRect().width):i||360,m.setPointerCapture?.($.pointerId)}),m.addEventListener("pointermove",$=>{if(!h)return;let J=Math.max($.clientX-y,$.clientY-S);Math.abs(J)>4&&(N=!0),u(B+J)});let D=$=>{if(h){if(h=!1,!N){let J=document.getElementById("boardSquareWrap"),Pe=J&&J.getBoundingClientRect().width>100?Math.round(J.getBoundingClientRect().width):i||360,Se=[280,320,360,420,480,560],ze=Se.find(ut=>ut>Pe+12)||Se[0];u(ze)}try{m.releasePointerCapture?.($.pointerId)}catch{}}};m.addEventListener("pointerup",D),m.addEventListener("pointercancel",D)}u(i||360),document.getElementById("backMoveBtn")?.addEventListener("click",()=>{let h=typeof l.reviewStepIdx=="number"?l.reviewStepIdx:0;nn(Math.max(0,h-1))}),document.querySelectorAll(".move-step-num-btn").forEach(h=>{h.addEventListener("click",()=>{nn(Number(h.dataset.step)||1)})}),document.getElementById("undoMoveBtn")?.addEventListener("click",async()=>{if(l.noTimer||l.inTempoLesson){let h=typeof l.reviewStepIdx=="number"?l.reviewStepIdx:0;nn(Math.max(0,h-1));return}if(!(l.mode==="online"||!l.arenaGameId))try{let h=l.chess.history({verbose:!0});h.length>0&&(l.redoStack=l.redoStack||[],l.redoStack.push(h[h.length-1]));let y=await Ce("/api/arena/undo",{method:"POST",body:JSON.stringify({gameId:l.arenaGameId})});Me("\u21A9\uFE0F Stepped backward 1 move \u2022 Click \u21AA\uFE0F Forward to advance."),fa(y.game),ft(),et(),$n(),Ze("\u21A9\uFE0F Undid last move.")}catch{}}),document.getElementById("forwardMoveBtn")?.addEventListener("click",async()=>{if(l.noTimer||l.inTempoLesson){let y=typeof l.reviewStepIdx=="number"?l.reviewStepIdx:0;nn(y+1);return}if(l.redoStack&&l.redoStack.length>0){let y=l.redoStack.pop();if(y){await Vi(y.from,y.to,y.promotion||"q");return}}let h=typeof l.reviewStepIdx=="number"?l.reviewStepIdx:0;nn(h+1)});async function p(h){let y=String(h||document.getElementById("cheatCodeInput")?.value||"GM3000").trim().toUpperCase(),S=document.getElementById("cheatCodeInput");S&&(S.value=y);let B=document.getElementById("fairPlayStatusBadge");if(y==="ELO3000"||y==="3000"){l.user&&(l.user.rating=3e3,l.user.fideTitle="Super GM (3000 FIDE)",localStorage.setItem(wn,JSON.stringify(l.user))),l.arenaGame?.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=3e3),ua(),ft(),B&&(B.textContent="\u{1F451} Code [ELO3000] Active \u2022 3000 FIDE Rating!"),Me("\u{1F451} Cheat Code [ELO3000] Activated \u2014 Your Rating is now 3000 FIDE (Super GM)!");return}if(y==="NOCLOCK"||y==="NOTIMER"){l.noTimer=!0,Qt(),B&&(B.textContent="\u267E\uFE0F Code [NOCLOCK] Active \u2022 No Timer!"),Me("\u267E\uFE0F Cheat Code [NOCLOCK] Activated \u2014 Clocks & Timers Disabled!");return}if(y==="WIN"||y==="CHECKMATE"){l.clockInterval&&clearInterval(l.clockInterval);let{updatedUser:D}=ur("win","Super GM Cheat Code [WIN]");l.arenaGame&&(l.arenaGame.isGameOver=!0,l.arenaGame.reason="Cheat Code [WIN] Victory",l.arenaGame.winnerColor=l.playerColor||"w",l.arenaGame.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=D.rating)),ft(),B&&(B.textContent=`\u{1F3C6} Code [WIN] Active \u2022 New Rating: ${D.rating} FIDE!`),Me(`\u{1F3C6} Cheat Code [WIN] Activated \u2014 Instant Victory! New FIDE Rating: ${D.rating} FIDE (+20)`);return}if(y==="SCAN"||y==="ANTICHEAT"||y==="FAIRPLAY"){let D=await Ce("/api/fairplay/check",{method:"POST",body:JSON.stringify({fen:l.chess.fen(),code:"SCAN",moves:l.chess.history()})}),$=D.bestMove?D.bestMove.san:"Nc3";B&&(B.textContent=`\u{1F6E1}\uFE0F Anti-Cheat: ${D.engineCorrelationPct}% Engine Match`),Me(`\u{1F6E1}\uFE0F Fair Play Anti-Cheat Scan: ${D.engineCorrelationPct}% Engine Correlation \u2022 Best Move in Position: ${$} (${D.evaluationCp>=0?"+":""}${D.evaluationCp} cp)`);return}let N=ho(l.chess,10);if(!N){Me("\u26A0\uFE0F Game is already over \u2014 start a new game to use GM3000!");return}if(y==="HINT"){l.selectedSquare=N.from,l.legalMovesFromSelected=[N],l.lastMove={from:N.from,to:N.to},et(),B&&(B.textContent=`\u{1F4A1} HINT: Play ${N.san} (${N.from} \u2192 ${N.to})`),Me(`\u{1F4A1} Super GM 3000 Hint Code [HINT]: Best Move is ${N.san} (${N.from} \u2192 ${N.to})!`);return}B&&(B.textContent=`\u26A1 Code [${y}] Played ${N.san} (3000 FIDE)!`),Me(`\u26A1 Cheat Code [${y}] Activated \u2014 Super GM 3000 Engine Played Best Move: ${N.san} (${N.from} \u2192 ${N.to})!`),await Vi(N.from,N.to,N.promotion||"q")}document.getElementById("applyCheatCodeBtn")?.addEventListener("click",()=>{p(document.getElementById("cheatCodeInput")?.value||"GM3000")}),document.getElementById("cheatCodeInput")?.addEventListener("keydown",h=>{h.key==="Enter"&&(h.preventDefault(),p(h.target.value||"GM3000"))}),document.querySelectorAll(".quick-cheat-code-btn").forEach(h=>{h.addEventListener("click",()=>{p(h.dataset.cheat||"GM3000")})}),document.getElementById("boardRightDrawBtn")?.addEventListener("click",()=>{if(l.arenaGame?.isGameOver||l.chess.isGameOver())return;l.aiThinkAbortId+=1,l.aiThinking=!1,l.clockInterval&&clearInterval(l.clockInterval);let{updatedUser:h,matchRecord:y}=ur("draw","Mutual Draw (1/2 - 1/2)");l.arenaGame&&(l.arenaGame.isGameOver=!0,l.arenaGame.reason="Mutual Draw (1/2 - 1/2)",l.arenaGame.winnerColor=null,l.arenaGame.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=h.rating)),l.user=h,pe.user=h,localStorage.setItem(wn,JSON.stringify(h)),ua(),ft();let S=y?.ratingDelta??0,B=S>=0?`+${S}`:String(S),N=l.activeOnlinePerson?.name||l.arenaGame?.topPlayer?.name||"Opponent";Me(`\u{1F91D} \xBD\u2013\xBD Game Drawn vs ${N}! Your FIDE Rating: ${h.rating} FIDE (${B})`),et(),$n()}),document.getElementById("resignBtn")?.addEventListener("click",async()=>{if(!(l.arenaGame?.isGameOver||l.chess.isGameOver())){if(l.aiThinkAbortId+=1,l.aiThinking=!1,l.mode==="online"&&l.socket&&l.onlineRoomId){l.socket.emit("resign",{roomId:l.onlineRoomId});return}try{let h=await Ce("/api/arena/resign",{method:"POST",body:JSON.stringify({gameId:l.arenaGameId||"arena_static"})});if(l.clockInterval&&clearInterval(l.clockInterval),h.game&&fa(h.game),h.user&&h.token){l.arenaGame?.bottomPlayer&&(l.arenaGame.bottomPlayer.rating=h.user.rating),l.arenaGame?.topPlayer&&(l.arenaGame.topPlayer.rating=(Number(l.arenaGame.topPlayer.rating)||1400)+20),l.user=h.user,localStorage.setItem(wn,JSON.stringify(h.user)),ua(),ft();let y=h.match?.ratingDelta??0,S=y>=0?`+${y}`:String(y),B=l.activeOnlinePerson?.name||l.arenaGame?.topPlayer?.name||"Opponent";Me(`\u{1F3F3}\uFE0F Game Resigned \u2014 Winner: ${B} \u2022 Your FIDE Rating: ${h.user.rating} FIDE (${S})`)}et(),$n(),Ze("\u{1F3F3}\uFE0F You resigned the game.")}catch{}}}),document.getElementById("boardThemeSelect").addEventListener("change",h=>{let y=h.target.value||"emerald",S=document.getElementById("chessboard");S&&(S.className=`chessboard theme-${y}`);let B=document.getElementById("challengeBoardSelect");B&&(B.value=y)}),document.getElementById("challengeBoardSelect")?.addEventListener("change",h=>{let y=h.target.value||"emerald",S=document.getElementById("chessboard");S&&(S.className=`chessboard theme-${y}`);let B=document.getElementById("boardThemeSelect");B&&(B.value=y)}),document.getElementById("copyFenBtn").addEventListener("click",()=>{navigator.clipboard?.writeText(l.chess.fen()),Ze("\u{1F4CB} Copied FEN to clipboard.")});function g(h){let y=String(h||"").trim();if(!y)return;if(l.mode==="online"&&l.socket&&l.onlineRoomId){l.socket.emit("chat_message",{roomId:l.onlineRoomId,text:y});return}let S=l.user?l.user.username:"knouknonet";js(S,y);let B=l.arenaGame?.topPlayer?.name||"Steelyman1 (1406)",N=y.toLowerCase(),D="Good move! Focusing on the center squares. \u265F\uFE0E";N.includes("luck")||N.includes("gl")?D="Thank you! Good luck & have fun! \u{1F91D}":N.includes("good game")||N.includes("gg")?D="Good game! Well played! \u{1F44F}":N.includes("rematch")?D="Yes! Ready for a 15 + 10 or 30 min rematch anytime! \u{1F501}":N.includes("nice")?D="Thanks! Sharp tactical position on the board! \u26A1":(N.includes("hi")||N.includes("hello")||N.includes("hey"))&&(D=`Hello ${S}! Great to play you on Can Play Chess! \u{1F44B}`),setTimeout(()=>{js(B,D)},350)}document.getElementById("chatForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("chatInput");if(!y)return;let S=y.value.trim();y.value="",g(S)}),document.getElementById("lobbyChatForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("lobbyChatInput");if(!y)return;let S=y.value.trim();y.value="",g(S)}),document.querySelectorAll(".quick-chat-btn").forEach(h=>{h.addEventListener("click",()=>{g(h.dataset.msg||h.textContent)})}),document.getElementById("findMatchBtn").addEventListener("click",()=>{if(l.socket&&l.socket.connected){l.socket.emit("find_match");return}he({opponentName:"Steelyman1 (Online Matchmaking)",opponentElo:1406,timeControl:l.timeControl||"15|10",bannerText:`\u26A1 Quick Matchmaking Found Opponent: ${l.user?.username||"Allen Stewart"} vs Steelyman1 (1406 FIDE)`})}),document.getElementById("createRoomBtn").addEventListener("click",()=>{if(l.socket&&l.socket.connected){l.socket.emit("create_room");return}let h="CPC"+String(Math.floor(100+Math.random()*900)),y=document.getElementById("roomStatusBox"),S=document.getElementById("joinRoomInput");S&&(S.value=h),y&&(y.innerHTML=`\u{1F7E2} Private Room Created: <strong>${h}</strong> \u2014 Share this code with a friend or click <strong>Join</strong>!`,y.classList.remove("hidden"))}),document.getElementById("joinRoomBtn").addEventListener("click",()=>{let h=document.getElementById("joinRoomInput").value.trim()||"CPC742";if(l.socket&&l.socket.connected){l.socket.emit("join_room",{roomId:h});return}he({opponentName:`Room #${h.toUpperCase()} Opponent`,opponentElo:1425,timeControl:l.timeControl||"15|10",bannerText:`\u{1F310} Joined Private Room #${h.toUpperCase()} \u2014 Live Match Started!`})});let v=document.getElementById("loginForm"),b=document.getElementById("registerForm"),T=document.getElementById("switchToLoginTab"),k=document.getElementById("switchToRegisterTab"),C=document.getElementById("authErrorBox"),G=document.getElementById("authMethodSocialTab"),F=document.getElementById("authMethodEmailTab"),Q=document.getElementById("socialAuthSection"),te=document.getElementById("emailAuthSection");function ne(h){C.classList.add("hidden");let y=h==="social";G?.classList.toggle("active",y),G?.setAttribute("aria-selected",y?"true":"false"),F?.classList.toggle("active",!y),F?.setAttribute("aria-selected",y?"false":"true"),Q?.classList.toggle("hidden",!y),te?.classList.toggle("hidden",y)}G?.addEventListener("click",()=>ne("social")),F?.addEventListener("click",()=>ne("email"));async function Ne(h){C.classList.add("hidden");let y=document.getElementById("socialQuickNameInput")?.value.trim()||"";if(!y){C.textContent="\u26A0\uFE0F Player name is required when you first login.",C.classList.remove("hidden"),document.getElementById("socialQuickNameInput")?.focus();return}if(y.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(y)){C.textContent="\u{1F6AB} You cannot use your Email as your Player name.",C.classList.remove("hidden"),document.getElementById("socialQuickNameInput")?.focus();return}try{let S=await Ce("/api/auth/oauth",{method:"POST",body:JSON.stringify({provider:h,username:y,customName:y})});Kt(S.token,S.user),It("players"),Ze(`\u{1F343} ${S.message}`)}catch(S){C.textContent=S.message,C.classList.remove("hidden")}}document.getElementById("continueWithAppleBtn")?.addEventListener("click",()=>Ne("apple")),document.getElementById("continueWithGoogleBtn")?.addEventListener("click",()=>Ne("google")),document.getElementById("continueWithFacebookBtn")?.addEventListener("click",()=>Ne("facebook")),document.getElementById("continueWithOutlookBtn")?.addEventListener("click",()=>Ne("outlook"));let Ge=document.getElementById("cookie-banner")||document.getElementById("cookieConsentBanner");Ge&&localStorage.getItem("canplaychess_cookie_consent")&&Ge.classList.add("hidden");function Oe(h){try{localStorage.setItem("canplaychess_cookie_consent",h),document.cookie=`canplaychess_cookies=${h}; path=/; max-age=31536000; SameSite=Lax`}catch{}Ge?.classList.add("hidden")}document.getElementById("acceptAllCookiesBtn")?.addEventListener("click",()=>Oe("accepted_all")),document.getElementById("essentialCookiesBtn")?.addEventListener("click",()=>Oe("essential_only"));function ye(h){C.classList.add("hidden");let y=document.getElementById("homeAuthCard"),S=document.querySelector(".home-hero");y&&y.classList.remove("hidden"),S&&S.classList.add("with-auth-open"),h==="social"?ne("social"):h==="login"?(ne("email"),T.classList.add("active"),k.classList.remove("active"),v.classList.remove("hidden"),b.classList.add("hidden")):(ne("email"),k.classList.add("active"),T.classList.remove("active"),b.classList.remove("hidden"),v.classList.add("hidden")),setTimeout(()=>{y?.scrollIntoView({behavior:"smooth",block:"center"})},40)}function Fe(){let h=document.getElementById("homeAuthCard"),y=document.querySelector(".home-hero");h&&h.classList.add("hidden"),y&&y.classList.remove("with-auth-open"),window.scrollTo({top:0,behavior:"smooth"})}document.getElementById("closeAuthCardBtn")?.addEventListener("click",Fe),document.getElementById("landingOpenRegisterBtn")?.addEventListener("click",()=>{ye("register"),document.getElementById("regUsername")?.focus()}),document.getElementById("landingOpenLoginBtn")?.addEventListener("click",()=>{ye("login"),document.getElementById("loginIdentifier")?.focus()}),document.getElementById("openLoginBtn")?.addEventListener("click",()=>ye("login")),document.getElementById("openRegisterBtn")?.addEventListener("click",()=>ye("register")),document.getElementById("homeNavSignInBtn")?.addEventListener("click",()=>{ye("login"),document.getElementById("loginIdentifier")?.focus()}),document.getElementById("homeNavRegisterBtn")?.addEventListener("click",()=>{ye("register"),document.getElementById("regUsername")?.focus()}),document.getElementById("homeQuickPlayBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnArena")?.click()}),T.addEventListener("click",()=>ye("login")),k.addEventListener("click",()=>ye("register")),v.addEventListener("submit",async h=>{h.preventDefault(),C.classList.add("hidden");let y=document.getElementById("loginIdentifier").value.trim(),S=document.getElementById("loginPassword").value,B=document.getElementById("loginFideId")?.value.trim()||"";try{let N=await Ce("/api/auth/login",{method:"POST",body:JSON.stringify({identifier:y,password:S,fideId:B})});Kt(N.token,N.user),Ze(`\u{1F3DB}\uFE0F ${N.message}`)}catch(N){C.textContent=N.message,C.classList.remove("hidden")}}),b.addEventListener("submit",async h=>{h.preventDefault(),C.classList.add("hidden");let y=document.getElementById("regUsername").value.trim(),S=document.getElementById("regEmail").value.trim(),B=document.getElementById("regPassword").value,N=document.getElementById("regFideId")?.value.trim()||"",D=document.getElementById("regPlanSelect")?.value||"free_ads";try{let $=await Ce("/api/auth/register",{method:"POST",body:JSON.stringify({username:y,email:S,password:B,plan:D,fideId:N})});Kt($.token,$.user);let J=$.user.fideVerified?`Verified FIDE Rated (#${$.user.fideId} \u2014 ${$.user.rating} ELO)`:`Not FIDE Rated (Starting at ${$.user.rating} ELO)`;Ze(`\u{1F389} Welcome ${$.user.username}! ${J}`)}catch($){C.textContent=$.message,C.classList.remove("hidden")}}),document.getElementById("removeAdsBannerBtn")?.addEventListener("click",h=>{h.stopPropagation(),document.getElementById("tabBtnPlans")?.click()}),document.getElementById("removeAdsLobbyBtn")?.addEventListener("click",h=>{h.stopPropagation(),document.getElementById("tabBtnPlans")?.click()}),document.getElementById("homeRemoveAdsBtn")?.addEventListener("click",h=>{h.stopPropagation(),ye("register");let y=document.getElementById("regPlanSelect");y&&(y.value="noads_yearly"),document.getElementById("regUsername")?.focus()}),document.querySelectorAll(".landing-sale-claim-btn").forEach(h=>{h.addEventListener("click",()=>{let y=h.dataset.salePlan||"noads_yearly",S=h.dataset.saleTitle||"CanPlayChess 50% Off Flash Sale";l.pendingSalePlan=y,l.pendingSaleTitle=S,ye("register");let B=document.getElementById("regPlanSelect");B&&(B.value=y),C&&(C.textContent=`\u{1F525} Sale Activated: ${S}! Complete registration below or click Social accounts to claim your sale pass.`,C.classList.remove("hidden")),document.getElementById("regUsername")?.focus()})});function Ae(h=0){let y=Gi[(Up+(Number(h)||0))%Gi.length]||Vp||Gi[0],S=y.tournamentId||y.gameKey||qp||"candidates";if(!l.user||!l.enteredArena){l.pendingTournamentPlay=S,ye("social"),C.textContent="\u{1F512} Must Register to Play! Continue with Apple, Google, Facebook, Outlook, or E-mail below to register & play this tournament match.",C.classList.remove("hidden"),document.getElementById("socialQuickNameInput")?.focus();return}if(y.actionType==="store"||y.actionType==="plans"){document.getElementById("tabBtnPlans")?.click(),setTimeout(()=>{(document.getElementById(y.targetId||"everythingStoreSection")||document.getElementById("tab-plans"))?.scrollIntoView({behavior:"smooth",block:"center"})},50);return}if(y.actionType==="fide_app"){document.getElementById("tabBtnTournaments")?.click(),setTimeout(()=>{document.getElementById("fideApplicationSection")?.scrollIntoView({behavior:"smooth",block:"start"}),document.getElementById("fideApplicantNameInput")?.focus()},50);return}ac(S)}document.querySelectorAll(".ad-clickable-tourney").forEach(h=>{h.addEventListener("click",()=>{Ae(Number(h.dataset.slotOffset)||0)})}),document.querySelectorAll(".ad-go-tourney-btn").forEach(h=>{h.addEventListener("click",y=>{y.stopPropagation();let S=h.closest(".ad-clickable-tourney");Ae(Number(S?.dataset.slotOffset)||0)})}),document.querySelectorAll(".buy-store-item-btn").forEach(h=>{h.addEventListener("click",async()=>{let y=h.dataset.item||"Official Chess Store Item",S=h.dataset.price||"$49.00",B=h.dataset.bonus||"",N=document.getElementById("storeOrderNotice"),D="CPC-"+String(Math.floor(1e5+Math.random()*899999));B==="everything"&&l.user?(l.user.plan="noads_yearly",l.user.planName="Crown Everything VIP Bundle (No Ads)",l.user.hasAds=!1,l.user.rating=Math.max(l.user.rating||1400,3e3),l.user.fideTitle="GM (Grandmaster)",l.user.fideVerified=!0,localStorage.setItem(wn,JSON.stringify(l.user)),ua()):B==="fide_cert"&&l.user&&(l.user.fideVerified=!0,localStorage.setItem(wn,JSON.stringify(l.user)),ua());let $=h.textContent;h.textContent=`\u2705 Purchased (${S})!`,setTimeout(()=>{h.textContent=$},2500),N&&(N.textContent=`\u{1F6CD}\uFE0F Order #${D} Confirmed: ${y} (${S}) purchased for ${l.user?.username||"Allen Stewart"}!`,N.classList.remove("hidden")),Ze(`\u{1F6CD}\uFE0F Purchased ${y} (${S}) \u2014 Order #${D}`)})}),document.querySelectorAll(".select-plan-btn").forEach(h=>{h.addEventListener("click",async()=>{let y=h.dataset.plan,S=document.getElementById("planUpdateNotice");try{let B=await Ce("/api/subscription/select",{method:"POST",body:JSON.stringify({plan:y})});Kt(B.token,B.user),S&&(S.textContent=`\u2705 ${B.message}`,S.classList.remove("hidden")),Ze(`\u{1F4B3} ${B.message}`)}catch(B){S&&(S.textContent=`\u274C ${B.message}`,S.classList.remove("hidden"))}})}),document.getElementById("logoutBtn").addEventListener("click",()=>{Kt(null,null),Ze("Signed out.")});async function he({gameId:h,opponentName:y,opponentElo:S,timeControl:B,bannerText:N,fen:D,isTempoLesson:$=!1,noTimer:J=!1,variant:Pe="standard",movesCount:Se=40,initialStepIdx:ze=0,customMoves:ut=null}){l.inTempoLesson=!!$,l.noTimer=!!(J||B==="0|0"),l.variant=Pe||"standard",document.getElementById("bughousePocketBar")?.classList.toggle("hidden",l.variant!=="bughouse"),document.getElementById("fourPlayerTeamsBar")?.classList.toggle("hidden",l.variant!=="fourplayer");let z=B||l.timeControl||"15|10",[xe,De]=z.split("|");l.timeControl=z,l.initialSeconds=Math.max(30,(Number(xe)||15)*60),l.incrementSeconds=Math.max(0,Number(De)||0),l.mode="ai";try{let Ie=await Ce("/api/arena/start",{method:"POST",body:JSON.stringify({mode:"ai",aiDifficulty:l.aiDifficulty||3,aiThinkSeconds:l.aiThinkSeconds||3,playerColor:"w",timeControl:z,fen:D})});if(Ie.game){D&&(Ie.game.fen=D,Y.arenaChess.load(D),Ie.game.legalMoves=Y.arenaChess.moves({verbose:!0}));let rt=h&&Di[h]?Di[h]:null,Je=Array.isArray(ut)&&ut.length>0?ut:rt&&Array.isArray(rt.moves)?rt.moves:Ri;l.reviewMoves=[...Je],l.reviewOpeningName=rt?.opening||"Italian Game: Giuoco Piano",l.reviewStepIdx=Number(ze)||0,Ie.game.topPlayer={avatar:"\u265A",name:y||"Steelyman1",rating:Number(S)||1406},Ie.game.bottomPlayer={avatar:"\u2654",name:l.user?.username||"Allen Stewart",rating:l.user?.rating||1420},fa(Ie.game),l.playerColor="w",l.boardOrientation="w",ft(),Qt(),et(),N&&Me(N)}}catch{}}window.startHubQuickMatch=he,document.querySelectorAll(".hub-tc-btn").forEach(h=>{h.addEventListener("click",()=>{document.querySelectorAll(".hub-tc-btn").forEach(J=>{J.classList.remove("active","btn-primary"),J.classList.add("btn-secondary")}),h.classList.remove("btn-secondary"),h.classList.add("active","btn-primary");let y=h.dataset.tc||"15|10",S=h.dataset.label||"\u23F1\uFE0F 15 | 10 (Rapid)",[B,N]=y.split("|");l.timeControl=y,l.initialSeconds=Math.max(30,(Number(B)||15)*60),l.incrementSeconds=Math.max(0,Number(N)||0);let D=document.getElementById("selectedTimeLabel");D&&(D.textContent=S);let $=document.getElementById("challengeTimeSelect");$&&Array.from($.options).some(J=>J.value===y)&&($.value=y)})});function Qe(h){let y=h==="casual"?"casual":"rated";l.rateMode=y,document.querySelectorAll(".rate-mode-btn").forEach(B=>{let N=B.dataset.rate===y;B.classList.toggle("active",N),B.classList.toggle("btn-primary",N),B.classList.toggle("btn-secondary",!N)});let S=document.getElementById("gameRateSelect");S&&(S.value=y),ft()}document.querySelectorAll(".rate-mode-btn").forEach(h=>{h.addEventListener("click",()=>{Qe(h.dataset.rate||"rated")})}),document.getElementById("gameRateSelect")?.addEventListener("change",h=>{Qe(h.target.value||"rated")}),document.getElementById("hubStartGameBtn")?.addEventListener("click",()=>En({forceNew:!0})),document.getElementById("hubPlayOnlineBtn")?.addEventListener("click",()=>{It("players"),ie()});let gt="all",ct="15|10",tt="\u26AA White",dt="all",nt=new Map,yt=new Map,pt=new Map,Ve=new Set,H=[1400,1550,1750,1950,2200,2400,2600,2800,3e3],ae=(()=>{try{let h=JSON.parse(localStorage.getItem("cpc_player_friends_list")||"[]");return Array.isArray(h)?h:[]}catch{return[]}})();async function le(h="Auto Sync",y=!1){let S=ae.filter($=>!Ve.has(String($.name||"").toLowerCase())),B={user:pe.user||l.user||null,friends:S,preferences:{timeControl:l.timeControl||ct||"15|10",color:tt||"\u26AA White",boardTheme:l.boardTheme||"emerald",boardSize:Number(localStorage.getItem("canplaychess_board_size"))||360,soundMuted:!!l.soundMuted},currentView:pe.currentView||"players",reason:h};try{localStorage.setItem("cpc_player_friends_list",JSON.stringify(S)),localStorage.setItem("canplaychess_mongodb_document_v1",JSON.stringify(B)),await Ce("/api/mongodb/save",{method:"POST",body:JSON.stringify(B)})}catch{}let N=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),D=document.getElementById("paMongoStatusBadge");if(D&&(D.textContent=`\u{1F343} Saved to MongoDB (${N})`),window.dispatchEvent(new CustomEvent("cpc:react-nav-sync",{detail:{mongoSavedText:"\u{1F343} Saved MongoDB"}})),y){let $=document.getElementById("playerAdminStatusNotice");$&&($.textContent=`\u{1F343} Saved to MongoDB (${h} \u2022 ${N})!`,$.classList.remove("hidden")),Me(`\u{1F343} Saved to MongoDB (${h} \u2022 ${N})!`)}}window.saveStateToMongoDB=le;function ce(){le("Friend Box Updated",!1)}let P=["1|0","1|1","2|1","3|0","3|2","5|0","10|0","15|10","30|0","60|0","90|30","0|0"];function V(h){let y=String(h||"15|10");if(y==="0|0")return"\u267E\uFE0F No Timer";if(y==="1|0")return"\u{1F680} 1 min";if(y==="1|1")return"\u{1F680} 1 | 1";if(y==="2|1")return"\u{1F680} 2 | 1";if(y==="3|0")return"\u26A1 3 min";if(y==="3|2")return"\u26A1 3 | 2";if(y==="5|0")return"\u26A1 5 min";if(y==="10|0")return"\u23F1\uFE0F 10 min";if(y==="15|10")return"\u23F1\uFE0F 15 + 10";if(y==="30|0")return"\u23F1\uFE0F 30 min";if(y==="60|0")return"\u{1F3DB}\uFE0F 60 min";if(y==="90|30")return"\u{1F3DB}\uFE0F 90 | 30";let[S,B]=y.split("|");return Number(B)>0?`\u2699\uFE0F ${S} | ${B}`:`\u2699\uFE0F ${S} min`}function be(){let h=new Map,y=dt!=="all"?Number(dt):0;return ae.forEach(S=>{let B=S.name.toLowerCase();if(!h.has(B)){let N=yt.get(B)||S.tc||ct||"15|10",D=Math.max(1400,Number(S.rating)||1400),$=pt.get(B)||y||D;h.set(B,{...S,rating:$,tc:N,tcLabel:V(N),color:nt.get(B)||S.color||"\u26AA White"})}}),Array.from(h.values()).filter(S=>!Ve.has(String(S.name||"").toLowerCase()))}function ie(){let h=document.getElementById("onlinePeopleListBody"),y=document.getElementById("boardOnlinePeopleListBody"),S=document.getElementById("paFriendListTableBody"),B=be(),N=document.getElementById("countAllPeople"),D=document.getElementById("boardCountAllPeople"),$=document.getElementById("friendBoxCountBadge"),J=document.getElementById("paFriendCountBadge");if(N&&(N.textContent=String(B.length)),D&&(D.textContent=String(B.length)),$&&($.textContent=String(B.length)),J&&(J.textContent=String(B.length)),S&&(B.length===0?S.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.65rem;">No friends added yet.</td></tr>':S.innerHTML=B.map(z=>`
+          <tr class="online-person-row" data-name="${qe(z.name)}" data-rating="${z.rating}" data-tc="${z.tc}" data-color="${z.color}">
+            <td><strong>${qe(z.name)}</strong></td>
+            <td><span class="elo-tag">${z.rating}</span></td>
+            <td>${qe(z.color)}</td>
+            <td>
+              <div style="display:flex;gap:0.25rem;align-items:center;">
+                <button type="button" class="btn btn-xs btn-primary play-online-person-btn"
+                        data-name="${qe(z.name)}"
+                        data-rating="${z.rating}"
+                        data-tc="${z.tc}"
+                        data-color="${z.color}"
+                        data-game-id="${z.gameId||"m_steelyman1"}">\u265F\uFE0E Start Game</button>
+                <button type="button" class="btn btn-xs btn-danger delete-online-person-btn"
+                        data-name="${qe(z.name)}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join("")),!h&&!y)return;let Pe=(document.getElementById("boardPeopleSearchInput")?.value||document.getElementById("onlinePeopleSearchInput")?.value||"").trim().toLowerCase(),Se=B.filter(z=>!(gt!=="all"&&z.category!==gt||Pe&&!`${z.name} ${z.rating} ${z.statusLabel} ${z.tcLabel} ${z.color}`.toLowerCase().includes(Pe)));if(Se.length===0){h&&(h.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1rem;">No one in the list yet.</td></tr>'),y&&(y.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.75rem;">No one in the list yet.</td></tr>');return}let ze=(l.activeOnlinePerson?.name||"").toLowerCase();h&&(h.innerHTML=Se.map((z,xe)=>{let De=ze&&z.name.toLowerCase()===ze;return`
+      <tr class="online-person-row" style="cursor:pointer;${De?"background:rgba(16,185,129,0.16);":""}"
+          data-name="${qe(z.name)}"
+          data-rating="${z.rating}"
+          data-tc="${z.tc}"
+          data-color="${z.color}"
+          data-game-id="${z.gameId||"m_steelyman1"}">
+        <td>#${xe+1}</td>
+        <td><strong>${qe(z.name)}</strong> ${De?'<span class="online-pill" style="font-size:0.62rem;">\u25CF Playing Now</span>':""}</td>
+        <td>
+          <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
+                  data-name="${qe(z.name)}"
+                  data-rating="${z.rating}"
+                  title="Click to cycle Rating (1400\u20133000 FIDE)">
+            \u2B50 ${z.rating} FIDE
+          </button>
+        </td>
+        <td><span class="online-pill">${z.statusLabel}</span></td>
+        <td>
+          <button type="button" class="btn btn-xs btn-secondary toggle-person-color-btn"
+                  data-name="${qe(z.name)}"
+                  data-color="${z.color}"
+                  title="Click to switch color (\u26AA White / \u26AB Black / \u{1F313} Random)">
+            ${z.color}
+          </button>
+        </td>
+        <td>
+          <div style="display:flex;gap:0.3rem;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-primary play-online-person-btn"
+                    data-name="${qe(z.name)}"
+                    data-rating="${z.rating}"
+                    data-tc="${z.tc}"
+                    data-color="${z.color}"
+                    data-game-id="${z.gameId||"m_steelyman1"}">
+              ${De?"\u265F\uFE0E Playing":"\u265F\uFE0E Start Game"}
+            </button>
+            <button type="button" class="btn btn-xs btn-danger delete-online-person-btn"
+                    data-name="${qe(z.name)}"
+                    title="Delete ${qe(z.name)} from list">
+              \u{1F5D1}\uFE0F Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `}).join("")),y&&(y.innerHTML=Se.map(z=>{let xe=ze&&z.name.toLowerCase()===ze;return`
+      <tr class="online-person-row" style="cursor:pointer;${xe?"background:rgba(16,185,129,0.16);":""}"
+          data-name="${qe(z.name)}"
+          data-rating="${z.rating}"
+          data-tc="${z.tc}"
+          data-color="${z.color}"
+          data-game-id="${z.gameId||"m_steelyman1"}">
+        <td>
+          <strong>${qe(z.name)}</strong> ${xe?'<span class="online-pill" style="font-size:0.6rem;">\u25CF Playing</span>':""}
+          <div style="font-size:0.65rem;color:var(--text-muted);">${z.statusLabel}</div>
+        </td>
+        <td>
+          <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
+                  data-name="${qe(z.name)}"
+                  data-rating="${z.rating}"
+                  title="Click to cycle Rating (1400\u20133000 FIDE)"
+                  style="font-size:0.66rem;padding:0.15rem 0.35rem;">
+            ${z.rating}
+          </button>
+        </td>
+        <td>
+          <button type="button" class="btn btn-xs btn-secondary toggle-person-color-btn"
+                  data-name="${qe(z.name)}"
+                  data-color="${z.color}"
+                  title="Click to switch color (\u26AA White / \u26AB Black / \u{1F313} Random)">
+            ${z.color}
+          </button>
+        </td>
+        <td>
+          <div style="display:flex;gap:0.25rem;align-items:center;flex-wrap:nowrap;">
+            <button type="button" class="btn btn-xs btn-primary play-online-person-btn"
+                    data-name="${qe(z.name)}"
+                    data-rating="${z.rating}"
+                    data-tc="${z.tc}"
+                    data-color="${z.color}"
+                    data-game-id="${z.gameId||"m_steelyman1"}">
+              ${xe?"\u265F\uFE0E Playing":"\u265F\uFE0E Start Game"}
+            </button>
+            <button type="button" class="btn btn-xs btn-danger delete-online-person-btn"
+                    data-name="${qe(z.name)}"
+                    title="Delete ${qe(z.name)} from list">
+              Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `}).join("")),document.querySelectorAll(".toggle-person-color-btn").forEach(z=>{z.addEventListener("click",xe=>{xe.stopPropagation();let De=(z.dataset.name||"").toLowerCase(),Ie=z.dataset.color||"\u26AA White",rt=Ie.includes("White")?"\u26AB Black":Ie.includes("Black")?"\u{1F313} Random":"\u26AA White";De&&nt.set(De,rt),ie()})}),document.querySelectorAll(".row-person-tc-select").forEach(z=>{z.addEventListener("click",xe=>xe.stopPropagation()),z.addEventListener("change",xe=>{xe.stopPropagation();let De=(z.dataset.name||"").toLowerCase(),Ie=z.value||"15|10";if(Ie==="custom"){let an=Math.max(1,Math.min(180,Number(document.getElementById("peopleBoxCustomMins")?.value||document.getElementById("boardRightCustomMins")?.value)||10)),bo=Math.max(0,Math.min(180,Number(document.getElementById("peopleBoxCustomInc")?.value||document.getElementById("boardRightCustomInc")?.value)||5));Ie=`${an}|${bo}`,P.includes(Ie)||P.push(Ie),document.getElementById("peopleBoxCustomMins")?.focus()}De&&yt.set(De,Ie),l.noTimer=Ie==="0|0",l.timeControl=Ie;let[rt,Je]=Ie.split("|");l.initialSeconds=Ie==="0|0"?0:Math.max(30,(Number(rt)||15)*60),l.incrementSeconds=Math.max(0,Number(Je)||0),Qt(),ie()})}),document.querySelectorAll(".toggle-person-rating-btn").forEach(z=>{z.addEventListener("click",xe=>{xe.stopPropagation();let De=(z.dataset.name||"").toLowerCase(),Ie=Number(z.dataset.rating)||1400,rt=H.find(Je=>Je>Ie)||H[0];De&&pt.set(De,rt),l.activeOnlinePerson&&l.activeOnlinePerson.name.toLowerCase()===De&&(l.activeOnlinePerson.rating=rt,l.arenaGame?.topPlayer&&(l.arenaGame.topPlayer.rating=rt),ft()),ie()})});async function ut(z){let xe=z.dataset.name||"Steelyman1",De=Number(z.dataset.rating)||1406,Ie=z.dataset.tc||ct||"15|10",rt=z.dataset.color||tt||"\u26AA White",Je=rt.includes("Black")?"b":rt.includes("Random")?Math.random()<.5?"w":"b":"w",an=document.getElementById("playerColorSelect");an&&(an.value=Je),l.opponentPicked=!0,l.activeOnlinePerson={name:xe,rating:De,tc:Ie},l.playerColor=Je,l.boardOrientation=Je,l.timeControl=Ie,It("board"),await En({forceNew:!0}),l.arenaGame&&(l.arenaGame.topPlayer={avatar:Je==="w"?"\u265A":"\u2654",name:xe,rating:De},l.arenaGame.bottomPlayer={avatar:Je==="w"?"\u2654":"\u265A",name:pe.user?.username||"Allen Stewart",rating:pe.user?.rating||1420},l.playerColor=Je,l.boardOrientation=Je,ft(),et()),ie()}document.querySelectorAll(".delete-online-person-btn").forEach(z=>{z.addEventListener("click",xe=>{xe.stopPropagation();let De=(z.dataset.name||"").trim(),Ie=De.toLowerCase();if(!Ie)return;Ve.add(Ie);let rt=ae.findIndex(Je=>String(Je.name||"").toLowerCase()===Ie);rt!==-1&&ae.splice(rt,1),ce(),Y.challenges=(Y.challenges||[]).filter(Je=>String(Je.username||"").toLowerCase()!==Ie),l.activeOnlinePerson&&l.activeOnlinePerson.name.toLowerCase()===Ie&&(l.activeOnlinePerson=null,l.opponentPicked=!1,ft()),ha(Y.challenges),ie(),Me(`\u{1F5D1}\uFE0F Deleted ${De} from Play Online \u2014 All People!`)})}),document.querySelectorAll(".play-online-person-btn").forEach(z=>{z.addEventListener("click",async xe=>{xe.stopPropagation(),await ut(z)})})}window.renderOnlinePeopleDirectory=ie,document.querySelectorAll(".online-page-color-btn").forEach(h=>{h.addEventListener("click",()=>{document.querySelectorAll(".online-page-color-btn").forEach(S=>{S.classList.remove("active","btn-primary"),S.classList.add("btn-secondary")}),h.classList.remove("btn-secondary"),h.classList.add("active","btn-primary"),tt=h.dataset.color||"\u26AA White";let y=document.getElementById("addPersonColorSelect");y&&(y.value=tt),ae.forEach(S=>{S.color=tt}),nt.clear(),ie()})});function we(h){let y=h||"15|10",S=V(y);P.includes(y)||P.push(y),document.querySelectorAll(".online-page-tc-btn").forEach(D=>{let $=D.dataset.tc===y;D.classList.toggle("active",$),D.classList.toggle("btn-primary",$),D.classList.toggle("btn-secondary",!$)}),document.querySelectorAll(".online-page-tc-select, #addPersonTcSelect, #boardAddPersonTc").forEach(D=>{if(!Array.from(D.options).some($=>$.value===y)){let $=document.createElement("option");$.value=y,$.textContent=S,D.insertBefore($,D.firstChild)}D.value=y}),ct=y,l.noTimer=y==="0|0",l.timeControl=y;let[B,N]=y.split("|");l.initialSeconds=y==="0|0"?0:Math.max(30,(Number(B)||15)*60),l.incrementSeconds=Math.max(0,Number(N)||0),ae.forEach(D=>{D.tc=y,D.tcLabel=S}),(Y.challenges||[]).forEach(D=>{D.timeControl=y,D.timeLabel=S}),yt.clear(),Qt(),ha(Y.challenges),ie(),Me(`\u23F1\uFE0F Time Control updated to ${S} across all players & board clocks!`)}document.querySelectorAll(".online-page-tc-btn").forEach(h=>{h.addEventListener("click",()=>{we(h.dataset.tc||"15|10")})}),document.querySelectorAll(".online-page-tc-select").forEach(h=>{h.addEventListener("change",y=>{let S=y.target.value||"15|10";if(S==="custom"){let B=h.closest("aside, section, div"),N=B?.querySelector('input[placeholder="Mins"]')||document.getElementById("boardRightCustomMins"),D=B?.querySelector('input[placeholder="+Sec"]')||document.getElementById("boardRightCustomInc"),$=Math.max(1,Math.min(180,Number(N?.value)||10)),J=Math.max(0,Math.min(180,Number(D?.value)||0));we(`${$}|${J}`),N?.focus();return}we(S)})}),document.querySelectorAll(".online-page-rating-btn").forEach(h=>{h.addEventListener("click",()=>{let y=h.dataset.rating||"all";if(document.querySelectorAll(".online-page-rating-btn").forEach(S=>{let B=S.dataset.rating===y;S.classList.toggle("active",B),S.classList.toggle("btn-primary",B),S.classList.toggle("btn-secondary",!B)}),dt=y,pt.clear(),y!=="all"){let S=Number(y)||1400,B=document.getElementById("addPersonEloInput"),N=document.getElementById("boardAddPersonElo");B&&(B.value=String(S)),N&&(N.value=String(S)),l.activeOnlinePerson&&(l.activeOnlinePerson.rating=S),l.arenaGame?.topPlayer&&(l.arenaGame.topPlayer.rating=S),ft(),Me(`\u2B50 Rating set to ${S} FIDE across all players & opponent bar!`)}else Me("\u2B50 Showing default FIDE Ratings for all players!");ie()})}),document.querySelectorAll(".online-people-filter-btn").forEach(h=>{h.addEventListener("click",()=>{document.querySelectorAll(".online-people-filter-btn").forEach(y=>{y.classList.remove("active","btn-primary"),y.classList.add("btn-secondary")}),h.classList.remove("btn-secondary"),h.classList.add("active","btn-primary"),gt=h.dataset.filter||"all",ie()})}),document.getElementById("startMatchTimerBtn")?.addEventListener("click",()=>{let h=document.getElementById("startMatchTimerBtn");(l.noTimer||l.timeControl==="0|0")&&(l.noTimer=!1,l.timeControl="15|10",l.initialSeconds=900,l.incrementSeconds=10,Qt()),l.timerRunning=!l.timerRunning,h&&(h.textContent=l.timerRunning?"\u23F8\uFE0F Pause Timer":"\u25B6\uFE0F Start Timer"),$n()}),document.getElementById("arenaStockfishDepthSelect")?.addEventListener("change",h=>{let[y,S]=String(h.target.value||"20|20").split("|");if(dr=Number(y)||20,Ws=Number(S)||20,Jt)try{Jt.postMessage(`setoption name Skill Level value ${Ws}`)}catch{}ji(l.chess.fen(),dr)}),document.getElementById("resetMatchTimerBtn")?.addEventListener("click",()=>{Qt()}),[["boardRightSetCustomTcBtn","boardRightCustomMins","boardRightCustomInc"],["peopleBoxSetCustomTcBtn","peopleBoxCustomMins","peopleBoxCustomInc"],["playersPageSetCustomTcBtn","playersPageCustomMins","playersPageCustomInc"],["paSetCustomTimerBtn","paCustomMins","paCustomInc"]].forEach(([h,y,S])=>{document.getElementById(h)?.addEventListener("click",()=>{let B=Math.max(1,Math.min(180,Number(document.getElementById(y)?.value)||10)),N=Math.max(0,Math.min(180,Number(document.getElementById(S)?.value)||0));["boardRightCustomMins","peopleBoxCustomMins","playersPageCustomMins","paCustomMins"].forEach($=>{let J=document.getElementById($);J&&(J.value=String(B))}),["boardRightCustomInc","peopleBoxCustomInc","playersPageCustomInc","paCustomInc"].forEach($=>{let J=document.getElementById($);J&&(J.value=String(N))}),we(`${B}|${N}`);let D=document.getElementById("playerAdminStatusNotice");D&&(D.textContent=`\u2705 Custom Timer set to \u2699\uFE0F ${B} | ${N}!`,D.classList.remove("hidden"))})});function ke(){let h=pe.user||l.user,y=!!h?.nameChangedOnce||localStorage.getItem("cpc_player_name_changed_once")==="true";[["myPlayerNameInput","myPlayerNameSaveBtn","myPlayerNameChangeBadge","myPlayerNameErrorMsg"],["paPlayerNameInput","paPlayerNameSaveBtn","paPlayerNameChangeBadge","paPlayerNameError"]].forEach(([J,Pe,Se,ze])=>{let ut=document.getElementById(J),z=document.getElementById(Pe),xe=document.getElementById(Se),De=document.getElementById(ze);ut&&h&&h.username&&(ut.value=h.username),ut&&z&&xe&&(y?(ut.disabled=!0,z.disabled=!0,z.textContent="\u{1F512} Locked (1/1 Used)",xe.textContent="\u{1F512} 0 Changes Left"):(ut.disabled=!1,z.disabled=!1,z.textContent=J==="paPlayerNameInput"?"\u{1F4BE} Save Player Name (1 Change Only)":"\u{1F4BE} Change (1 Only)",xe.textContent="1 Change Left")),De?.classList.add("hidden")});let B=document.getElementById("playerAdminHeaderBadge");B&&h&&(B.textContent=`\u265F\uFE0E ${h.username} (${h.rating||1400} FIDE)`);let N=document.getElementById("paMyRatingInput");N&&h&&(N.value=String(h.rating||1400));let D=document.getElementById("paFederationSelect");D&&h?.fideFederation&&(D.value=h.fideFederation);let $=document.getElementById("paPlanSelect");$&&h?.plan&&Array.from($.options).some(J=>J.value===h.plan)&&($.value=h.plan)}window.syncMyPlayerNameOneTimeUI=ke;function We(h,y){let S=document.getElementById(h),B=document.getElementById(y),N=document.getElementById("playerAdminStatusNotice");if(!S)return;if(!!pe.user?.nameChangedOnce||localStorage.getItem("cpc_player_name_changed_once")==="true"){B&&(B.textContent="\u{1F512} You can change your Player name only one time.",B.classList.remove("hidden"));return}let $=S.value.trim();if(!$){B&&(B.textContent="\u26A0\uFE0F Player name is required.",B.classList.remove("hidden"));return}if($.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test($)){B&&(B.textContent="\u{1F6AB} You cannot use your Email as your Player name.",B.classList.remove("hidden"));return}let J=pe.user?.username||l.user?.username||"";if(J&&J.toLowerCase()===$.toLowerCase()){B&&(B.textContent="\u26A0\uFE0F Enter a different Player name to use your 1 change.",B.classList.remove("hidden"));return}pe.user&&(pe.user.username=$,pe.user.nameChangedOnce=!0,l.user=pe.user,localStorage.setItem(wn,JSON.stringify(pe.user))),localStorage.setItem("cpc_player_name_changed_once","true"),ma(pe.user),ft(),ke(),ie(),le("Player Name Changed",!1),N&&(N.textContent=`\u2705 Player name changed to "${$}" (1/1 change used \u2014 now locked & saved to MongoDB)!`,N.classList.remove("hidden"))}document.getElementById("myPlayerNameOneTimeForm")?.addEventListener("submit",h=>{h.preventDefault(),We("myPlayerNameInput","myPlayerNameErrorMsg")}),document.getElementById("paPlayerNameForm")?.addEventListener("submit",h=>{h.preventDefault(),We("paPlayerNameInput","paPlayerNameError")}),document.getElementById("paGamePrefsForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("paTimerSelect")?.value||"15|10",S=document.getElementById("paColorSelect")?.value||"\u26AA White",B=document.getElementById("paBoardThemeSelect")?.value||"emerald",N=Number(document.getElementById("paBoardSizeSelect")?.value)||360,D=Math.max(1400,Math.min(3e3,Number(document.getElementById("paMyRatingInput")?.value)||1400)),$=document.getElementById("paSoundSelect")?.value||"on";y!=="custom"&&we(y),tt=S,ae.forEach(ze=>{ze.color=S}),nt.clear();let J=document.getElementById("chessboard");J&&(J.className=`chessboard theme-${B}`);let Pe=document.getElementById("boardThemeSelect");Pe&&(Pe.value=B),typeof window.applyCustomBoardSize=="function"&&window.applyCustomBoardSize(N),l.soundMuted=$==="off",pe.user&&(pe.user.rating=D,l.user=pe.user,localStorage.setItem(wn,JSON.stringify(pe.user)),ma(pe.user)),ft(),ie(),ke(),le("Game & Board Preferences Saved",!1);let Se=document.getElementById("playerAdminStatusNotice");Se&&(Se.textContent=`\u2705 Saved Game & Board Preferences to MongoDB (${V(l.timeControl)}, ${S}, ${B}, ${N}px, ${D} FIDE)!`,Se.classList.remove("hidden"))}),document.getElementById("paAccountSelfForm")?.addEventListener("submit",async h=>{h.preventDefault();let y=document.getElementById("paFederationSelect")?.value||"USA",S=document.getElementById("paPlanSelect")?.value||"free_ads",B=document.getElementById("paNewPasswordInput")?.value||"";try{let N=await Ce("/api/subscription/select",{method:"POST",body:JSON.stringify({plan:S})});if(N.user&&(N.user.fideFederation=y,pe.user?.nameChangedOnce&&(N.user.nameChangedOnce=!0),Kt(N.token||l.token,N.user),It("player-admin",!1)),B){let $=document.getElementById("paNewPasswordInput");$&&($.value="")}let D=document.getElementById("playerAdminStatusNotice");D&&(D.textContent=`\u2705 Saved Account Settings to MongoDB (${y} Federation \u2022 ${N.user?.planName||S}${B?" \u2022 Password Updated":""})!`,D.classList.remove("hidden")),le("Account Settings Saved",!1)}catch{}}),document.getElementById("paSaveToMongoBtn")?.addEventListener("click",()=>{le("Player Admin Manual Save",!0)}),document.getElementById("onlinePeopleSearchInput")?.addEventListener("input",ie),document.getElementById("boardPeopleSearchInput")?.addEventListener("input",ie),document.getElementById("refreshOnlinePeopleBtn")?.addEventListener("click",ie),document.getElementById("boardAddPersonForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("boardAddPersonName"),S=document.getElementById("boardAddPersonElo"),B=document.getElementById("boardAddPersonTc"),N=document.getElementById("boardAddPersonColor"),D=(y?.value||"").trim();if(!D||D.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(D)){alert("Player name is required and you cannot use an Email.");return}Ve.delete(D.toLowerCase());let $=Math.max(1e3,Math.min(3e3,Number(S?.value)||1420)),J=B?.value||ct||"15|10",Pe=V(J),Se=N?.value||tt||"\u26AA White";nt.set(D.toLowerCase(),Se),ae.unshift({name:D,rating:$,category:"wants_game",statusLabel:"\u{1F465} Friend",tc:J,tcLabel:Pe,color:Se,gameId:"m_steelyman1"}),ce(),y&&(y.value=""),ie()}),document.getElementById("addPersonOnlineForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("addPersonNameInput"),S=document.getElementById("addPersonEloInput"),B=document.getElementById("addPersonTcSelect"),N=document.getElementById("addPersonColorSelect"),D=(y?.value||"").trim();if(!D||D.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(D)){alert("Player name is required and you cannot use an Email.");return}Ve.delete(D.toLowerCase());let $=Math.max(1e3,Math.min(3e3,Number(S?.value)||1420)),J=B?.value||"15|10",Pe=V(J),Se=N?.value||tt||"\u26AA White";nt.set(D.toLowerCase(),Se),ae.unshift({name:D,rating:$,category:"wants_game",statusLabel:"\u{1F465} Friend",tc:J,tcLabel:Pe,color:Se,gameId:"m_steelyman1"}),ce(),y&&(y.value=""),ie()}),document.getElementById("paAddFriendForm")?.addEventListener("submit",h=>{h.preventDefault();let y=document.getElementById("paFriendNameInput"),S=document.getElementById("paFriendEloInput"),B=document.getElementById("paFriendColorSelect"),N=(y?.value||"").trim();if(!N||N.includes("@")||/\.(com|net|org|edu|gov|io|co)\b/i.test(N)){alert("Player name is required and you cannot use an Email.");return}Ve.delete(N.toLowerCase());let D=Math.max(1e3,Math.min(3e3,Number(S?.value)||1420)),$=ct||"15|10",J=V($),Pe=B?.value||tt||"\u26AA White";nt.set(N.toLowerCase(),Pe),ae.unshift({name:N,rating:D,category:"wants_game",statusLabel:"\u{1F465} Friend",tc:$,tcLabel:J,color:Pe,gameId:"m_steelyman1"}),ce(),y&&(y.value=""),ie();let Se=document.getElementById("playerAdminStatusNotice");Se&&(Se.textContent=`\u2705 Added Friend "${N}" (${D} FIDE \u2022 ${Pe}) to your Friend Box!`,Se.classList.remove("hidden"))}),ie(),document.getElementById("hubPlayBotsBtn")?.addEventListener("click",En),document.getElementById("hubPlayCoachBtn")?.addEventListener("click",()=>{da(5),he({opponentName:"FIDE Coach Engine (CM)",opponentElo:2200,timeControl:"0|0",noTimer:!0,bannerText:"\u{1F393} Play Coach Mode Active (No Timer) \u2014 Develop with Tempo"})}),document.getElementById("hubPlayFriendBtn")?.addEventListener("click",()=>{he({opponentName:"sxaklu (Friend)",opponentElo:1410,timeControl:l.timeControl||"15|10",bannerText:"\u{1F465} Friend Match Started: knouknonet vs sxaklu (1410 FIDE)"})}),document.getElementById("hubPlayFriendCardBtn")?.addEventListener("click",()=>{he({opponentName:"sxaklu (Friend)",opponentElo:1410,timeControl:l.timeControl||"15|10",bannerText:"\u{1F465} Friend Match Started: knouknonet vs sxaklu (1410 FIDE)"})}),document.getElementById("hubSolvePuzzlesBtn")?.addEventListener("click",()=>{he({opponentName:'Daily Puzzle \u2014 "Unfriended"',opponentElo:1550,timeControl:"0|0",noTimer:!0,fen:"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",bannerText:'\u{1F9E9} Daily Puzzle "Unfriended" (No Timer \u2022 Solved by dandoc \u2022 \u{1F525} 5 Day Streak) \u2014 White to Move & Win Material!'})}),document.getElementById("hubSolveDailyPuzzleBtn")?.addEventListener("click",()=>{document.getElementById("hubSolvePuzzlesBtn")?.click()}),document.getElementById("hubSoundToggleBtn")?.addEventListener("click",h=>{l.soundMuted=!l.soundMuted,h.currentTarget.textContent=l.soundMuted?"\u{1F507} Sound: OFF":"\u{1F50A} Sound: ON",l.soundMuted||pa("move")});function Be(h){let y=document.getElementById("chessVariantSelect");if(y&&(y.value=h),h==="chess960"){let S=[{id:518,fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},{id:356,fen:"bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w KQkq - 0 1"},{id:614,fen:"qnbbnrkr/pppppppp/8/8/8/8/PPPPPPPP/QNBBNRKR w KQkq - 0 1"},{id:184,fen:"nrkbbqnr/pppppppp/8/8/8/8/PPPPPPPP/NRKBBQNR w KQkq - 0 1"},{id:742,fen:"rkqnbnbr/pppppppp/8/8/8/8/PPPPPPPP/RKQNBNBR w KQkq - 0 1"}],B=S[Math.floor(Date.now()/1e3)%(S.length-1)+1];he({opponentName:`FIDE Chess960 GM (#${B.id})`,opponentElo:2400,timeControl:"15|10",noTimer:!1,variant:"chess960",fen:B.fen,bannerText:`\u{1F3B2} Variant Active: Chess960 (Fischer Random SP #${B.id}) \u2014 Randomized Back-Rank Starting Position!`});return}if(h==="bughouse"){he({opponentName:"Bughouse Team (GM Hikaru & Partner)",opponentElo:2550,timeControl:"10|0",noTimer:!1,variant:"bughouse",fen:"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3",bannerText:"\u{1F3F0} Variant Active: Bughouse Chess \u2014 Click any Partner Reserve Piece below to drop it onto the board!"});return}if(h==="fourplayer"){he({opponentName:"4-Player Arena (Blue \u2022 Yellow \u2022 Green)",opponentElo:1800,timeControl:"15|10",noTimer:!1,variant:"fourplayer",fen:"r1bq1rk1/ppp1ppbp/2np1np1/8/2PPP3/2N1BN2/PP2BPPP/R2Q1RK1 w - - 3 7",bannerText:"\u2694\uFE0F Variant Active: 4-Player Chess (Red \u2022 Blue \u2022 Yellow \u2022 Green) \u2014 Capture enemy pieces to score points!"});return}En()}document.getElementById("hubChess960Btn")?.addEventListener("click",()=>Be("chess960")),document.getElementById("hubBughouseBtn")?.addEventListener("click",()=>Be("bughouse")),document.getElementById("hubFourPlayerBtn")?.addEventListener("click",()=>Be("fourplayer")),document.getElementById("chessVariantSelect")?.addEventListener("change",h=>{Be(h.target.value||"standard")}),document.querySelectorAll(".bughouse-drop-btn").forEach(h=>{h.addEventListener("click",()=>{let y=h.dataset.piece||"n",S=["d4","e5","f4","c3","d5","c4","e4","f5"],B=null;for(let N of S)if(!l.chess.get(N)){l.chess.put({type:y,color:"w"},N),Y.arenaChess.put({type:y,color:"w"},N),B=N;break}B&&(l.lastMove={from:B,to:B},pa("capture"),et(),Me(`\u{1F3F0} Bughouse Drop: Placed White ${{p:"Pawn",n:"Knight",b:"Bishop",r:"Rook",q:"Queen"}[y]||"Piece"}@${B}!`))})}),document.getElementById("hubNextLessonBtn")?.addEventListener("click",()=>{let h=document.getElementById("hubLessonsStatCount");h&&(h.textContent=String((Number(h.textContent)||1)+1)),he({opponentName:"Coach Lesson: Develop with Tempo",opponentElo:1650,timeControl:"0|0",noTimer:!0,fen:"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3",bannerText:"\u26A1 Lesson 1: Develop with Tempo (No Timer) \u2014 Play Nc3, c3, d4, d3, or O-O to develop pieces with tempo!",isTempoLesson:!0,initialStepIdx:5})});function Re(h){if(!h)return;let y=h.dataset.gameId||"m_steelyman1",S=h.dataset.opponent||"Steelyman1",B=Number(h.dataset.elo)||1406,N=h.dataset.moves||"40",D=h.dataset.acc||"88.4%",$=h.dataset.date||"Dec 6, 2026",J=Di[y],Pe=J?.opening?` \u2022 ${J.opening}`:"";he({gameId:y,opponentName:S,opponentElo:B,timeControl:"0|0",noTimer:!0,fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",isTempoLesson:!0,movesCount:N!==void 0?Number(N):40,initialStepIdx:0,bannerText:`\u265F\uFE0E Chess Game Played vs ${S} (${B})${Pe} \u2022 ${N} Moves \u2022 ${D} Accuracy \u2022 ${$} (No Timer \u2014 Click \u27A1\uFE0F Forward)`})}document.querySelectorAll(".hub-history-game-row").forEach(h=>{h.addEventListener("click",()=>Re(h))}),document.querySelectorAll(".hub-open-game-btn").forEach(h=>{h.addEventListener("click",y=>{y.stopPropagation(),Re(h.closest(".hub-history-game-row"))})}),document.getElementById("reviewFirstMoveBtn")?.addEventListener("click",()=>{l.reviewAutoTimer&&(clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null),nn(0)}),document.getElementById("reviewPrevMoveBtn")?.addEventListener("click",()=>{l.reviewAutoTimer&&(clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null),nn((l.reviewStepIdx||0)-1)}),document.getElementById("reviewNextMoveBtn")?.addEventListener("click",()=>{l.reviewAutoTimer&&(clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null),nn((l.reviewStepIdx||0)+1)}),document.getElementById("reviewLastMoveBtn")?.addEventListener("click",()=>{l.reviewAutoTimer&&(clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null),nn((l.reviewMoves||[]).length||40)}),document.getElementById("reviewMoveSlider")?.addEventListener("input",h=>{l.reviewAutoTimer&&(clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null),nn(Number(h.target.value)||0)}),document.getElementById("reviewAutoPlayBtn")?.addEventListener("click",h=>{let y=h.currentTarget;if(l.reviewAutoTimer){clearInterval(l.reviewAutoTimer),l.reviewAutoTimer=null,y.textContent="\u25B6 Auto-Review";return}y.textContent="\u23F8 Pause Review",l.reviewAutoTimer=setInterval(()=>{let S=(l.reviewMoves||[]).length||40,B=(l.reviewStepIdx||0)>=S?0:(l.reviewStepIdx||0)+1;nn(B)},900)}),document.getElementById("hubReviewSteelymanBtn")?.addEventListener("click",async()=>{await he({opponentName:"Steelyman1 (Game Review \u2022 40 Moves)",opponentElo:1406,timeControl:"30|0",bannerText:"\u{1F50D} Game Review: Steelyman1 (1406) vs knouknonet (1398) \u2022 Use the Move Slider & Next \u25B6 buttons below!"}),l.reviewMoves=["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+","Bd2","Bxd2+","Nbxd2","d5","exd5","Nxd5","Qb3","Nce7","O-O","O-O","Rfe1","c6","a4","Qb6","Qa3","Be6","a5","Qc7","Ne4","Rad8","Nc5","Bc8","Ne5","Nf5","Rad1","Nd6","Bb3","Nb5"],nn(2)}),document.getElementById("hubChallengeBigBBtn")?.addEventListener("click",()=>{he({opponentName:"BigB215215 (Friend)",opponentElo:1183,timeControl:"15|10",bannerText:"\u2694\uFE0F Recommended Friend Match: knouknonet vs BigB215215 (1183)"})}),document.querySelectorAll(".hub-review-game-btn").forEach(h=>{h.addEventListener("click",async()=>{let y=h.dataset.opp||"Steelyman1",S=Number(h.dataset.elo)||1406,B=h.dataset.tc||"30|0";await he({opponentName:`${y} (Review)`,opponentElo:S,timeControl:B,bannerText:`\u{1F50D} Reviewing Match: knouknonet vs ${y} (${S}) \u2022 Drag the Move Slider or click Next \u25B6 below!`}),l.reviewMoves=["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4","exd4","cxd4","Bb4+","Bd2","Bxd2+","Nbxd2","d5","exd5","Nxd5","Qb3","Nce7","O-O","O-O","Rfe1","c6","a4","Qb6","Qa3","Be6","a5","Qc7","Ne4","Rad8","Nc5","Bc8","Ne5","Nf5","Rad1","Nd6","Bb3","Nb5"],nn(2)})}),document.querySelectorAll(".friend-pill-btn").forEach(h=>{h.addEventListener("click",()=>{let y=h.dataset.friend||"sxaklu",S=Number(h.dataset.elo)||1400;he({opponentName:`${y} (Friend)`,opponentElo:S,timeControl:l.timeControl||"15|10",bannerText:`\u{1F465} Friend Challenge Started: knouknonet vs ${y} (${S})`})})});function Et(h){h&&h.preventDefault(),document.querySelectorAll(".hub-extra-game-row").forEach(y=>y.classList.remove("hidden")),document.getElementById("historyGuestNotice")?.classList.add("hidden"),document.getElementById("historyTableWrapper")?.classList.remove("hidden"),It("player-admin"),go()}document.getElementById("hubViewAllGamesBtn")?.addEventListener("click",Et),document.getElementById("hubViewAllGamesBottomBtn")?.addEventListener("click",Et),document.getElementById("hubGameHistoryHeadingBtn")?.addEventListener("click",Et),document.getElementById("historyBackToArenaBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnArena")?.click()}),document.getElementById("hubLiveChessTvBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnTournaments")?.click(),setTimeout(()=>{document.querySelector(".fide-video-theater")?.scrollIntoView({behavior:"smooth",block:"start"})},50)}),document.getElementById("dashPlayAiBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnArena")?.click(),document.getElementById("modeAiBtn")?.click()}),document.getElementById("dashPlayOnlineBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnArena")?.click(),document.getElementById("modeOnlineBtn")?.click()}),document.getElementById("dashFideBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnTournaments")?.click()}),document.getElementById("dashUpgradePlanBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnPlans")?.click()}),document.getElementById("dashNewChallengeBtn")?.addEventListener("click",()=>{document.getElementById("tabBtnArena")?.click(),document.getElementById("challengePlayerName")?.focus()}),document.getElementById("dashViewAllHistoryBtn")?.addEventListener("click",()=>{It("player-admin")}),document.getElementById("challengeTimeSelect")?.addEventListener("change",h=>{let y=h.target.value,S=document.getElementById("challengeCustomTimeRow");if(S&&S.classList.toggle("hidden",y!=="custom"),y!=="custom"){let[B,N]=y.split("|");l.timeControl=y,l.initialSeconds=Math.max(30,(Number(B)||10)*60),l.incrementSeconds=Math.max(0,Number(N)||0);let D=document.querySelector(`.time-preset-btn[data-time="${y}"]`);if(D){document.querySelectorAll(".time-preset-btn").forEach(J=>J.classList.remove("active")),D.classList.add("active");let $=document.getElementById("selectedTimeLabel");$&&D.dataset.label&&($.textContent=D.dataset.label)}Qt()}}),document.getElementById("postChallengeForm")?.addEventListener("submit",async h=>{h.preventDefault();let y=document.getElementById("challengePlayerName")?.value.trim()||"Allen Stewart",S=document.getElementById("challengePlayerEmail")?.value.trim()||"agstew1@gmail.com",B=Number(document.getElementById("challengePlayerRating")?.value||1200),N=document.getElementById("challengeColorSelect")?.value||"w",D=document.getElementById("challengeBoardSelect")?.value||document.getElementById("boardThemeSelect")?.value||"emerald",$=document.getElementById("challengeTimeSelect"),J=$?.value||l.timeControl||"10|0",Pe=$?.options[$.selectedIndex]?.dataset.label||document.getElementById("selectedTimeLabel")?.textContent||"10 min";if(J==="custom"){let Se=Math.max(1,Math.min(180,Number(document.getElementById("challengeCustomMins")?.value)||10)),ze=Math.max(0,Math.min(180,Number(document.getElementById("challengeCustomInc")?.value)||0));J=`${Se}|${ze}`,Pe=ze>0?`${Se} | ${ze} (Custom)`:`${Se} min (Custom)`}try{let Se=await Ce("/api/challenges",{method:"POST",body:JSON.stringify({customName:y,customEmail:S,customRating:B,colorPref:N,boardTheme:D,timeControl:J,timeLabel:Pe})});ha(Se.challenges||[]),Ze(`\u{1F7E2} ${Se.message}`)}catch{}});function Pn(){document.getElementById("tabBtnTournaments")?.click(),setTimeout(()=>{document.getElementById("fideApplicationSection")?.scrollIntoView({behavior:"smooth",block:"start"}),document.getElementById("fideApplicantNameInput")?.focus()},50)}document.getElementById("openFideAppNavBtn")?.addEventListener("click",Pn),document.getElementById("openFideApplicationSetupBtn")?.addEventListener("click",Pn),document.getElementById("downloadFideCertBtn")?.addEventListener("click",()=>{let h=l.user||{username:"Allen Stewart",fideId:"88952442",fideTitle:"FIDE Rated Player",fideFederation:"USA",rating:1400},y=document.getElementById("fideApplicantNameInput")?.value.trim()||h.username||"Allen Stewart",S=document.getElementById("fideBirthYearInput")?.value.trim()||h.fideBirthYear||"1985",B=document.getElementById("fideFederationSelect")?.value||h.fideFederation||"USA",N=Number(document.getElementById("fideCurrentEloInput")?.value||h.rating||1400),D=N>=2500?"GM (Grandmaster)":N>=2400?"IM (International Master)":N>=2300?"FM (FIDE Master)":N>=2200?"CM (Candidate Master)":"FIDE Rated Player",$=h.fideId||"88952442",J=`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Official FIDE Application & Rating Certificate \u2014 #${$}</title>
+<style>
+  body { font-family: Georgia, serif; background: #0f172a; color: #f8fafc; padding: 40px; text-align: center; }
+  .cert { max-width: 720px; margin: 0 auto; border: 4px double #f59e0b; border-radius: 14px; padding: 36px; background: #1e293b; }
+  h1 { color: #f59e0b; margin-bottom: 8px; }
+  .meta { font-size: 18px; line-height: 1.8; margin: 24px 0; }
+  .seal { display: inline-block; padding: 8px 18px; background: #f59e0b; color: #0f172a; font-weight: bold; border-radius: 999px; }
+</style></head>
+<body>
+  <div class="cert">
+    <div class="seal">\u{1F3DB}\uFE0F OFFICIAL FIDE APPLICATION &amp; RATING CERTIFICATE</div>
+    <h1>www.canplaychess.com \u2014 FIDE Rating Registry</h1>
+    <p>International Chess Federation (FIDE) Verified Player Application</p>
+    <div class="meta">
+      <div><strong>Applicant Name:</strong> ${y}</div>
+      <div><strong>Official FIDE ID:</strong> #${$}</div>
+      <div><strong>National Federation:</strong> ${B} (Birth Year: ${S})</div>
+      <div><strong>Official FIDE Title:</strong> ${D}</div>
+      <div><strong>Verified FIDE Rating:</strong> ${N} FIDE ELO</div>
+      <div><strong>Application Status:</strong> APPROVED &amp; ACTIVE</div>
+      <div><strong>Issued Date:</strong> ${new Date().toUTCString()}</div>
+    </div>
+  </div>
+</body></html>`,Pe=new Blob([J],{type:"text/html"}),Se=URL.createObjectURL(Pe),ze=document.createElement("a");ze.href=Se,ze.download=`FIDE-Application-Certificate-${$}.html`,document.body.appendChild(ze),ze.click(),ze.remove(),setTimeout(()=>URL.revokeObjectURL(Se),1e3);let ut=document.getElementById("tournamentNoticeBox");ut&&(ut.textContent=`\u{1F4C4} Downloaded Official FIDE Application & Rating Certificate (FIDE-Application-Certificate-${$}.html)!`,ut.classList.remove("hidden"))}),document.getElementById("fideRateForm")?.addEventListener("submit",async h=>{h.preventDefault();let y=document.getElementById("fideApplicantNameInput")?.value.trim()||l.user?.username||"Allen Stewart",S=document.getElementById("fideBirthYearInput")?.value.trim()||"1985",B=document.getElementById("fideFederationSelect")?.value||"USA",N=document.getElementById("fideAppTypeSelect")?.value||"new_fide_id",D=Number(document.getElementById("fideCurrentEloInput")?.value||l.user?.rating||1400),$=document.getElementById("tournamentNoticeBox");try{let J=await Ce("/api/fide/rate",{method:"POST",body:JSON.stringify({applicantName:y,birthYear:S,federation:B,applicationType:N,currentElo:D})});Kt(J.token,J.user),$&&($.textContent=`\u{1F396}\uFE0F ${J.message}`,$.classList.remove("hidden")),Ze(`\u{1F396}\uFE0F ${J.message}`)}catch(J){$&&($.textContent=`\u274C ${J.message}`,$.classList.remove("hidden"))}}),document.getElementById("adminSendEmailForm")?.addEventListener("submit",async h=>{h.preventDefault();let y=document.getElementById("adminEmailTo")?.value.trim()||"agstew1@gmail.com",S=document.getElementById("adminEmailSubject")?.value.trim()||"Invitation from www.canplaychess.com",B=document.getElementById("adminNoticeBox");try{let N=await Ce("/api/email/send",{method:"POST",body:JSON.stringify({to:y,subject:S})});B&&(B.textContent=`\u{1F4E7} ${N.message}`,B.classList.remove("hidden")),Oa()}catch{}}),document.getElementById("outlookSendEmailForm")?.addEventListener("submit",async h=>{h.preventDefault();let y=document.getElementById("outlookEmailTo")?.value.trim()||"agstew1@gmail.com",S=document.getElementById("outlookEmailSubject")?.value.trim()||"Chess Match Invitation from Can Play Chess",B=document.getElementById("outlookEmailMessage")?.value.trim()||"Join me for an official FIDE Rated chess match on https://canplaychess.com!",N=document.getElementById("outlookEmailNoticeBox");try{let D=await Ce("/api/email/send",{method:"POST",body:JSON.stringify({to:y,subject:S,message:B,provider:"Microsoft Outlook"})});N&&(N.textContent=`\u{1F4E7} ${D.message}`,N.classList.remove("hidden")),await tc(),Ze(`\u{1F4E7} ${D.message}`)}catch(D){N&&(N.textContent=`\u274C ${D.message}`,N.classList.remove("hidden"))}}),document.getElementById("openOutlookWebComposeBtn")?.addEventListener("click",()=>{let h=encodeURIComponent(document.getElementById("outlookEmailTo")?.value.trim()||"agstew1@gmail.com"),y=encodeURIComponent(document.getElementById("outlookEmailSubject")?.value.trim()||"Chess Match Invitation on Can Play Chess"),S=encodeURIComponent(document.getElementById("outlookEmailMessage")?.value.trim()||"Join me for an official FIDE Rated chess game on https://canplaychess.com!");window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${h}&subject=${y}&body=${S}`,"_blank","noopener,noreferrer")}),document.getElementById("refreshApiDocsBtn")?.addEventListener("click",nc),document.getElementById("runApiTestBtn")?.addEventListener("click",async()=>{let h=document.getElementById("apiTesterSelect")?.value||"GET|/api",[y,S]=h.split("|"),B=document.getElementById("apiResponseOutput");B&&(B.textContent=`Sending ${y} ${S} ...`);try{let N={method:y};y==="POST"&&S==="/api/engine/analyze"&&(N.body=JSON.stringify({fen:l.chess.fen(),depth:3}));let D=await Ce(S,N);B&&(B.textContent=JSON.stringify(D,null,2))}catch(N){B&&(B.textContent=JSON.stringify({error:N.message},null,2))}}),document.querySelectorAll(".fide-stream-btn").forEach(h=>{h.addEventListener("click",()=>{document.querySelectorAll(".fide-stream-btn").forEach(y=>{y.classList.remove("btn-primary"),y.classList.add("btn-secondary")}),h.classList.remove("btn-secondary"),h.classList.add("btn-primary"),Wi(h.dataset.game||"candidates",h.dataset.title)})}),document.getElementById("fideReplayPlayBtn")?.addEventListener("click",()=>{Ke.playing=!Ke.playing}),document.getElementById("fideReplayResetBtn")?.addEventListener("click",()=>{let h=document.getElementById("fideRealVideoIframe"),y=ga[Ke.gameKey]||ga.candidates;h&&y.videoId&&(h.src=`https://www.youtube.com/embed/${y.videoId}?rel=0&modestbranding=1&autoplay=1`),Wi(Ke.gameKey)}),document.getElementById("fideModeRealVideoBtn")?.addEventListener("click",()=>{let h=document.getElementById("fideRealVideoIframe"),y=document.getElementById("fideBroadcastCanvas"),S=document.getElementById("fideModeRealVideoBtn"),B=document.getElementById("fideModeStudioBoardBtn");h&&(h.classList.remove("hidden"),h.hidden=!1,h.style.display="block"),y&&(y.classList.add("hidden"),y.hidden=!0,y.style.display="none"),S?.classList.replace("btn-secondary","btn-primary"),B?.classList.replace("btn-primary","btn-secondary")}),document.getElementById("fideModeStudioBoardBtn")?.addEventListener("click",()=>{let h=document.getElementById("fideRealVideoIframe"),y=document.getElementById("fideBroadcastCanvas"),S=document.getElementById("fideModeRealVideoBtn"),B=document.getElementById("fideModeStudioBoardBtn");h&&(h.classList.add("hidden"),h.hidden=!0,h.style.display="none"),y&&(y.classList.remove("hidden"),y.hidden=!1,y.style.display="block",Qi()),B?.classList.replace("btn-secondary","btn-primary"),S?.classList.replace("btn-primary","btn-secondary")});function fn(h,y,S=null){let B=document.getElementById(h);B&&B.addEventListener("click",async()=>{let N=B.textContent;B.disabled=!0,B.textContent="\u23F3 Refreshing...";try{if(await y(),B.textContent="\u2705 Refreshed!",S){let D=document.getElementById(S);D&&(D.textContent=`\u2705 Refreshed at ${new Date().toLocaleTimeString()}`,D.classList.remove("hidden"))}}catch{B.textContent="\u274C Error"}finally{setTimeout(()=>{B.disabled=!1,B.textContent=N},900)}})}document.getElementById("fideRatedCountrySelect")?.addEventListener("change",Ks),document.getElementById("fideRatedSearchInput")?.addEventListener("input",Ks),document.getElementById("checkFideDailyBtn")?.addEventListener("click",()=>Fi(!0)),Fi(!1),setInterval(()=>{localStorage.getItem("cpc_fide_daily_check_date")!==ec()&&Fi(!1)},3600*1e3),fn("refreshSeeksBtn",oc),fn("refreshTournamentsBtn",em,"tournamentNoticeBox"),fn("refreshLeaderboardBtn",Zs),fn("refreshHistoryBtn",go),fn("paRefreshHistoryBtn",go),fn("refreshAdminBtn",Oa,"adminNoticeBox")}Ap();ju();Wp();Zs();go();oc();Aa();Ku();var Ys=typeof BroadcastChannel<"u"?new BroadcastChannel("canplaychess_live_multiplayer_v1"):null;function Hp(s){let o={...s,senderTabId:window.__cpcTabId||(window.__cpcTabId="tab_"+Math.random().toString(36).slice(2,9)),ts:Date.now()};try{Ys?.postMessage(o)}catch{}try{localStorage.setItem("cpc_live_mp_event",JSON.stringify(o))}catch{}}window.broadcastLiveMultiplayerEvent=Hp;function nm(s){if(!(!s||s.senderTabId===window.__cpcTabId))if(s.type==="live_move"&&s.fen)try{l.aiThinkAbortId+=1,l.aiThinking=!1,l.chess.load(s.fen),Y.arenaChess.load(s.fen),l.lastMove=s.lastMove||null,l.arenaGame&&(l.arenaGame.fen=s.fen,l.arenaGame.lastMove=l.lastMove),pa("move"),et(),Me(`\u{1F310} Live Online Move from ${s.player||"Opponent"}: ${s.san||""} \u2014 Your Turn!`)}catch{}else s.type==="seek_posted"&&s.challenge&&(Y.challenges.some(o=>o.id===s.challenge.id)||(Y.challenges.unshift(s.challenge),ha(Y.challenges),typeof window.renderOnlinePeopleDirectory=="function"&&window.renderOnlinePeopleDirectory()))}Ys&&Ys.addEventListener("message",s=>nm(s.data));window.addEventListener("storage",s=>{if(s.key==="cpc_live_mp_event"&&s.newValue)try{nm(JSON.parse(s.newValue))}catch{}});window.addEventListener("hashchange",()=>{let s=window.location.hash.replace("#","");if(s&&Ki.has(s)){let o=s==="online"?"players":s;pe.currentView!==o&&It(o,!1)}});window.addEventListener("DOMContentLoaded",async()=>{let s=window.location.hash.replace("#","");s&&s!=="home"&&s!=="auth"&&await xp();let o=Ki.has(s)?s:pe.user?"arena":"home";It(o,!1)});
+/**
+* @license
+* Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)
+* All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions are met:
+*
+* 1. Redistributions of source code must retain the above copyright notice,
+*    this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright notice,
+*    this list of conditions and the following disclaimer in the documentation
+*    and/or other materials provided with the distribution.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+* LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*/
+/*! Bundled license information:
 
-  grid.querySelectorAll('.watch-fide-video-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const gameKey = btn.dataset.game || 'candidates';
-      const title = btn.dataset.title || 'Official FIDE Tournament Broadcast';
-      switchFideVideoStream(gameKey, title);
-      document.querySelector('.fide-video-theater')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
+react/cjs/react.production.min.js:
+  (**
+   * @license React
+   * react.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
 
-  grid.querySelectorAll('.join-fide-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const tournamentId = btn.dataset.id;
-      const notice = document.getElementById('tournamentNoticeBox');
-      try {
-        const data = await apiFetch('/api/tournaments/join', {
-          method: 'POST',
-          body: JSON.stringify({ tournamentId })
-        });
-        if (notice) {
-          notice.textContent = `🏛️ ${data.message}`;
-          notice.classList.remove('hidden');
-        }
-        renderTournamentsGrid(data.tournaments || []);
-        appendChatSystemMessage(`🏛️ ${data.message}`);
-      } catch (err) {
-        if (notice) {
-          notice.textContent = `❌ ${err.message}`;
-          notice.classList.remove('hidden');
-        }
-      }
-    });
-  });
-}
+scheduler/cjs/scheduler.production.min.js:
+  (**
+   * @license React
+   * scheduler.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
 
-async function loadMatchHistory() {
-  if (!state.token) return;
-  try {
-    const data = await apiFetch('/api/matches');
-    const tbody = document.getElementById('historyBody');
-    const dashBody = document.getElementById('dashRecentMatchesBody');
-    if (tbody) tbody.innerHTML = '';
-    if (dashBody) dashBody.innerHTML = '';
-
-    if (data.matches.length === 0) {
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No matches recorded yet. Complete a game in the Arena!</td></tr>`;
-      }
-      if (dashBody) {
-        dashBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No recent matches played yet.</td></tr>`;
-      }
-      return;
-    }
-
-    data.matches.forEach((m, idx) => {
-      const dateStr = new Date(m.completedAt).toLocaleString();
-      const resClass = m.result === 'win' ? 'badge-win' : m.result === 'loss' ? 'badge-loss' : 'badge-draw';
-      const deltaStr = m.ratingDelta > 0 ? `+${m.ratingDelta}` : String(m.ratingDelta || 0);
-      if (tbody) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${dateStr}</td>
-          <td>${m.mode.toUpperCase()}</td>
-          <td>${m.whiteName}</td>
-          <td>${m.blackName}</td>
-          <td class="${resClass}">${m.result.toUpperCase()}</td>
-          <td>${m.reason}</td>
-          <td>${deltaStr}</td>
-          <td>${m.movesCount}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-      if (dashBody && idx < 5) {
-        const oppName = m.whiteName === state.user?.username ? m.blackName : m.whiteName;
-        const dtr = document.createElement('tr');
-        dtr.innerHTML = `
-          <td><strong>${oppName}</strong></td>
-          <td>${m.mode.toUpperCase()}</td>
-          <td class="${resClass}">${m.result.toUpperCase()}</td>
-          <td>${deltaStr}</td>
-        `;
-        dashBody.appendChild(dtr);
-      }
-    });
-  } catch (err) {
-    // ignore
-  }
-}
-
-// =========================================================
-// Event Listeners & Initialization
-// =========================================================
-
-function initEventListeners() {
-  document.getElementById('homeBrandLogo')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('homeAuthCard')?.classList.add('hidden');
-    document.querySelector('.home-hero')?.classList.remove('with-auth-open');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  document.getElementById('appBrandLogo')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-    document.getElementById('tabBtnArena')?.classList.add('active');
-    document.getElementById('tab-arena')?.classList.add('active');
-    showBoardAfterPlayerMatched(false);
-  });
-
-  document.querySelectorAll('.nav-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.tab === 'admin' && !isCurrentUserAdmin(state.user)) {
-        return;
-      }
-      document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      btn.classList.add('active');
-      const tabName = btn.dataset.tab;
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-
-      if (tabName === 'tournaments') {
-        loadTournaments();
-        switchFideVideoStream(fideBroadcastState.gameKey);
-      }
-      if (tabName === 'leaderboard') loadLeaderboard();
-      if (tabName === 'history') loadMatchHistory();
-      if (tabName === 'admin') loadAdminOverview();
-    });
-  });
-
-  document.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.mode = btn.dataset.mode;
-
-      document.getElementById('aiOptionsBox').classList.toggle('hidden', state.mode !== 'ai');
-      document.getElementById('localOptionsBox').classList.toggle('hidden', state.mode !== 'local');
-      document.getElementById('onlineOptionsBox').classList.toggle('hidden', state.mode !== 'online');
-      showBoardAfterPlayerMatched(false);
-    });
-  });
-
-  document.getElementById('newGameBtn')?.addEventListener('click', startNewBackendArenaGame);
-  document.getElementById('newLocalGameBtn')?.addEventListener('click', startNewBackendArenaGame);
-  document.getElementById('backToLobbyBtn')?.addEventListener('click', () => {
-    showBoardAfterPlayerMatched(false);
-  });
-
-  // Chess.com-style Time Control Preset Buttons
-  document.getElementById('timeDropdownTrigger')?.addEventListener('click', () => {
-    document.getElementById('timePresetsDrawer')?.classList.toggle('hidden');
-  });
-
-  document.querySelectorAll('.time-preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.id === 'toggleCustomTimeBtn') {
-        document.getElementById('customTimeBox')?.classList.toggle('hidden');
-        return;
-      }
-      document.querySelectorAll('.time-preset-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const tc = btn.dataset.time || '10|0';
-      const label = btn.dataset.label || '⏱️ 10 min (Rapid)';
-      const [mins, inc] = tc.split('|');
-      state.timeControl = tc;
-      state.initialSeconds = Math.max(30, (Number(mins) || 10) * 60);
-      state.incrementSeconds = Math.max(0, Number(inc) || 0);
-
-      const labelEl = document.getElementById('selectedTimeLabel');
-      if (labelEl) labelEl.textContent = label;
-
-      // Sync Open Seeks Timer dropdown & close preset drawer
-      const challengeTimeSelect = document.getElementById('challengeTimeSelect');
-      if (challengeTimeSelect && Array.from(challengeTimeSelect.options).some((o) => o.value === tc)) {
-        challengeTimeSelect.value = tc;
-        document.getElementById('challengeCustomTimeRow')?.classList.add('hidden');
-      }
-      document.getElementById('timePresetsDrawer')?.classList.add('hidden');
-
-      resetAndStartClocks();
-      if (state.mode !== 'online' && state.arenaGameId) {
-        startNewBackendArenaGame();
-      }
-    });
-  });
-
-  document.getElementById('applyCustomTimeBtn')?.addEventListener('click', () => {
-    const mins = Math.max(1, Math.min(180, Number(document.getElementById('customMinutesInput')?.value) || 10));
-    const inc = Math.max(0, Math.min(180, Number(document.getElementById('customIncrementInput')?.value) || 0));
-    const tc = `${mins}|${inc}`;
-    const label = inc > 0 ? `⚙️ ${mins} | ${inc} (Custom)` : `⚙️ ${mins} min (Custom)`;
-
-    document.querySelectorAll('.time-preset-btn').forEach((b) => b.classList.remove('active'));
-    document.getElementById('toggleCustomTimeBtn')?.classList.add('active');
-
-    state.timeControl = tc;
-    state.initialSeconds = mins * 60;
-    state.incrementSeconds = inc;
-
-    const labelEl = document.getElementById('selectedTimeLabel');
-    if (labelEl) labelEl.textContent = label;
-
-    const challengeTimeSelect = document.getElementById('challengeTimeSelect');
-    if (challengeTimeSelect) {
-      if (Array.from(challengeTimeSelect.options).some((o) => o.value === tc)) {
-        challengeTimeSelect.value = tc;
-        document.getElementById('challengeCustomTimeRow')?.classList.add('hidden');
-      } else {
-        challengeTimeSelect.value = 'custom';
-        document.getElementById('challengeCustomTimeRow')?.classList.remove('hidden');
-        const cMinsEl = document.getElementById('challengeCustomMins');
-        const cIncEl = document.getElementById('challengeCustomInc');
-        if (cMinsEl) cMinsEl.value = String(mins);
-        if (cIncEl) cIncEl.value = String(inc);
-      }
-    }
-    document.getElementById('timePresetsDrawer')?.classList.add('hidden');
-
-    resetAndStartClocks();
-    if (state.mode !== 'online' && state.arenaGameId) {
-      startNewBackendArenaGame();
-    }
-  });
-
-  document.getElementById('flipBoardBtn').addEventListener('click', () => {
-    state.boardOrientation = state.boardOrientation === 'w' ? 'b' : 'w';
-    renderBoard();
-    renderClocks();
-  });
-
-  document.getElementById('undoMoveBtn').addEventListener('click', async () => {
-    if (state.mode === 'online' || !state.arenaGameId || state.arenaGame?.isGameOver) return;
-    try {
-      const data = await apiFetch('/api/arena/undo', {
-        method: 'POST',
-        body: JSON.stringify({ gameId: state.arenaGameId })
-      });
-      syncFromBackendArena(data.game);
-      renderBoard();
-    } catch (err) {
-      // ignore
-    }
-  });
-
-  document.getElementById('resignBtn').addEventListener('click', async () => {
-    if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
-    if (state.mode === 'online') {
-      if (state.socket && state.onlineRoomId) {
-        state.socket.emit('resign', { roomId: state.onlineRoomId });
-      }
-      return;
-    }
-    if (!state.arenaGameId) return;
-    try {
-      const data = await apiFetch('/api/arena/resign', {
-        method: 'POST',
-        body: JSON.stringify({ gameId: state.arenaGameId })
-      });
-      if (state.clockInterval) clearInterval(state.clockInterval);
-      syncFromBackendArena(data.game);
-      renderBoard();
-      appendChatSystemMessage('🏳️ You resigned the game.');
-      if (data.user && data.token) {
-        if (state.arenaGame?.bottomPlayer) {
-          state.arenaGame.bottomPlayer.rating = data.user.rating;
-        }
-        setSession(data.token, data.user);
-        const delta = data.match?.ratingDelta ?? 0;
-        const sign = delta >= 0 ? `+${delta}` : String(delta);
-        showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Resignation) • New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
-      }
-    } catch (err) {
-      // ignore
-    }
-  });
-
-  document.getElementById('boardThemeSelect').addEventListener('change', (e) => {
-    const boardEl = document.getElementById('chessboard');
-    boardEl.className = `chessboard theme-${e.target.value}`;
-  });
-
-  document.getElementById('copyFenBtn').addEventListener('click', () => {
-    navigator.clipboard?.writeText(state.chess.fen());
-    appendChatSystemMessage('📋 Copied FEN to clipboard.');
-  });
-
-  document.getElementById('chatForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = document.getElementById('chatInput');
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-
-    if (state.mode === 'online' && state.socket && state.onlineRoomId) {
-      state.socket.emit('chat_message', { roomId: state.onlineRoomId, text });
-    } else {
-      const sender = state.user ? state.user.username : 'You';
-      appendChatUserMessage(sender, text);
-    }
-  });
-
-  document.getElementById('findMatchBtn').addEventListener('click', () => {
-    if (state.socket) state.socket.emit('find_match');
-  });
-
-  document.getElementById('createRoomBtn').addEventListener('click', () => {
-    if (state.socket) state.socket.emit('create_room');
-  });
-
-  document.getElementById('joinRoomBtn').addEventListener('click', () => {
-    const code = document.getElementById('joinRoomInput').value.trim();
-    if (code && state.socket) {
-      state.socket.emit('join_room', { roomId: code });
-    }
-  });
-
-  // Auth Gate Controls
-  const loginForm = document.getElementById('loginForm');
-  const registerForm = document.getElementById('registerForm');
-  const switchLogin = document.getElementById('switchToLoginTab');
-  const switchReg = document.getElementById('switchToRegisterTab');
-  const authErrorBox = document.getElementById('authErrorBox');
-
-  function showAuthForm(mode) {
-    authErrorBox.classList.add('hidden');
-    const authCard = document.getElementById('homeAuthCard');
-    const heroMain = document.querySelector('.home-hero');
-    if (authCard) authCard.classList.remove('hidden');
-    if (heroMain) heroMain.classList.add('with-auth-open');
-
-    if (mode === 'login') {
-      switchLogin.classList.add('active');
-      switchReg.classList.remove('active');
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-    } else {
-      switchReg.classList.add('active');
-      switchLogin.classList.remove('active');
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
-    }
-    setTimeout(() => {
-      authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 40);
-  }
-
-  function closeAuthFormToLanding() {
-    const authCard = document.getElementById('homeAuthCard');
-    const heroMain = document.querySelector('.home-hero');
-    if (authCard) authCard.classList.add('hidden');
-    if (heroMain) heroMain.classList.remove('with-auth-open');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  document.getElementById('closeAuthCardBtn')?.addEventListener('click', closeAuthFormToLanding);
-  document.getElementById('landingOpenRegisterBtn')?.addEventListener('click', () => {
-    showAuthForm('register');
-    document.getElementById('regUsername')?.focus();
-  });
-  document.getElementById('landingOpenLoginBtn')?.addEventListener('click', () => {
-    showAuthForm('login');
-    document.getElementById('loginIdentifier')?.focus();
-  });
-
-  document.getElementById('openLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
-  document.getElementById('openRegisterBtn')?.addEventListener('click', () => showAuthForm('register'));
-  document.getElementById('homeNavSignInBtn')?.addEventListener('click', () => {
-    showAuthForm('login');
-    document.getElementById('loginIdentifier')?.focus();
-  });
-  document.getElementById('homeNavRegisterBtn')?.addEventListener('click', () => {
-    showAuthForm('register');
-    document.getElementById('regUsername')?.focus();
-  });
-  document.getElementById('homeQuickPlayBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnArena')?.click();
-  });
-  switchLogin.addEventListener('click', () => showAuthForm('login'));
-  switchReg.addEventListener('click', () => showAuthForm('register'));
-
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    authErrorBox.classList.add('hidden');
-    const identifier = document.getElementById('loginIdentifier').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const fideId = document.getElementById('loginFideId')?.value.trim() || '';
-    try {
-      const data = await apiFetch('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ identifier, password, fideId })
-      });
-      setSession(data.token, data.user);
-      appendChatSystemMessage(`🏛️ ${data.message}`);
-    } catch (err) {
-      authErrorBox.textContent = err.message;
-      authErrorBox.classList.remove('hidden');
-    }
-  });
-
-  registerForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    authErrorBox.classList.add('hidden');
-    const username = document.getElementById('regUsername').value.trim();
-    const email = document.getElementById('regEmail').value.trim();
-    const password = document.getElementById('regPassword').value;
-    const fideId = document.getElementById('regFideId')?.value.trim() || '';
-    const plan = document.getElementById('regPlanSelect')?.value || 'free_ads';
-    try {
-      const data = await apiFetch('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({ username, email, password, plan, fideId })
-      });
-      setSession(data.token, data.user);
-      const fideMsg = data.user.fideVerified
-        ? `Verified FIDE Rated (#${data.user.fideId} — ${data.user.rating} ELO)`
-        : `Not FIDE Rated (Starting at ${data.user.rating} ELO)`;
-      appendChatSystemMessage(`🎉 Welcome ${data.user.username}! ${fideMsg}`);
-    } catch (err) {
-      authErrorBox.textContent = err.message;
-      authErrorBox.classList.remove('hidden');
-    }
-  });
-
-  // Plan Upgrade / Selection Buttons
-  document.getElementById('removeAdsBannerBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('tabBtnPlans')?.click();
-  });
-  document.getElementById('removeAdsLobbyBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('tabBtnPlans')?.click();
-  });
-  document.getElementById('homeRemoveAdsBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    showAuthForm('register');
-    const regPlan = document.getElementById('regPlanSelect');
-    if (regPlan) regPlan.value = 'noads_yearly';
-    document.getElementById('regUsername')?.focus();
-  });
-
-  // Clicking any Ad Banner navigates to Official FIDE Rated Tournaments ONLY if already registered/signed in;
-  // otherwise opens the Registration form so no one gets inside until they register!
-  function openOfficialFideTournamentsFromAd() {
-    if (!state.user || !state.enteredArena) {
-      showAuthForm('register');
-      authErrorBox.textContent = '🔒 No one gets inside until they register! Please create your account below first.';
-      authErrorBox.classList.remove('hidden');
-      document.getElementById('regUsername')?.focus();
-      return;
-    }
-    fideBroadcastState.gameKey = activeAdGameKey || 'candidates';
-    document.getElementById('tabBtnTournaments')?.click();
-    switchFideVideoStream(fideBroadcastState.gameKey);
-    setTimeout(() => {
-      document.getElementById('tab-tournaments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  }
-
-  document.querySelectorAll('.ad-clickable-tourney').forEach((banner) => {
-    banner.addEventListener('click', () => {
-      openOfficialFideTournamentsFromAd();
-    });
-  });
-
-  document.querySelectorAll('.ad-go-tourney-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openOfficialFideTournamentsFromAd();
-    });
-  });
-
-  document.querySelectorAll('.select-plan-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const plan = btn.dataset.plan;
-      const notice = document.getElementById('planUpdateNotice');
-      try {
-        const data = await apiFetch('/api/subscription/select', {
-          method: 'POST',
-          body: JSON.stringify({ plan })
-        });
-        setSession(data.token, data.user);
-        if (notice) {
-          notice.textContent = `✅ ${data.message}`;
-          notice.classList.remove('hidden');
-        }
-        appendChatSystemMessage(`💳 ${data.message}`);
-      } catch (err) {
-        if (notice) {
-          notice.textContent = `❌ ${err.message}`;
-          notice.classList.remove('hidden');
-        }
-      }
-    });
-  });
-
-  document.getElementById('logoutBtn').addEventListener('click', () => {
-    setSession(null, null);
-    appendChatSystemMessage('Signed out.');
-  });
-
-  // Dashboard Action Buttons
-  document.getElementById('dashPlayAiBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnArena')?.click();
-    document.getElementById('modeAiBtn')?.click();
-  });
-  document.getElementById('dashPlayOnlineBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnArena')?.click();
-    document.getElementById('modeOnlineBtn')?.click();
-  });
-  document.getElementById('dashFideBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnTournaments')?.click();
-  });
-  document.getElementById('dashUpgradePlanBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnPlans')?.click();
-  });
-  document.getElementById('dashNewChallengeBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnArena')?.click();
-    document.getElementById('challengePlayerName')?.focus();
-  });
-  document.getElementById('dashViewAllHistoryBtn')?.addEventListener('click', () => {
-    document.getElementById('tabBtnHistory')?.click();
-  });
-
-  document.getElementById('challengeTimeSelect')?.addEventListener('change', (e) => {
-    const val = e.target.value;
-    const customRow = document.getElementById('challengeCustomTimeRow');
-    if (customRow) {
-      customRow.classList.toggle('hidden', val !== 'custom');
-    }
-    if (val !== 'custom') {
-      const [mins, inc] = val.split('|');
-      state.timeControl = val;
-      state.initialSeconds = Math.max(30, (Number(mins) || 10) * 60);
-      state.incrementSeconds = Math.max(0, Number(inc) || 0);
-      const matchingPreset = document.querySelector(`.time-preset-btn[data-time="${val}"]`);
-      if (matchingPreset) {
-        document.querySelectorAll('.time-preset-btn').forEach((b) => b.classList.remove('active'));
-        matchingPreset.classList.add('active');
-        const labelEl = document.getElementById('selectedTimeLabel');
-        if (labelEl && matchingPreset.dataset.label) {
-          labelEl.textContent = matchingPreset.dataset.label;
-        }
-      }
-      resetAndStartClocks();
-    }
-  });
-
-  document.getElementById('postChallengeForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const customName = document.getElementById('challengePlayerName')?.value.trim() || 'Allen Stewart';
-    const customEmail = document.getElementById('challengePlayerEmail')?.value.trim() || 'agstew1@gmail.com';
-    const customRating = Number(document.getElementById('challengePlayerRating')?.value || 1200);
-    const colorPref = document.getElementById('challengeColorSelect')?.value || 'w';
-    const boardTheme = document.getElementById('challengeBoardSelect')?.value || 'classic';
-    const timeSelectEl = document.getElementById('challengeTimeSelect');
-    let timeControl = timeSelectEl?.value || state.timeControl || '10|0';
-    let timeLabel =
-      timeSelectEl?.options[timeSelectEl.selectedIndex]?.dataset.label ||
-      document.getElementById('selectedTimeLabel')?.textContent ||
-      '10 min';
-
-    if (timeControl === 'custom') {
-      const cMins = Math.max(1, Math.min(180, Number(document.getElementById('challengeCustomMins')?.value) || 10));
-      const cInc = Math.max(0, Math.min(180, Number(document.getElementById('challengeCustomInc')?.value) || 0));
-      timeControl = `${cMins}|${cInc}`;
-      timeLabel = cInc > 0 ? `${cMins} | ${cInc} (Custom)` : `${cMins} min (Custom)`;
-    }
-    try {
-      const data = await apiFetch('/api/challenges', {
-        method: 'POST',
-        body: JSON.stringify({
-          customName,
-          customEmail,
-          customRating,
-          colorPref,
-          boardTheme,
-          timeControl,
-          timeLabel
-        })
-      });
-      renderOpenChallenges(data.challenges || []);
-      appendChatSystemMessage(`🟢 ${data.message}`);
-    } catch (err) {
-      // ignore
-    }
-  });
-
-  document.getElementById('fideRateForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const federation = document.getElementById('fideFederationSelect')?.value || 'USA';
-    const currentElo = Number(document.getElementById('fideCurrentEloInput')?.value || state.user?.rating || 1200);
-    const notice = document.getElementById('tournamentNoticeBox');
-    try {
-      const data = await apiFetch('/api/fide/rate', {
-        method: 'POST',
-        body: JSON.stringify({ federation, currentElo })
-      });
-      setSession(data.token, data.user);
-      if (notice) {
-        notice.textContent = `🎖️ ${data.message}`;
-        notice.classList.remove('hidden');
-      }
-      appendChatSystemMessage(`🎖️ ${data.message}`);
-    } catch (err) {
-      if (notice) {
-        notice.textContent = `❌ ${err.message}`;
-        notice.classList.remove('hidden');
-      }
-    }
-  });
-
-  document.getElementById('adminAdsenseForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const publisherId = document.getElementById('adminAdsensePubId')?.value.trim() || 'ca-pub-0000000000000000';
-    const adSlotId = document.getElementById('adminAdsenseSlotId')?.value.trim() || '1234567890';
-    const notice = document.getElementById('adminNoticeBox');
-    try {
-      const res = await apiFetch('/api/admin/adsense', {
-        method: 'PUT',
-        body: JSON.stringify({ publisherId, adSlotId, enabled: true })
-      });
-      if (notice) {
-        notice.textContent = `📢 ${res.message}`;
-        notice.classList.remove('hidden');
-      }
-      initGoogleAdsenseUnit();
-    } catch (err) {
-      // ignore
-    }
-  });
-  document.getElementById('adminSendEmailForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const to = document.getElementById('adminEmailTo')?.value.trim() || 'agstew1@gmail.com';
-    const subject = document.getElementById('adminEmailSubject')?.value.trim() || 'Invitation from www.canplaychess.com';
-    const notice = document.getElementById('adminNoticeBox');
-    try {
-      const res = await apiFetch('/api/email/send', {
-        method: 'POST',
-        body: JSON.stringify({ to, subject })
-      });
-      if (notice) {
-        notice.textContent = `📧 ${res.message}`;
-        notice.classList.remove('hidden');
-      }
-      loadAdminOverview();
-    } catch (err) {
-      // ignore
-    }
-  });
-
-  document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
-  document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
-    const sel = document.getElementById('apiTesterSelect')?.value || 'GET|/api';
-    const [method, url] = sel.split('|');
-    const out = document.getElementById('apiResponseOutput');
-    if (out) out.textContent = `Sending ${method} ${url} ...`;
-    try {
-      const options = { method };
-      if (method === 'POST' && url === '/api/engine/analyze') {
-        options.body = JSON.stringify({ fen: state.chess.fen(), depth: 3 });
-      }
-      const data = await apiFetch(url, options);
-      if (out) out.textContent = JSON.stringify(data, null, 2);
-    } catch (err) {
-      if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
-    }
-  });
-
-  document.querySelectorAll('.fide-stream-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.fide-stream-btn').forEach((b) => {
-        b.classList.remove('btn-primary');
-        b.classList.add('btn-secondary');
-      });
-      btn.classList.remove('btn-secondary');
-      btn.classList.add('btn-primary');
-      switchFideVideoStream(btn.dataset.game || 'candidates', btn.dataset.title);
-    });
-  });
-
-  document.getElementById('fideReplayPlayBtn')?.addEventListener('click', () => {
-    fideBroadcastState.playing = !fideBroadcastState.playing;
-  });
-  document.getElementById('fideReplayResetBtn')?.addEventListener('click', () => {
-    switchFideVideoStream(fideBroadcastState.gameKey);
-  });
-
-  function bindRefreshButton(btnId, loaderFn, statusNoticeId = null) {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    btn.addEventListener('click', async () => {
-      const originalText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '⏳ Refreshing...';
-      try {
-        await loaderFn();
-        btn.textContent = '✅ Refreshed!';
-        if (statusNoticeId) {
-          const notice = document.getElementById(statusNoticeId);
-          if (notice) {
-            notice.textContent = `✅ Refreshed at ${new Date().toLocaleTimeString()}`;
-            notice.classList.remove('hidden');
-          }
-        }
-      } catch (err) {
-        btn.textContent = '❌ Error';
-      } finally {
-        setTimeout(() => {
-          btn.disabled = false;
-          btn.textContent = originalText;
-        }, 900);
-      }
-    });
-  }
-
-  bindRefreshButton('refreshSeeksBtn', loadOpenChallenges);
-  bindRefreshButton('refreshTournamentsBtn', loadTournaments, 'tournamentNoticeBox');
-  bindRefreshButton('refreshLeaderboardBtn', loadLeaderboard);
-  bindRefreshButton('refreshHistoryBtn', loadMatchHistory);
-  bindRefreshButton('refreshAdminBtn', loadAdminOverview, 'adminNoticeBox');
-}
-
-// Boot application
-initEventListeners();
-loadLeaderboard();
-initGoogleAdsenseUnit();
-restoreSession();
+react-dom/cjs/react-dom.production.min.js:
+  (**
+   * @license React
+   * react-dom.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+*/

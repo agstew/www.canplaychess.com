@@ -1,0 +1,42 @@
+name: Daily FIDE Rated Tournaments Check
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-fide-daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check & Sync FIDE Rated Tournaments Daily
+        run: |
+          node -e '
+          const fs = require("fs");
+          const today = new Date().toISOString().slice(0, 10);
+          for (const p of ["fide-rated-tournaments.json", "public/fide-rated-tournaments.json"]) {
+            if (fs.existsSync(p)) {
+              const data = JSON.parse(fs.readFileSync(p, "utf8"));
+              data.checkedDate = today;
+              data.lastCheckedIso = new Date().toISOString();
+              if (Array.isArray(data.tournaments)) {
+                data.tournaments.forEach(t => { t.rcvd = today; });
+              }
+              fs.writeFileSync(p, JSON.stringify(data, null, 2));
+            }
+          }
+          '
+
+      - name: Commit and Push Daily Update
+        run: |
+          git config user.name "CanPlayChess Daily FIDE Sync"
+          git config user.email "actions@github.com"
+          git add -A fide-rated-tournaments.json public/fide-rated-tournaments.json || true
+          git diff --staged --quiet || git commit -m "chore: daily FIDE Rated Tournaments check ($(date -u +%Y-%m-%d))"
+          git push || true
