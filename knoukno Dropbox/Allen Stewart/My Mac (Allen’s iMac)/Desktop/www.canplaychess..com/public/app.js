@@ -3625,7 +3625,7 @@ async function executeMove(from, to, promotion = 'q') {
     const statusBadge = document.getElementById('aiThinkStatusBadge');
     const topThinkingBadge = document.getElementById('topAiThinkingBadge');
 
-    // Keep Match Timer running continuously without resetting mid-game!
+    // Keep Match Timer stopped until the user clicks "Go" (state.timerGoClicked === true)
     if (state.arenaGame) {
       state.arenaGame.isGameOver = false;
     }
@@ -3635,14 +3635,12 @@ async function executeMove(from, to, promotion = 'q') {
         state.whiteTime = startSec;
         state.blackTime = startSec;
       }
-      state.timerRunning = true;
+      state.timerRunning = Boolean(state.timerGoClicked);
       ensureClockTickerRunning();
-      const startBtn = document.getElementById('startMatchTimerBtn');
-      if (startBtn) startBtn.textContent = '⏸️ Pause Timer';
       renderClocks();
     }
 
-    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock visibly counts down 0-2 mins over a brisk 2.5s think window so gameplay never stalls!
+    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock visibly counts down 0-2 mins over a brisk 2.5s think window when timer is running!
     if (shouldAiPlaySecond) {
       const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
       const aiStartClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
@@ -3651,7 +3649,7 @@ async function executeMove(from, to, promotion = 'q') {
           ? Math.floor(Math.random() * 120) + 1
           : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
       const targetAiSecsUsed =
-        !state.noTimer && aiStartClock > 4
+        state.timerRunning && !state.noTimer && aiStartClock > 4
           ? Math.min(rawAiSecs, Math.max(1, aiStartClock - 2))
           : 0;
       const targetEndClock = Math.max(1, aiStartClock - targetAiSecsUsed);
@@ -3661,8 +3659,8 @@ async function executeMove(from, to, promotion = 'q') {
         topThinkingBadge.classList.remove('hidden');
       }
 
-      if (rawAiSecs === 0) {
-        await new Promise((r) => setTimeout(r, 80));
+      if (rawAiSecs === 0 || !state.timerRunning) {
+        await new Promise((r) => setTimeout(r, 250));
       } else {
         const realWaitMs = Math.min(3000, Math.max(1200, rawAiSecs * 40));
         const totalSteps = Math.max(4, Math.round(realWaitMs / 200));
@@ -3676,9 +3674,8 @@ async function executeMove(from, to, promotion = 'q') {
           ) {
             break;
           }
-          state.timerRunning = true;
           ensureClockTickerRunning();
-          if (!state.noTimer && targetAiSecsUsed > 0) {
+          if (state.timerRunning && !state.noTimer && targetAiSecsUsed > 0) {
             const frac = step / totalSteps;
             const newClockVal = Math.max(targetEndClock, Math.round(aiStartClock - targetAiSecsUsed * frac));
             if (aiColor === 'w') {
@@ -3705,7 +3702,7 @@ async function executeMove(from, to, promotion = 'q') {
           }
           await new Promise((r) => setTimeout(r, 200));
         }
-        if (!state.noTimer && targetAiSecsUsed > 0) {
+        if (state.timerRunning && !state.noTimer && targetAiSecsUsed > 0) {
           if (aiColor === 'w') {
             state.whiteTime = targetEndClock;
           } else {
@@ -3752,7 +3749,7 @@ async function executeMove(from, to, promotion = 'q') {
 
     syncFromBackendArena(data.game);
     if (!data.game.isGameOver && !state.noTimer && state.timeControl !== '0|0') {
-      state.timerRunning = true;
+      state.timerRunning = Boolean(state.timerGoClicked);
       ensureClockTickerRunning();
     }
     renderClocks();
@@ -4036,10 +4033,10 @@ function resetAndStartClocks() {
   if (state.arenaGame) {
     state.arenaGame.isGameOver = false;
   }
-  state.timerRunning = true;
-  const startTimerBtn = document.getElementById('startMatchTimerBtn');
-  if (startTimerBtn) {
-    startTimerBtn.textContent = '⏸️ Pause Timer';
+  state.timerRunning = Boolean(state.timerGoClicked);
+  const goBtn = document.getElementById('boardRightTimerGoBtn');
+  if (goBtn) {
+    goBtn.textContent = state.timerRunning ? '🟢 Running' : 'Go';
   }
   ensureClockTickerRunning();
   renderClocks();
@@ -7553,11 +7550,43 @@ function initEventListeners() {
       ch.timeLabel = targetLabel;
     });
     personTcOverrides.clear();
+    state.timerGoClicked = false;
+    state.timerRunning = false;
     resetAndStartClocks();
     renderOpenChallenges(STATIC_FALLBACK_STATE.challenges);
     renderOnlinePeopleDirectory();
-    showFideGameResultBanner(`⏱️ Time Control updated to ${targetLabel} across all players & board clocks!`);
+    showFideGameResultBanner(`⏱️ Time Control set to ${targetLabel} — Timer stopped until you click "Go"!`);
   }
+
+  function startTimerOnGoClick() {
+    if (state.noTimer || state.timeControl === '0|0') {
+      state.timerGoClicked = false;
+      state.timerRunning = false;
+      return;
+    }
+    state.timerGoClicked = true;
+    state.timerRunning = true;
+    const goBtn = document.getElementById('boardRightTimerGoBtn');
+    if (goBtn) {
+      goBtn.textContent = '🟢 Running';
+    }
+    ensureClockTickerRunning();
+    renderClocks();
+  }
+  window.startTimerOnGoClick = startTimerOnGoClick;
+
+  document.getElementById('boardRightTimerGoBtn')?.addEventListener('click', () => {
+    const selEl = document.getElementById('boardRightTimerSelect');
+    let tc = selEl?.value || state.timeControl || '15|10';
+    if (tc === 'custom') {
+      const mins = Math.max(0, Math.min(180, Number(document.getElementById('boardRightCustomMins')?.value) || 2));
+      const inc = Math.max(0, Math.min(180, Number(document.getElementById('boardRightCustomInc')?.value) || 0));
+      tc = `${mins}|${inc}`;
+      applySelectedTimeControlEverywhere(tc);
+    }
+    startTimerOnGoClick();
+    showFideGameResultBanner(`🟢 Timer Started (${formatTcLabel(state.timeControl || '15|10')})!`);
+  });
 
   document.querySelectorAll('.online-page-tc-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -7714,6 +7743,7 @@ function initEventListeners() {
     }
     savePlayerFriendsToStorage();
     renderOnlinePeopleDirectory();
+    startTimerOnGoClick();
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
@@ -7862,6 +7892,7 @@ function initEventListeners() {
       updatePlayerBars();
       renderBoard();
     }
+    startTimerOnGoClick();
     showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
   });
 
