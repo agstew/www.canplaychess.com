@@ -4034,10 +4034,10 @@ function resetAndStartClocks() {
     state.arenaGame.isGameOver = false;
   }
   state.timerRunning = Boolean(state.timerGoClicked);
-  const goBtn = document.getElementById('boardRightTimerGoBtn');
-  if (goBtn) {
-    goBtn.textContent = state.timerRunning ? '🟢 Running' : 'Go';
-  }
+  ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.textContent = 'Go';
+  });
   ensureClockTickerRunning();
   renderClocks();
 }
@@ -7566,16 +7566,16 @@ function initEventListeners() {
     }
     state.timerGoClicked = true;
     state.timerRunning = true;
-    const goBtn = document.getElementById('boardRightTimerGoBtn');
-    if (goBtn) {
-      goBtn.textContent = '🟢 Running';
-    }
+    ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.textContent = 'Go';
+    });
     ensureClockTickerRunning();
     renderClocks();
   }
   window.startTimerOnGoClick = startTimerOnGoClick;
 
-  document.getElementById('boardRightTimerGoBtn')?.addEventListener('click', () => {
+  function handleBoardRightGoButtonClick() {
     const selEl = document.getElementById('boardRightTimerSelect');
     let tc = selEl?.value || state.timeControl || '15|10';
     if (tc === 'custom') {
@@ -7584,8 +7584,13 @@ function initEventListeners() {
       tc = `${mins}|${inc}`;
       applySelectedTimeControlEverywhere(tc);
     }
+    window.__forceMoveAiNow = true;
     startTimerOnGoClick();
     showFideGameResultBanner(`🟢 Timer Started (${formatTcLabel(state.timeControl || '15|10')})!`);
+  }
+
+  ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', handleBoardRightGoButtonClick);
   });
 
   document.querySelectorAll('.online-page-tc-btn').forEach((btn) => {
@@ -7743,7 +7748,6 @@ function initEventListeners() {
     }
     savePlayerFriendsToStorage();
     renderOnlinePeopleDirectory();
-    startTimerOnGoClick();
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
@@ -7892,8 +7896,10 @@ function initEventListeners() {
       updatePlayerBars();
       renderBoard();
     }
-    startTimerOnGoClick();
-    showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
+    state.timerGoClicked = false;
+    state.timerRunning = false;
+    resetAndStartClocks();
+    showFideGameResultBanner(`🤖 Match Ready vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'}) — Click "Go" in Match Timer to start the timer!`);
   });
 
   // 🤖 AI Timer (0 - 2 Mins / 0s - 120s) Controls
