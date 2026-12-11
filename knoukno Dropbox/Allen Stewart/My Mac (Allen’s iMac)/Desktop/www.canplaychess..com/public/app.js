@@ -1779,48 +1779,58 @@ function showBoardAfterPlayerMatched(matched) {
     const adBar = document.getElementById('adBannerBar');
     const matchBox = document.getElementById('boardRightMatchControlsBox');
     if (matched) {
-      boardWrapper.style.gridTemplateColumns = 'auto 1fr';
-      boardWrapper.style.maxWidth = '1420px';
+      boardWrapper.style.display = 'grid';
+      boardWrapper.style.gridTemplateColumns = '1fr auto 220px minmax(260px, 1fr)';
+      boardWrapper.style.columnGap = '1rem';
+      boardWrapper.style.maxWidth = '100%';
       boardWrapper.style.width = '100%';
-      boardWrapper.style.paddingLeft = 'clamp(16px, 10vw, 160px)';
+      boardWrapper.style.padding = '0.25rem 1.25rem';
+      if (boardFrame) {
+        boardFrame.style.gridColumn = '2';
+        boardFrame.style.justifySelf = 'center';
+      }
       if (rightCols) {
-        rightCols.style.display = 'grid';
-        rightCols.style.gridTemplateColumns = '230px minmax(250px, 270px)';
-        rightCols.style.justifyContent = 'space-between';
-        rightCols.style.alignItems = 'center';
-        rightCols.style.gap = '2.5rem';
-        rightCols.style.width = '100%';
-        rightCols.style.minHeight = '410px';
+        rightCols.style.display = 'contents';
       }
       if (matchBox) {
+        matchBox.style.gridColumn = '3';
         matchBox.style.alignSelf = 'start';
-        matchBox.style.width = '230px';
+        matchBox.style.width = '220px';
       }
       if (adBar) {
+        adBar.style.gridColumn = '4';
         adBar.style.justifySelf = 'end';
         adBar.style.alignSelf = 'center';
         adBar.style.marginLeft = 'auto';
-        adBar.style.width = '255px';
+        adBar.style.marginRight = '0';
+        adBar.style.width = '260px';
         adBar.style.position = 'static';
       }
     } else {
+      boardWrapper.style.display = '';
       boardWrapper.style.gridTemplateColumns = '';
+      boardWrapper.style.columnGap = '';
       boardWrapper.style.maxWidth = '';
       boardWrapper.style.width = '';
-      boardWrapper.style.paddingLeft = '';
+      boardWrapper.style.padding = '';
+      if (boardFrame) {
+        boardFrame.style.gridColumn = '';
+        boardFrame.style.justifySelf = '';
+      }
       if (rightCols) {
         rightCols.style.display = '';
-        rightCols.style.gridTemplateColumns = '';
-        rightCols.style.justifyContent = '';
-        rightCols.style.alignItems = '';
-        rightCols.style.gap = '';
-        rightCols.style.width = '';
-        rightCols.style.minHeight = '';
+      }
+      if (matchBox) {
+        matchBox.style.gridColumn = '';
+        matchBox.style.alignSelf = '';
+        matchBox.style.width = '';
       }
       if (adBar) {
+        adBar.style.gridColumn = '';
         adBar.style.justifySelf = '';
         adBar.style.alignSelf = '';
         adBar.style.marginLeft = '';
+        adBar.style.marginRight = '';
         adBar.style.width = '';
         adBar.style.position = '';
       }
