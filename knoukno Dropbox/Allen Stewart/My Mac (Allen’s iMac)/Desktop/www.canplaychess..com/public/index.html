@@ -14,13 +14,16 @@
     gtag('js', new Date());
   </script>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213n" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213n" />
-  <link rel="stylesheet" href="./styles.css?v=20261213n" />
+  <link rel="preload" href="./styles.css?v=20261213p" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261213p" />
+  <link rel="stylesheet" href="./styles.css?v=20261213p" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -140,9 +143,45 @@ body:not(.is-admin) .admin-only {
       });
       window.location.hash = route;
     });
-    // Protect www.canplaychess.com so content cannot be copied
+    // Protect www.canplaychess.com so content cannot be copied (unless stopped in Allen Stewart Admin), and redirect www -> apex on GitHub Pages
+    if (window.location.hostname === 'www.canplaychess.com') {
+      window.location.replace('https://canplaychess.com' + window.location.pathname + window.location.search + window.location.hash);
+    }
+    window.isCopyCodeStopped = function() {
+      try {
+        return window.__cpcStopCopyCode === true || localStorage.getItem('cpc_stop_copy_code') === 'true';
+      } catch (e) {
+        return Boolean(window.__cpcStopCopyCode);
+      }
+    };
+    window.applyCopyProtectionState = function(stopCopy) {
+      var stopped = Boolean(stopCopy);
+      window.__cpcStopCopyCode = stopped;
+      try {
+        localStorage.setItem('cpc_stop_copy_code', stopped ? 'true' : 'false');
+      } catch (e) {}
+      if (document.body) {
+        document.body.classList.toggle('allow-copy-mode', stopped);
+        if (stopped) {
+          document.body.removeAttribute('oncopy');
+          document.body.removeAttribute('oncut');
+          document.body.removeAttribute('onselectstart');
+          document.body.removeAttribute('oncontextmenu');
+          document.body.oncopy = null;
+          document.body.oncut = null;
+          document.body.onselectstart = null;
+          document.body.oncontextmenu = null;
+        } else {
+          document.body.setAttribute('oncopy', 'if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;');
+          document.body.setAttribute('oncut', 'if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;');
+          document.body.setAttribute('onselectstart', 'if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;');
+          document.body.setAttribute('oncontextmenu', 'if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;');
+        }
+      }
+    };
     ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'].forEach(function(evtName) {
       document.addEventListener(evtName, function(e) {
+        if (window.isCopyCodeStopped && window.isCopyCodeStopped()) return;
         var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
         if (evtName === 'selectstart' && (tag === 'INPUT' || tag === 'TEXTAREA')) return;
         e.preventDefault();
@@ -150,6 +189,7 @@ body:not(.is-admin) .admin-only {
       }, true);
     });
     document.addEventListener('keydown', function(e) {
+      if (window.isCopyCodeStopped && window.isCopyCodeStopped()) return;
       var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
       var inField = tag === 'INPUT' || tag === 'TEXTAREA';
       var key = String(e.key || '').toLowerCase();
@@ -158,9 +198,14 @@ body:not(.is-admin) .admin-only {
         return false;
       }
     }, true);
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.isCopyCodeStopped && window.isCopyCodeStopped()) {
+        window.applyCopyProtectionState(true);
+      }
+    });
   </script>
 </head>
-<body class="logged-out" oncopy="return false" oncut="return false" onselectstart="return false" oncontextmenu="return false">
+<body class="logged-out" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
   <amp-auto-ads type="adsense"
           data-ad-client="ca-pub-9780378328307996">
   </amp-auto-ads>
@@ -197,7 +242,7 @@ body:not(.is-admin) .admin-only {
       <a href="#tournaments" class="nav-tab" data-route="tournaments" data-tab="tournaments" id="tabBtnTournaments" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('tournaments',true);}">🏛️ Tournaments &amp; TV</a>
       <a href="#player-admin" class="nav-tab" data-route="player-admin" data-tab="player-admin" id="tabBtnPlayerAdmin" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('player-admin',true);}">⚙️ Player Admin</a>
       <a href="./about.html" class="nav-tab" id="tabBtnAbout">ℹ️ About</a>
-      <a href="#admin" class="nav-tab admin-only" data-route="admin" data-tab="admin" id="tabBtnAdmin" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('admin',true);}">🛡️ Admin</a>
+      <a href="#admin" class="nav-tab" data-route="admin" data-tab="admin" id="tabBtnAdmin" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('admin',true);}">🛡️ Allen Stewart Admin</a>
     </nav>
 
     <div class="auth-controls user-bar">
@@ -2098,6 +2143,8 @@ body:not(.is-admin) .admin-only {
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <span class="online-pill" id="playerAdminHeaderBadge">♟︎ Player Account</span>
             <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">🍃 MongoDB Synced</span>
+            <button type="button" class="btn btn-sm btn-warning" id="paToggleCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="paOpenAllenAdminBtn" onclick="if(window.navigateTo){window.navigateTo('admin',true);}">🛡️ Allen Stewart Admin</button>
             <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">🍃 Save MongoDB</button>
             <button type="button" class="btn btn-sm btn-outline" data-route="arena">⬅️ Back to Play Arena</button>
           </div>
@@ -2429,8 +2476,8 @@ body:not(.is-admin) .admin-only {
       </div>
     </section>
 
-    <!-- 6. ADMIN & API EXPLORER (Strictly Admin-gated; mounted dynamically only after Admin JWT verification) -->
-    <section id="tab-admin" class="tab-panel view admin-only" data-view="admin" hidden></section>
+    <!-- 6. ALLEN STEWART ADMIN & API EXPLORER -->
+    <section id="tab-admin" class="tab-panel view" data-view="admin" hidden></section>
   </main>
 
   <footer class="home-footer">
@@ -2454,6 +2501,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213n"></script>
+  <script type="module" src="./app.js?v=20261213p"></script>
 </body>
 </html>

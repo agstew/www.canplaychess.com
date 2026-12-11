@@ -12,17 +12,30 @@
   <meta name="description" content="About Can Play Chess (www.canplaychess.com) — Why Can Play Chess is the Best Online Chess Website with Stockfish 16.1 NNUE 3000 ELO AI, Live Multiplayer, Custom Timers & Official FIDE Tournaments." />
   <title>About — Why www.canplaychess.com is the Best Chess Website</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=20261213n" />
+  <link rel="stylesheet" href="./styles.css?v=20261213p" />
   <script>
+    window.isCopyCodeStopped = function() {
+      try {
+        return window.__cpcStopCopyCode === true || localStorage.getItem('cpc_stop_copy_code') === 'true';
+      } catch (e) {
+        return Boolean(window.__cpcStopCopyCode);
+      }
+    };
     ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'].forEach(function(evtName) {
       document.addEventListener(evtName, function(e) {
+        if (window.isCopyCodeStopped && window.isCopyCodeStopped()) return;
         e.preventDefault();
         return false;
       }, true);
     });
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.isCopyCodeStopped && window.isCopyCodeStopped() && document.body) {
+        document.body.classList.add('allow-copy-mode');
+      }
+    });
   </script>
 </head>
-<body class="home-page" oncopy="return false" oncut="return false" onselectstart="return false" oncontextmenu="return false">
+<body class="home-page" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
   <amp-auto-ads type="adsense"
           data-ad-client="ca-pub-9780378328307996">
   </amp-auto-ads>

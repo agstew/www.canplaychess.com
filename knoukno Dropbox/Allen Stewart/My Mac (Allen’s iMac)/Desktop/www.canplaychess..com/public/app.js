@@ -1583,7 +1583,7 @@ function applyAuthUI(user) {
 
   document.body.classList.toggle('logged-in', Boolean(user));
   document.body.classList.toggle('logged-out', !user);
-  document.body.classList.toggle('is-admin', user?.role === 'admin');
+  document.body.classList.toggle('is-admin', isCurrentUserAdmin(user));
 
   const badge = document.getElementById('nav-user-badge');
   if (badge) {
@@ -1596,7 +1596,7 @@ function applyAuthUI(user) {
   if (typeof window.syncMyPlayerNameOneTimeUI === 'function') {
     window.syncMyPlayerNameOneTimeUI();
   }
-  if (!user || user.role !== 'admin') {
+  if (user && !isCurrentUserAdmin(user)) {
     const adminSec = document.getElementById('tab-admin');
     if (adminSec) {
       adminSec.innerHTML = '';
@@ -1663,26 +1663,110 @@ function isCurrentUserAdmin(user) {
   return ADMIN_USER_SET.has(uname) || ADMIN_USER_SET.has(uemail);
 }
 
+function syncCopyCodeButtonsUI() {
+  const stopped =
+    typeof window.isCopyCodeStopped === 'function'
+      ? window.isCopyCodeStopped()
+      : localStorage.getItem('cpc_stop_copy_code') === 'true';
+
+  const btnText = stopped ? '🔒 Turn On Copy Code (Block Copy)' : '🔓 Stop Copy Code (Allow Copy)';
+  const shortBtnText = stopped ? '🔒 Turn On Copy Code' : '🔓 Stop Copy Code';
+  const statusText = stopped
+    ? '🟢 Copy Code: STOPPED (You Can Highlight & Copy Now)'
+    : '🔒 Copy Code: ACTIVE (Website Cannot Be Copied)';
+
+  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.textContent = id === 'adminToggleCopyCodeBtn' ? btnText : shortBtnText;
+    btn.classList.toggle('btn-primary', !stopped);
+    btn.classList.toggle('btn-secondary', stopped);
+  });
+
+  const badge = document.getElementById('adminCopyCodeStatusBadge');
+  if (badge) {
+    badge.textContent = statusText;
+    badge.style.borderColor = stopped ? '#34d399' : '#fbbf24';
+    badge.style.color = stopped ? '#34d399' : '#fbbf24';
+  }
+}
+window.syncCopyCodeButtonsUI = syncCopyCodeButtonsUI;
+
+function toggleWebsiteCopyCode() {
+  const currentlyStopped =
+    typeof window.isCopyCodeStopped === 'function'
+      ? window.isCopyCodeStopped()
+      : localStorage.getItem('cpc_stop_copy_code') === 'true';
+  const nextStopped = !currentlyStopped;
+
+  if (typeof window.applyCopyProtectionState === 'function') {
+    window.applyCopyProtectionState(nextStopped);
+  } else {
+    window.__cpcStopCopyCode = nextStopped;
+    localStorage.setItem('cpc_stop_copy_code', nextStopped ? 'true' : 'false');
+    document.body?.classList.toggle('allow-copy-mode', nextStopped);
+  }
+
+  syncCopyCodeButtonsUI();
+
+  const msg = nextStopped
+    ? '🔓 Copy Code STOPPED by Allen Stewart Admin — You can now highlight, right-click, and copy text/code on www.canplaychess.com!'
+    : '🔒 Copy Code ACTIVE — www.canplaychess.com is now protected and cannot be copied!';
+
+  ['adminNoticeBox', 'adminCopyCodeNotice', 'playerAdminStatusNotice'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+  });
+
+  if (typeof window.saveStateToMongoDB === 'function') {
+    window.saveStateToMongoDB(nextStopped ? 'Copy Code Stopped' : 'Copy Code Enabled', false);
+  }
+}
+window.toggleWebsiteCopyCode = toggleWebsiteCopyCode;
+
 function ensureAdminDomMounted() {
   const adminSec = document.getElementById('tab-admin');
-  if (!adminSec || adminSec.dataset.mounted === 'true') return;
-  if (!isCurrentUserAdmin(AppState.user || state.user)) return;
+  if (!adminSec) return;
+  if (adminSec.dataset.mounted === 'true') {
+    syncCopyCodeButtonsUI();
+    return;
+  }
+  const activeUser = AppState.user || state.user;
+  if (activeUser && !isCurrentUserAdmin(activeUser)) return;
   adminSec.dataset.mounted = 'true';
   adminSec.innerHTML = `
       <div class="panel full-panel">
-        <div class="panel-header-flex">
+        <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
-            <h2>🛡️ www.canplaychess.com Admin Control Panel (Users, Outlook &amp; API)</h2>
-            <p class="text-muted">Manage registered accounts, ELO ratings, Club verification, membership plans, Microsoft Outlook email invitations, and the live Can Play Chess REST API.</p>
+            <h2>🛡️ Allen Stewart Admin — www.canplaychess.com Control Panel</h2>
+            <p class="text-muted">Owner Control Panel for <strong>Allen Stewart</strong>: stop or start website copy protection, manage registered accounts, ELO ratings, Google AdSense, Microsoft Outlook email invitations, and the live Can Play Chess REST API.</p>
           </div>
-          <div style="display:flex;gap:0.5rem;align-items:center;">
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="adminToggleCopyCodeHeaderBtn">🔓 Stop Copy Code</button>
             <button type="button" class="btn btn-secondary" id="refreshApiDocsBtn">🔄 Refresh Outbox &amp; API</button>
             <button class="btn btn-secondary" id="refreshAdminBtn">🔄 Refresh Admin Data</button>
           </div>
         </div>
 
-        <div id="adminNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;"></div>
+        <div id="adminNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;font-weight:700;"></div>
         <div id="outlookEmailNoticeBox" class="room-status hidden" style="margin-bottom: 1rem;font-weight:700;"></div>
+
+        <!-- 🛡️ ALLEN STEWART COPY PROTECTION CONTROL BOX -->
+        <div class="fide-rating-box" id="adminStopCopyCodeBox" style="margin-bottom: 1.25rem;border:2px solid rgba(251,191,36,0.7);background:rgba(15,23,42,0.95);">
+          <div style="flex:1 1 320px;">
+            <span class="fide-badge">🛡️ ALLEN STEWART ADMIN • WEBSITE COPY PROTECTION</span>
+            <h3 style="margin-top: 0.35rem;">Stop or Start Website Copy Code (<code>www.canplaychess.com</code>)</h3>
+            <p class="text-muted">Click the button on the right to immediately <strong>Stop Copy Code</strong> (so you can highlight, right-click, and copy text or code) or turn Copy Protection back on.</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
+            <span class="online-pill" id="adminCopyCodeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">🔒 Copy Code: ACTIVE (Website Cannot Be Copied)</span>
+            <button type="button" id="adminToggleCopyCodeBtn" class="btn btn-primary btn-lg" style="font-weight:900;">🔓 Stop Copy Code (Allow Copy)</button>
+            <div id="adminCopyCodeNotice" class="room-status hidden" style="font-size:0.78rem;font-weight:700;margin:0;"></div>
+          </div>
+        </div>
 
         <div class="dashboard-stats-grid" style="margin-bottom: 1.25rem;">
           <div class="panel stat-card">
@@ -1943,6 +2027,9 @@ function ensureAdminDomMounted() {
     const body = encodeURIComponent(document.getElementById('outlookEmailMessage')?.value.trim() || 'Join me for a rated chess game on https://canplaychess.com!');
     window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
   });
+  document.getElementById('adminToggleCopyCodeBtn')?.addEventListener('click', toggleWebsiteCopyCode);
+  document.getElementById('adminToggleCopyCodeHeaderBtn')?.addEventListener('click', toggleWebsiteCopyCode);
+  syncCopyCodeButtonsUI();
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
   document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
@@ -1989,6 +2076,7 @@ function navigateTo(viewName, updateHash = true) {
   }
   // Allow Admin tab to mount if user is admin or on admin route
   if (viewName === 'admin') {
+    document.body.classList.add('is-admin');
     if (AppState.user) {
       AppState.user.role = 'admin';
       AppState.user.isAdmin = true;
@@ -2069,6 +2157,9 @@ function navigateTo(viewName, updateHash = true) {
     if (typeof window.syncMyPlayerNameOneTimeUI === 'function') {
       window.syncMyPlayerNameOneTimeUI();
     }
+    if (typeof window.syncCopyCodeButtonsUI === 'function') {
+      window.syncCopyCodeButtonsUI();
+    }
     if (typeof window.renderOnlinePeopleDirectory === 'function') {
       window.renderOnlinePeopleDirectory();
     }
@@ -2076,7 +2167,10 @@ function navigateTo(viewName, updateHash = true) {
   }
   if (viewName === 'leaderboard') loadLeaderboard();
   if (viewName === 'history') loadMatchHistory();
-  if (viewName === 'admin') loadAdminData();
+  if (viewName === 'admin') {
+    loadAdminData();
+    syncCopyCodeButtonsUI();
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2096,7 +2190,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
   { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
   { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' },
-  { id: 'tabBtnAdmin', route: 'admin', label: '🛡️ Admin', adminOnly: true }
+  { id: 'tabBtnAdmin', route: 'admin', label: '🛡️ Allen Stewart Admin', adminOnly: true }
 ];
 
 function CanPlayChessReactNavbar() {
@@ -2124,7 +2218,7 @@ function CanPlayChessReactNavbar() {
 
   const user = snap.user;
   const currentView = snap.currentView;
-  const adminAllowed = isCurrentUserAdmin(user);
+  const adminAllowed = !user || isCurrentUserAdmin(user);
   const isPaidNoAdsOnly = user?.plan === 'noads_yearly' || user?.plan === 'noads_monthly';
   const hasAds = !isPaidNoAdsOnly;
   const planLabel = user?.planName || (hasAds ? 'Free (With Ads)' : 'No-Ads VIP');
