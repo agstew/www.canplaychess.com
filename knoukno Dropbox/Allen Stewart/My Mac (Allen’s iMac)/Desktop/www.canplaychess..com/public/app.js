@@ -1,6 +1,6 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
-import * as Clarity from '@microsoft/react-native-clarity';
+import * as Clarity from './vendor/react-native-clarity.js';
 
 Clarity.initialize('zrjt082290', {
   logLevel: Clarity.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.

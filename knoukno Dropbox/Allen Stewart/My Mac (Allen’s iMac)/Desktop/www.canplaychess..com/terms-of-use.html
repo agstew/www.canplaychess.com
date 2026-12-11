@@ -41,13 +41,13 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=20261207n" />
+  <link rel="stylesheet" href="./styles.css?v=20261214h" />
 </head>
 <body class="home-page">
   <amp-auto-ads type="adsense"
           data-ad-client="ca-pub-9780378328307996">
   </amp-auto-ads>
-  <header class="home-header">
+  <header class="topbar navbar">
     <a href="./index.html" class="brand" title="Can Play Chess — Home">
       <div class="brand-logo" aria-hidden="true">
         <svg class="brand-logo-svg" viewBox="0 0 45 45" width="24" height="24" aria-hidden="true">
@@ -59,20 +59,35 @@
         </svg>
       </div>
       <div>
-        <h1 class="brand-title">www.canplaychess.com</h1>
-        <span class="brand-subtitle">Can Play Chess — Official Terms of Use</span>
+        <span class="brand-title">
+          <svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="28" height="28" aria-hidden="true">
+            <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Can Play Chess</span>
+        </span>
+        <span class="brand-subtitle">www.canplaychess.com</span>
       </div>
     </a>
-    <div class="home-nav-actions">
-      <a href="./fair-play-policy.html" class="btn btn-outline" style="text-decoration:none;">Fair Play Policy</a>
-      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Can Play Chess</a>
+    <nav class="nav-links nav-tabs" aria-label="Main Navigation">
+      <a href="./index.html#arena" class="nav-tab">♟︎ Play Arena</a>
+      <a href="./index.html#play-ai" class="nav-tab">🤖 Play AI</a>
+      <a href="./index.html#players" class="nav-tab">🌐 Play Online</a>
+      <a href="./index.html#leaderboard" class="nav-tab">🏆 Leaderboard</a>
+      <a href="./index.html#plans" class="nav-tab">💳 Membership</a>
+      <a href="./index.html#tournaments" class="nav-tab">🏛️ Tournaments &amp; TV</a>
+      <a href="./index.html#player-admin" class="nav-tab">⚙️ Player Admin</a>
+      <a href="./about.html" class="nav-tab">ℹ️ About</a>
+      <a href="./index.html#admin" class="nav-tab">🛡️ Allen Stewart Admin</a>
+    </nav>
+    <div class="auth-controls user-bar">
+      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
     </div>
   </header>
 
   <main class="container" style="max-width:920px;padding:1.75rem 1.25rem;">
     <article class="panel" style="padding:1.75rem;line-height:1.65;">
       <span class="fide-badge">📜 CAN PLAY CHESS LEGAL AGREEMENT</span>
-      <h2 style="font-size:1.75rem;color:#fff;margin:0.65rem 0 0.35rem;">Can Play Chess — Terms of Use</h2>
+      <h1 style="font-size:1.75rem;color:#fff;margin:0.65rem 0 0.35rem;">Can Play Chess — Terms of Use</h1>
       <p class="text-muted" style="margin-bottom:1.25rem;">Effective Date: December 7, 2026 • Platform: <strong>Can Play Chess (www.canplaychess.com)</strong></p>
 
       <h3 style="color:#fbbf24;margin:1.1rem 0 0.4rem;">1. Welcome to Can Play Chess</h3>

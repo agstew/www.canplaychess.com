@@ -1,5 +1,3 @@
-import WebClarity from '@microsoft/clarity';
-
 export const LogLevel = {
   Verbose: 'Verbose',
   Debug: 'Debug',
@@ -12,7 +10,9 @@ export const LogLevel = {
 export function initialize(projectId = 'zrjt082290', config = { logLevel: LogLevel.None }) {
   try {
     if (typeof window !== 'undefined') {
-      WebClarity.init(projectId);
+      if (typeof window.clarity === 'function') {
+        window.clarity('start', { projectId });
+      }
       if (!document.querySelector(`script[src*="clarity.ms/tag/${projectId}"]`)) {
         const s = document.createElement('script');
         s.async = true;
