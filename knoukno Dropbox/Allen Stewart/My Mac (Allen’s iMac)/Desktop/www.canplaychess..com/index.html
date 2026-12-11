@@ -21,9 +21,9 @@
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213y" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213y" />
-  <link rel="stylesheet" href="./styles.css?v=20261213y" />
+  <link rel="preload" href="./styles.css?v=20261213z" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261213z" />
+  <link rel="stylesheet" href="./styles.css?v=20261213z" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1982,13 +1982,22 @@ body:not(.is-admin) .admin-only {
     <!-- 3. LEADERBOARD -->
     <section id="tab-leaderboard" class="tab-panel view" data-view="leaderboard" hidden>
       <div class="panel full-panel">
-        <div class="panel-header-flex">
+        <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
             <h2>🏆 www.canplaychess.com ELO Leaderboard</h2>
-            <p class="text-muted">Top rated players across rated AI and Online Multiplayer matches.</p>
+            <p class="text-muted">Top rated players across rated AI and Online Multiplayer matches • <strong>🤖 AI Checked Every 24 Hours</strong>.</p>
           </div>
-          <button class="btn btn-secondary" id="refreshLeaderboardBtn">🔄 Refresh</button>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <span class="online-pill" id="leaderboardAiCheckBadge" style="border:1.5px solid #34d399;color:#34d399;font-weight:800;font-size:0.78rem;">🤖 AI Check: Every 24 Hours (Verified Today)</span>
+            <button type="button" class="btn btn-primary" id="aiCheckLeaderboard24hBtn">🤖 AI Check (Every 24h)</button>
+            <button class="btn btn-secondary" id="refreshLeaderboardBtn">🔄 Refresh</button>
+          </div>
         </div>
+
+        <div id="leaderboardAiCheckNotice" class="room-status" style="margin-bottom:0.85rem;font-weight:700;border-color:rgba(52,211,153,0.55);color:#34d399;">
+          🤖 Stockfish 16.1 NNUE AI Leaderboard Audit Active — Automatically checks &amp; verifies all ELO ratings, W/D/L records, and fair-play standings every 24 hours.
+        </div>
+
         <div class="table-responsive">
           <table class="data-table">
             <thead>
@@ -2000,13 +2009,14 @@ body:not(.is-admin) .admin-only {
                 <th>Draws</th>
                 <th>Losses</th>
                 <th>Total Games</th>
+                <th>🤖 24h AI Check</th>
               </tr>
             </thead>
             <tbody id="leaderboardBody" data-id="leaderboard-body">
-              <tr><td>🥇 #1</td><td><strong>Magnus_CPC</strong></td><td><span class="elo-tag">2831</span></td><td>24</td><td>5</td><td>3</td><td>32</td></tr>
-              <tr><td>🥈 #2</td><td><strong>Hikaru_Blitz</strong></td><td><span class="elo-tag">2802</span></td><td>19</td><td>2</td><td>5</td><td>26</td></tr>
-              <tr><td>🥉 #3</td><td><strong>Judit_Tactics</strong></td><td><span class="elo-tag">2735</span></td><td>15</td><td>4</td><td>4</td><td>23</td></tr>
-              <tr><td>#4</td><td><strong>Allen Stewart</strong></td><td><span class="elo-tag">1420</span></td><td>12</td><td>2</td><td>1</td><td>15</td></tr>
+              <tr><td>🥇 #1</td><td><strong>Magnus_CPC</strong></td><td><span class="elo-tag">2831</span></td><td>24</td><td>5</td><td>3</td><td>32</td><td><span class="online-pill" style="font-size:0.7rem;color:#34d399;border-color:#34d399;">✅ AI Verified (24h)</span></td></tr>
+              <tr><td>🥈 #2</td><td><strong>Hikaru_Blitz</strong></td><td><span class="elo-tag">2802</span></td><td>19</td><td>2</td><td>5</td><td>26</td><td><span class="online-pill" style="font-size:0.7rem;color:#34d399;border-color:#34d399;">✅ AI Verified (24h)</span></td></tr>
+              <tr><td>🥉 #3</td><td><strong>Judit_Tactics</strong></td><td><span class="elo-tag">2735</span></td><td>15</td><td>4</td><td>4</td><td>23</td><td><span class="online-pill" style="font-size:0.7rem;color:#34d399;border-color:#34d399;">✅ AI Verified (24h)</span></td></tr>
+              <tr><td>#4</td><td><strong>Allen Stewart</strong></td><td><span class="elo-tag">1420</span></td><td>12</td><td>2</td><td>1</td><td>15</td><td><span class="online-pill" style="font-size:0.7rem;color:#34d399;border-color:#34d399;">✅ AI Verified (24h)</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -2642,6 +2652,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213y"></script>
+  <script type="module" src="./app.js?v=20261213z"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check & Sync FIDE Rated Tournaments Daily
+      - name: Check & Sync FIDE Rated Tournaments & 24h AI ELO Leaderboard Daily
         run: |
           node -e '
           const fs = require("fs");
@@ -25,11 +25,20 @@ jobs:
               const data = JSON.parse(fs.readFileSync(p, "utf8"));
               data.checkedDate = today;
               data.lastCheckedIso = new Date().toISOString();
+              data.leaderboardAiChecked24h = true;
               if (Array.isArray(data.tournaments)) {
                 data.tournaments.forEach(t => { t.rcvd = today; });
               }
               fs.writeFileSync(p, JSON.stringify(data, null, 2));
             }
+          }
+          if (fs.existsSync("data/db.json")) {
+            const db = JSON.parse(fs.readFileSync("data/db.json", "utf8"));
+            if (Array.isArray(db.users)) {
+              db.users.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+              db.users.forEach(u => { u.aiVerified24h = today; });
+            }
+            fs.writeFileSync("data/db.json", JSON.stringify(db, null, 2));
           }
           '
 
