@@ -91,9 +91,11 @@ const state = {
 
 const STATIC_FALLBACK_STATE = {
   users: [
-    { id: 'u_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', rating: 2831, fideId: '1503014', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$30/yr No-Ads VIP', hasAds: true, wins: 24, draws: 5, losses: 3, gamesPlayed: 32 },
-    { id: 'u_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', rating: 2802, fideId: '2016192', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$30/yr No-Ads VIP', hasAds: true, wins: 19, draws: 2, losses: 5, gamesPlayed: 26 },
-    { id: 'u_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideId: '700070', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$30/yr No-Ads VIP', hasAds: true, wins: 15, draws: 4, losses: 4, gamesPlayed: 23 },
+    { id: 'u_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', rating: 2831, fideId: '1503014', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$59/yr No-Ads VIP', hasAds: false, wins: 24, draws: 5, losses: 3, gamesPlayed: 32 },
+    { id: 'u_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', rating: 2802, fideId: '2016192', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$59/yr No-Ads VIP', hasAds: false, wins: 19, draws: 2, losses: 5, gamesPlayed: 26 },
+    { id: 'u_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideId: '700070', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$59/yr No-Ads VIP', hasAds: false, wins: 15, draws: 4, losses: 4, gamesPlayed: 23 },
+    { id: 'u_seed_4', username: 'Steelyman1', email: 'steelyman1@canplaychess.com', rating: 1406, fideId: '2048112', fideVerified: true, fideTitle: 'FIDE Rated Player', plan: 'noads_monthly', planName: '$7.99/mo No-Ads VIP', hasAds: false, wins: 8, draws: 1, losses: 4, gamesPlayed: 13 },
+    { id: 'u_seed_5', username: 'viativena1', email: 'viativena1@canplaychess.com', rating: 1400, fideId: '2048119', fideVerified: true, fideTitle: 'FIDE Rated Player', plan: 'inside_monthly', planName: '$4.99/mo Inside Pass', hasAds: true, wins: 5, draws: 2, losses: 6, gamesPlayed: 13 },
     { id: 'u_admin_allen', username: 'Allen Stewart', email: 'agstew1@gmail.com', rating: 1420, isAdmin: true, fideId: '88952442', fideVerified: true, fideTitle: '🏛️ FIDE Rated (Owner)', plan: 'owner_vip', planName: '👑 Owner / Admin VIP', hasAds: true, wins: 12, draws: 2, losses: 1, gamesPlayed: 15 }
   ],
   challenges: [
@@ -287,6 +289,26 @@ const STATIC_FALLBACK_STATE = {
 };
 
 try {
+  const savedUsersRaw = localStorage.getItem('cpc_admin_users_v1');
+  if (savedUsersRaw) {
+    const parsedUsers = JSON.parse(savedUsersRaw);
+    if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+      STATIC_FALLBACK_STATE.users = parsedUsers;
+    }
+  }
+} catch (e) {
+  // ignore
+}
+
+function saveAdminUsersToStorage() {
+  try {
+    localStorage.setItem('cpc_admin_users_v1', JSON.stringify(STATIC_FALLBACK_STATE.users || []));
+  } catch (e) {
+    // ignore
+  }
+}
+
+try {
   const savedPaymentsRaw = localStorage.getItem('cpc_payments_ledger_v1');
   if (savedPaymentsRaw) {
     const parsedPayments = JSON.parse(savedPaymentsRaw);
@@ -304,6 +326,49 @@ function savePaymentsLedger() {
   } catch (e) {
     // ignore
   }
+}
+
+const PLAN_AMOUNT_MAP = {
+  noads_yearly: { amount: 59.0, interval: 'year', planName: '$59/yr No-Ads VIP' },
+  noads_monthly: { amount: 7.99, interval: 'month', planName: '$7.99/mo No-Ads VIP' },
+  inside_yearly: { amount: 39.0, interval: 'year', planName: '$39/yr Inside Pass' },
+  inside_monthly: { amount: 4.99, interval: 'month', planName: '$4.99/mo Inside Pass' },
+  free_ads: { amount: 0, interval: 'free', planName: 'Free (Ads)' },
+  owner_vip: { amount: 0, interval: 'owner', planName: '👑 Owner / Admin VIP' }
+};
+
+function syncUserPlanToPaymentsLedger(user) {
+  if (!user) return;
+  const info = PLAN_AMOUNT_MAP[user.plan] || PLAN_AMOUNT_MAP.free_ads;
+  const unameLower = String(user.username || '').toLowerCase();
+  const uemailLower = String(user.email || '').toLowerCase();
+  STATIC_FALLBACK_STATE.payments = (STATIC_FALLBACK_STATE.payments || []).filter((p) => {
+    if (p.interval === 'store') return true;
+    const pName = String(p.username || '').toLowerCase();
+    const pEmail = String(p.email || '').toLowerCase();
+    return !(
+      (unameLower && pName === unameLower) ||
+      (uemailLower && pEmail === uemailLower) ||
+      (user.id && p.userId === user.id)
+    );
+  });
+  if (info.amount > 0) {
+    const isMonthly = info.interval === 'month';
+    STATIC_FALLBACK_STATE.payments.unshift({
+      id: 'pay_u_' + (user.id || Date.now()),
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      plan: user.plan,
+      planName: info.planName,
+      interval: info.interval,
+      amount: info.amount,
+      cancelPolicy: isMonthly ? '📧 Email Cancel 3 Days (Monthly Client)' : 'Annual Membership',
+      status: isMonthly ? 'Active Monthly (3-Day Email Cancel)' : 'Paid',
+      createdAt: new Date().toISOString()
+    });
+  }
+  savePaymentsLedger();
 }
 
 function getTotalPaymentsStats() {
@@ -1476,6 +1541,54 @@ function handleStaticFallback(url, options = {}) {
       };
     }
     return STATIC_FALLBACK_STATE.adsense;
+  }
+  if (cleanUrl.startsWith('/api/admin/users/')) {
+    const uid = decodeURIComponent(cleanUrl.replace('/api/admin/users/', ''));
+    if (method === 'DELETE') {
+      const targetUser = (STATIC_FALLBACK_STATE.users || []).find((u) => u.id === uid);
+      const removedName = targetUser?.username || uid;
+      STATIC_FALLBACK_STATE.users = (STATIC_FALLBACK_STATE.users || []).filter((u) => u.id !== uid);
+      if (targetUser) {
+        const unameLower = String(targetUser.username || '').toLowerCase();
+        const uemailLower = String(targetUser.email || '').toLowerCase();
+        STATIC_FALLBACK_STATE.payments = (STATIC_FALLBACK_STATE.payments || []).filter((p) => {
+          const pName = String(p.username || '').toLowerCase();
+          const pEmail = String(p.email || '').toLowerCase();
+          return !((unameLower && pName === unameLower) || (uemailLower && pEmail === uemailLower) || p.userId === uid);
+        });
+        savePaymentsLedger();
+      }
+      saveAdminUsersToStorage();
+      return {
+        message: `Deleted user ${removedName} • Total Payments: $${getTotalPaymentsStats().total}`
+      };
+    }
+    if (method === 'PUT' || method === 'POST') {
+      const user = (STATIC_FALLBACK_STATE.users || []).find((u) => u.id === uid);
+      if (!user) {
+        return { message: 'User not found' };
+      }
+      if (body.rating !== undefined) {
+        user.rating = Math.max(100, Math.min(3000, Math.round(Number(body.rating) || 1400)));
+      }
+      if (body.fideId !== undefined) {
+        user.fideId = body.fideId || '';
+        user.fideVerified = Boolean(body.fideId);
+      }
+      if (body.plan) {
+        user.plan = body.plan;
+        const planMeta = PLAN_AMOUNT_MAP[body.plan] || PLAN_AMOUNT_MAP.free_ads;
+        user.planName = planMeta.planName;
+        user.hasAds = body.plan !== 'noads_yearly' && body.plan !== 'noads_monthly';
+      }
+      saveAdminUsersToStorage();
+      syncUserPlanToPaymentsLedger(user);
+      const isMonthly = user.plan === 'noads_monthly' || user.plan === 'inside_monthly';
+      return {
+        user,
+        message: `Saved ${user.username} (${user.rating} FIDE • #${user.fideId || 'None'} • ${user.planName})${isMonthly ? ' • Monthly Client (3-Day Email Cancel)' : ''} • Total Payments: $${getTotalPaymentsStats().total}`
+      };
+    }
   }
   if (cleanUrl === '/api/admin/overview') {
     const payStats = getTotalPaymentsStats();
@@ -5158,14 +5271,21 @@ async function loadAdminOverview() {
     if (usersBody) {
       usersBody.innerHTML = '';
       (data.users || []).forEach((u) => {
-        const isOwnerRow = isCurrentUserAdmin(u);
+        const unameLower = String(u.username || '').trim().toLowerCase();
+        const uemailLower = String(u.email || '').trim().toLowerCase();
+        const isOwnerRow =
+          u.id === 'u_admin_allen' ||
+          u.isAdmin === true ||
+          ADMIN_USER_SET.has(unameLower) ||
+          ADMIN_USER_SET.has(uemailLower);
         const effRating = u.rating || (isOwnerRow ? 1420 : 1400);
         const effFideId = u.fideId || (isOwnerRow ? '88952442' : '1503014');
         const effPlan = isOwnerRow && (!u.plan || u.plan === 'free_ads') ? 'owner_vip' : (u.plan || 'free_ads');
+        const isMonthlyRow = effPlan === 'noads_monthly' || effPlan === 'inside_monthly';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${u.username}</strong>${isOwnerRow ? ' <span class="fide-badge">👑 Owner</span>' : ''}</td>
-          <td>${u.email || ''}</td>
+          <td><strong>${escapeHTML(u.username)}</strong>${isOwnerRow ? ' <span class="fide-badge">👑 Owner</span>' : ''}${isMonthlyRow ? ' <span class="online-pill" style="font-size:0.66rem;border-color:#38bdf8;color:#38bdf8;">📧 3-Day Cancel</span>' : ''}</td>
+          <td>${escapeHTML(u.email || '')}</td>
           <td>
             <div style="display:flex;align-items:center;gap:0.4rem;">
               <strong class="elo-tag">${effRating} FIDE</strong>
@@ -5174,23 +5294,24 @@ async function loadAdminOverview() {
           </td>
           <td>
             <div style="display:flex;align-items:center;gap:0.4rem;">
-              <span class="online-pill">#${effFideId}</span>
-              <input type="text" class="input-text admin-fide-input" data-uid="${u.id}" value="${effFideId}" placeholder="88952442" style="width:88px;padding:0.22rem 0.35rem;" />
+              <span class="online-pill">#${escapeHTML(effFideId)}</span>
+              <input type="text" class="input-text admin-fide-input" data-uid="${u.id}" value="${escapeHTML(effFideId)}" placeholder="88952442" style="width:88px;padding:0.22rem 0.35rem;" />
             </div>
           </td>
           <td>
             <select class="input-select admin-plan-select" data-uid="${u.id}" style="padding:0.25rem 0.4rem;">
               <option value="owner_vip" ${effPlan === 'owner_vip' ? 'selected' : ''}>👑 Owner / Admin VIP (All Access)</option>
               <option value="noads_yearly" ${effPlan === 'noads_yearly' ? 'selected' : ''}>$59/yr No-Ads VIP</option>
-              <option value="noads_monthly" ${effPlan === 'noads_monthly' ? 'selected' : ''}>$7.99/mo No-Ads VIP</option>
+              <option value="noads_monthly" ${effPlan === 'noads_monthly' ? 'selected' : ''}>$7.99/mo No-Ads VIP (3-Day Cancel)</option>
               <option value="inside_yearly" ${effPlan === 'inside_yearly' ? 'selected' : ''}>$39/yr Inside Pass</option>
-              <option value="inside_monthly" ${effPlan === 'inside_monthly' ? 'selected' : ''}>$4.99/mo Inside Pass</option>
+              <option value="inside_monthly" ${effPlan === 'inside_monthly' ? 'selected' : ''}>$4.99/mo Inside Pass (3-Day Cancel)</option>
               <option value="free_ads" ${effPlan === 'free_ads' ? 'selected' : ''}>Free (Ads)</option>
             </select>
           </td>
           <td>
-            <div class="seek-actions-cell">
+            <div class="seek-actions-cell" style="display:flex;gap:0.3rem;flex-wrap:wrap;">
               <button type="button" class="btn btn-xs btn-primary admin-save-user-btn" data-uid="${u.id}">Save</button>
+              ${isMonthlyRow ? `<button type="button" class="btn btn-xs btn-secondary admin-cancel-3d-user-btn" data-uid="${u.id}" data-name="${escapeHTML(u.username)}" data-email="${escapeHTML(u.email || '')}" data-plan="${effPlan}">📧 Cancel 3 Days</button>` : ''}
               <button type="button" class="btn btn-xs btn-danger admin-del-user-btn" data-uid="${u.id}">Delete</button>
             </div>
           </td>
@@ -5198,35 +5319,62 @@ async function loadAdminOverview() {
         usersBody.appendChild(tr);
       });
 
+      async function saveAdminUserRow(uid) {
+        const rating = Number(usersBody.querySelector(`.admin-elo-input[data-uid="${uid}"]`)?.value || 1200);
+        const fideId = usersBody.querySelector(`.admin-fide-input[data-uid="${uid}"]`)?.value.trim() || '';
+        const plan = usersBody.querySelector(`.admin-plan-select[data-uid="${uid}"]`)?.value || 'free_ads';
+        const notice = document.getElementById('adminNoticeBox');
+        try {
+          const res = await apiFetch(`/api/admin/users/${uid}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              rating,
+              fideId: fideId || null,
+              fideVerified: Boolean(fideId),
+              plan
+            })
+          });
+          if (notice) {
+            notice.textContent = `✅ ${res.message}`;
+            notice.classList.remove('hidden');
+          }
+          if (state.user && state.user.id === uid && res.user) {
+            state.user = res.user;
+            updateAuthUI();
+          }
+          renderTotalPaymentsEverywhere();
+          loadAdminOverview();
+        } catch (err) {
+          // ignore
+        }
+      }
+
       usersBody.querySelectorAll('.admin-save-user-btn').forEach((btn) => {
+        btn.addEventListener('click', () => saveAdminUserRow(btn.dataset.uid));
+      });
+
+      usersBody.querySelectorAll('.admin-plan-select').forEach((sel) => {
+        sel.addEventListener('change', () => saveAdminUserRow(sel.dataset.uid));
+      });
+
+      usersBody.querySelectorAll('.admin-cancel-3d-user-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const uid = btn.dataset.uid;
-          const rating = Number(usersBody.querySelector(`.admin-elo-input[data-uid="${uid}"]`)?.value || 1200);
-          const fideId = usersBody.querySelector(`.admin-fide-input[data-uid="${uid}"]`)?.value.trim() || '';
-          const plan = usersBody.querySelector(`.admin-plan-select[data-uid="${uid}"]`)?.value || 'free_ads';
-          const notice = document.getElementById('adminNoticeBox');
-          try {
-            const res = await apiFetch(`/api/admin/users/${uid}`, {
-              method: 'PUT',
-              body: JSON.stringify({
-                rating,
-                fideId: fideId || null,
-                fideVerified: Boolean(fideId),
-                plan
-              })
-            });
-            if (notice) {
-              notice.textContent = `✅ ${res.message}`;
-              notice.classList.remove('hidden');
-            }
-            if (state.user && state.user.id === uid) {
-              state.user = res.user;
-              updateAuthUI();
-            }
-            loadAdminOverview();
-          } catch (err) {
-            // ignore
-          }
+          const clientName = btn.dataset.name || 'Monthly Client';
+          const clientEmail = btn.dataset.email || 'agstew1@gmail.com';
+          const plan = btn.dataset.plan || 'inside_monthly';
+          await submitMonthlyClient3DayCancelEmail({
+            clientName,
+            clientEmail,
+            plan,
+            note: `Monthly Client 3-Day Email Cancellation processed in Admin for ${clientName} (${clientEmail}).`
+          });
+          await apiFetch(`/api/admin/users/${uid}`, {
+            method: 'PUT',
+            body: JSON.stringify({ plan: 'free_ads' })
+          });
+          renderTotalPaymentsEverywhere();
+          loadAdminOverview();
         });
       });
 
