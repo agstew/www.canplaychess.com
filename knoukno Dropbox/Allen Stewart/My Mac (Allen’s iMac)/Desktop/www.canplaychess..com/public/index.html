@@ -18,14 +18,52 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
+  <meta name="description" content="Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://canplaychess.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Can Play Chess" />
+  <meta property="og:title" content="www.canplaychess.com — Play Chess Online, vs ELO 3000 AI &amp; Live Players" />
+  <meta property="og:description" content="Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
+  <meta property="og:url" content="https://canplaychess.com/" />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://canplaychess.com/#website",
+        "url": "https://canplaychess.com/",
+        "name": "Can Play Chess",
+        "alternateName": "www.canplaychess.com",
+        "description": "Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts.",
+        "publisher": {
+          "@type": "Person",
+          "name": "Allen Stewart"
+        }
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://canplaychess.com/#webapp",
+        "name": "Can Play Chess — Stockfish 16.1 NNUE 3000 ELO Arena",
+        "url": "https://canplaychess.com/",
+        "applicationCategory": "GameApplication",
+        "genre": "Chess",
+        "operatingSystem": "Web Browser",
+        "offers": {
+          "@type": "Offer",
+          "price": "0.00",
+          "priceCurrency": "USD"
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214f" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214f" />
-  <link rel="stylesheet" href="./styles.css?v=20261214f" />
+  <link rel="preload" href="./styles.css?v=20261214g" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214g" />
+  <link rel="stylesheet" href="./styles.css?v=20261214g" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -274,7 +312,7 @@ body:not(.is-admin) .admin-only {
       <div class="home-hero with-auth-open" aria-label="Welcome &amp; Registration">
         <div class="home-hero-content">
           <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to www.canplaychess.com</span>
-          <h2 class="hero-headline">Master the Royal Game against ELO 3000 AI &amp; Live Players</h2>
+          <h1 class="hero-headline">Master the Royal Game against ELO 3000 AI &amp; Live Players</h1>
 
           <!-- Top UI & UX Showcase Card: Super GM 3000 Engine Overview -->
           <div class="panel super-gm-ux-card" id="superGmTopUxSection" style="margin-bottom:0.85rem;padding:1rem 1.15rem;border-radius:14px;border:1.5px solid rgba(56,189,248,0.45);background:linear-gradient(145deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.92) 100%);box-shadow:0 8px 24px rgba(0,0,0,0.35);">
@@ -2635,6 +2673,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214f"></script>
+  <script type="module" src="./app.js?v=20261214g"></script>
 </body>
 </html>
