@@ -21,9 +21,9 @@
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213p" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213p" />
-  <link rel="stylesheet" href="./styles.css?v=20261213p" />
+  <link rel="preload" href="./styles.css?v=20261213q" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261213q" />
+  <link rel="stylesheet" href="./styles.css?v=20261213q" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1751,12 +1751,15 @@ body:not(.is-admin) .admin-only {
     <!-- 4. MEMBERSHIP & STORE -->
     <section id="tab-plans" class="tab-panel view" data-view="plans" hidden>
       <div class="panel full-panel">
-        <div class="panel-header-flex">
+        <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
             <h2>💳 www.canplaychess.com Membership &amp; Pricing</h2>
-            <p class="text-muted">Register for free ($0), get Inside Arena for $4.99/month or $39/year, or go 100% Ad-Free VIP for $7.99/month or $59/year.</p>
+            <p class="text-muted">Register for free ($0), get Inside Arena for $4.99/month or $39/year, or go 100% Ad-Free VIP for $7.99/month or $59/year. <strong>Monthly Clients: Email to cancel 3 days (<code>agstew1@gmail.com</code>).</strong></p>
           </div>
-          <span class="elo-tag" id="currentPlanStatusText">Current Plan: Free (With Ads)</span>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <span class="online-pill" id="plansPageTotalPaymentsBadge" style="border:1.5px solid #34d399;color:#34d399;font-weight:800;">💰 Total Payments: $189.98</span>
+            <span class="elo-tag" id="currentPlanStatusText">Current Plan: Free (With Ads)</span>
+          </div>
         </div>
 
         <div class="pricing-grid">
@@ -1784,6 +1787,7 @@ body:not(.is-admin) .admin-only {
               <li>✅ Play vs Super GM 3000 Engine</li>
               <li>✅ Live Online Multiplayer &amp; Leaderboard</li>
               <li>📢 Standard ad-supported experience</li>
+              <li>📧 <strong>Monthly Client:</strong> Email to cancel 3 days (<code>agstew1@gmail.com</code>)</li>
             </ul>
             <div class="pricing-btn-stack">
               <button class="btn btn-primary btn-block select-plan-btn" data-plan="inside_monthly">Choose $4.99 / Month</button>
@@ -1802,6 +1806,7 @@ body:not(.is-admin) .admin-only {
               <li>✅ Full Inside Play Arena &amp; ELO 3000 Engine</li>
               <li>✅ Priority Online Multiplayer &amp; Private Rooms</li>
               <li>✅ Complete Match History &amp; PGN Export</li>
+              <li>📧 <strong>Monthly Client:</strong> Email to cancel 3 days (<code>agstew1@gmail.com</code>)</li>
             </ul>
             <div class="pricing-btn-stack">
               <button class="btn btn-primary btn-block select-plan-btn" data-plan="noads_monthly">Choose $7.99 / Month (No Ads)</button>
@@ -1810,6 +1815,44 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
         <div id="planUpdateNotice" class="room-status hidden" style="margin-top: 1rem;"></div>
+
+        <!-- 💳 TOTAL PAYMENTS & 📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION BOX -->
+        <div class="fide-rating-box" id="monthlyCancelEmailBox" style="margin-top:1.25rem;border:2px solid rgba(56,189,248,0.65);background:rgba(15,23,42,0.95);">
+          <div style="flex:1 1 320px;">
+            <span class="fide-badge">📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION &amp; TOTAL PAYMENTS</span>
+            <h3 style="margin-top:0.35rem;">💰 Total Payments &amp; Email Cancel 3 Days (If You Are a Monthly Client)</h3>
+            <p class="text-muted" style="margin-bottom:0.55rem;">If you are a <strong>Monthly Client</strong> (<strong>Inside Arena $4.99/mo</strong> or <strong>No-Ads VIP $7.99/mo</strong>), email to cancel <strong>3 days</strong> before your monthly billing date (or within 3 days) to <code>agstew1@gmail.com</code>.</p>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <span class="online-pill" id="memberTotalPaymentsBadge" style="font-size:0.84rem;font-weight:800;border:1.5px solid #34d399;color:#34d399;">💰 Total Payments: $189.98</span>
+              <span class="online-pill" style="font-size:0.78rem;border:1px solid #fbbf24;color:#fbbf24;">⏱️ Monthly Client Rule: Email Cancel 3 Days</span>
+              <button type="button" class="btn btn-xs btn-outline" id="openMonthlyCancelMailtoBtn">📬 Open 3-Day Cancel Email in Mail / Outlook ↗</button>
+            </div>
+          </div>
+
+          <form id="monthlyCancelEmailForm" class="fide-rate-form" style="flex:1 1 460px;">
+            <div>
+              <label class="field-label" for="cancelClientNameInput">Monthly Client Name</label>
+              <input type="text" id="cancelClientNameInput" class="input-text" placeholder="Your Player / Client Name" value="Allen Stewart" required />
+            </div>
+            <div>
+              <label class="field-label" for="cancelClientEmailInput">Monthly Client Email</label>
+              <input type="email" id="cancelClientEmailInput" class="input-text" placeholder="you@example.com" value="agstew1@gmail.com" required />
+            </div>
+            <div>
+              <label class="field-label" for="cancelMonthlyPlanSelect">Monthly Plan (3-Day Email Cancel)</label>
+              <select id="cancelMonthlyPlanSelect" class="input-select">
+                <option value="inside_monthly">Inside Arena — $4.99 / Month (Email Cancel 3 Days)</option>
+                <option value="noads_monthly">No-Ads VIP — $7.99 / Month (Email Cancel 3 Days)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cancelClientNoteInput">3-Day Cancellation Message</label>
+              <input type="text" id="cancelClientNoteInput" class="input-text" value="I am a Monthly Client requesting my 3-day email cancellation notice." required />
+            </div>
+            <button type="submit" id="sendMonthlyCancelEmailBtn" class="btn btn-primary">📧 Email Cancel 3 Days (Monthly Client)</button>
+          </form>
+          <div id="monthlyCancelStatusNotice" class="room-status hidden" style="width:100%;margin-top:0.65rem;font-weight:700;"></div>
+        </div>
 
         <hr class="sep" style="margin: 1.5rem 0;" />
 
@@ -2311,6 +2354,11 @@ body:not(.is-admin) .admin-only {
                 </div>
               </div>
 
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;padding:0.4rem 0.55rem;background:rgba(15,23,42,0.75);border:1px solid rgba(52,211,153,0.45);border-radius:8px;">
+                <span id="paMyTotalPaymentsBadge" style="font-size:0.78rem;font-weight:800;color:#34d399;">💰 Total Payments: $189.98</span>
+                <button type="button" id="paEmailCancelMonthlyBtn" class="btn btn-xs btn-secondary" title="Email to cancel 3 days if you are a monthly client">📧 Email Cancel 3 Days (Monthly Client)</button>
+              </div>
+
               <button type="submit" class="btn btn-primary btn-block">💾 Save My Account Settings</button>
             </form>
           </div>
@@ -2501,6 +2549,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213p"></script>
+  <script type="module" src="./app.js?v=20261213q"></script>
 </body>
 </html>

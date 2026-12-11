@@ -264,9 +264,67 @@ const STATIC_FALLBACK_STATE = {
     }
   ],
   emails: [],
+  payments: [
+    { id: 'pay_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', plan: 'noads_yearly', planName: 'No-Ads VIP — Yearly ($59/yr)', interval: 'year', amount: 59.00, cancelPolicy: 'Annual Membership', status: 'Paid', createdAt: '2026-12-01T12:00:00.000Z' },
+    { id: 'pay_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', plan: 'noads_yearly', planName: 'No-Ads VIP — Yearly ($59/yr)', interval: 'year', amount: 59.00, cancelPolicy: 'Annual Membership', status: 'Paid', createdAt: '2026-12-03T15:30:00.000Z' },
+    { id: 'pay_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', plan: 'noads_yearly', planName: 'No-Ads VIP — Yearly ($59/yr)', interval: 'year', amount: 59.00, cancelPolicy: 'Annual Membership', status: 'Paid', createdAt: '2026-12-05T18:10:00.000Z' },
+    { id: 'pay_seed_4', username: 'Steelyman1', email: 'steelyman1@canplaychess.com', plan: 'noads_monthly', planName: 'No-Ads VIP — Monthly ($7.99/mo)', interval: 'month', amount: 7.99, cancelPolicy: '📧 Email Cancel 3 Days (Monthly Client)', status: 'Active Monthly (3-Day Email Cancel)', createdAt: '2026-12-08T14:20:00.000Z' },
+    { id: 'pay_seed_5', username: 'viativena1', email: 'viativena1@canplaychess.com', plan: 'inside_monthly', planName: 'Inside Arena — Monthly ($4.99/mo)', interval: 'month', amount: 4.99, cancelPolicy: '📧 Email Cancel 3 Days (Monthly Client)', status: 'Active Monthly (3-Day Email Cancel)', createdAt: '2026-12-09T11:45:00.000Z' }
+  ],
   adsense: { enabled: true, publisherId: 'ca-pub-9780378328307996', adSlotId: '8678438813' },
   arenaChess: new Chess()
 };
+
+try {
+  const savedPaymentsRaw = localStorage.getItem('cpc_payments_ledger_v1');
+  if (savedPaymentsRaw) {
+    const parsedPayments = JSON.parse(savedPaymentsRaw);
+    if (Array.isArray(parsedPayments) && parsedPayments.length > 0) {
+      STATIC_FALLBACK_STATE.payments = parsedPayments;
+    }
+  }
+} catch (e) {
+  // ignore
+}
+
+function savePaymentsLedger() {
+  try {
+    localStorage.setItem('cpc_payments_ledger_v1', JSON.stringify(STATIC_FALLBACK_STATE.payments || []));
+  } catch (e) {
+    // ignore
+  }
+}
+
+function getTotalPaymentsStats() {
+  const list = STATIC_FALLBACK_STATE.payments || [];
+  let total = 0;
+  let monthlyTotal = 0;
+  let yearlyTotal = 0;
+  let monthlyClientsCount = 0;
+  let cancelEmailsCount = 0;
+  for (const p of list) {
+    const amt = Number(p.amount) || 0;
+    total += amt;
+    if (p.interval === 'month' || String(p.plan || '').includes('monthly')) {
+      monthlyTotal += amt;
+      monthlyClientsCount += 1;
+    } else {
+      yearlyTotal += amt;
+    }
+    if (String(p.status || '').toLowerCase().includes('cancel')) {
+      cancelEmailsCount += 1;
+    }
+  }
+  return {
+    total: total.toFixed(2),
+    monthlyTotal: monthlyTotal.toFixed(2),
+    yearlyTotal: yearlyTotal.toFixed(2),
+    monthlyClientsCount,
+    cancelEmailsCount,
+    list
+  };
+}
+window.getTotalPaymentsStats = getTotalPaymentsStats;
 
 // =========================================================
 // FIDE Super GM ELO 3000 AI Engine (Minimax + Alpha-Beta + Piece-Square Tables)
@@ -1146,10 +1204,82 @@ function handleStaticFallback(url, options = {}) {
       planName,
       hasAds
     };
+    const amountMap = {
+      noads_yearly: 59.0,
+      noads_monthly: 7.99,
+      inside_yearly: 39.0,
+      inside_monthly: 4.99,
+      free_ads: 0
+    };
+    const amt = amountMap[plan] || 0;
+    const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
+    if (amt > 0) {
+      STATIC_FALLBACK_STATE.payments.unshift({
+        id: 'pay_' + Date.now(),
+        username: updatedUser.username || 'Allen Stewart',
+        email: updatedUser.email || 'agstew1@gmail.com',
+        plan,
+        planName,
+        interval: isMonthly ? 'month' : 'year',
+        amount: amt,
+        cancelPolicy: isMonthly ? '📧 Email Cancel 3 Days (Monthly Client)' : 'Annual Membership',
+        status: isMonthly ? 'Active Monthly (3-Day Email Cancel)' : 'Paid',
+        createdAt: new Date().toISOString()
+      });
+      savePaymentsLedger();
+    }
     return {
       token: state.token || 'static_jwt_token',
       user: updatedUser,
-      message: `Subscription updated to ${planName}`
+      message: `Subscription updated to ${planName}${isMonthly ? ' • Monthly Client: Email to cancel 3 days (agstew1@gmail.com)' : ''}`
+    };
+  }
+  if (cleanUrl === '/api/subscription/cancel-email') {
+    const name = String(body.clientName || state.user?.username || 'Monthly Client').trim();
+    const email = String(body.clientEmail || state.user?.email || 'agstew1@gmail.com').trim();
+    const planId = String(body.plan || state.user?.plan || 'inside_monthly');
+    const planLabel =
+      planId === 'noads_monthly'
+        ? 'No-Ads VIP — Monthly ($7.99/mo)'
+        : 'Inside Arena — Monthly ($4.99/mo)';
+    const note =
+      body.note ||
+      `Monthly Client 3-Day Cancellation Email from ${name} (${email}) for ${planLabel}. Please cancel within 3 days.`;
+    const emailRec = {
+      id: 'em_cancel_' + Date.now(),
+      to: 'agstew1@gmail.com',
+      from: email,
+      provider: 'Microsoft Outlook (3-Day Monthly Cancel)',
+      subject: `3-Day Monthly Client Cancellation — ${name} (${planLabel})`,
+      message: note,
+      sentAt: new Date().toISOString()
+    };
+    STATIC_FALLBACK_STATE.emails.unshift(emailRec);
+    const matchRow = (STATIC_FALLBACK_STATE.payments || []).find(
+      (p) =>
+        (p.username && p.username.toLowerCase() === name.toLowerCase()) ||
+        (p.email && p.email.toLowerCase() === email.toLowerCase())
+    );
+    if (matchRow) {
+      matchRow.status = '📧 3-Day Cancel Email Sent';
+    } else {
+      STATIC_FALLBACK_STATE.payments.unshift({
+        id: 'pay_cancel_' + Date.now(),
+        username: name,
+        email,
+        plan: planId,
+        planName: planLabel,
+        interval: 'month',
+        amount: planId === 'noads_monthly' ? 7.99 : 4.99,
+        cancelPolicy: '📧 Email Cancel 3 Days (Monthly Client)',
+        status: '📧 3-Day Cancel Email Sent',
+        createdAt: new Date().toISOString()
+      });
+    }
+    savePaymentsLedger();
+    return {
+      message: `📧 3-Day Monthly Client Cancellation Email sent to agstew1@gmail.com for ${name} (${planLabel}) — 3-Day Notice Recorded!`,
+      emailRecord: emailRec
     };
   }
   if (cleanUrl === '/api/fide/rate') {
@@ -1336,11 +1466,19 @@ function handleStaticFallback(url, options = {}) {
     return STATIC_FALLBACK_STATE.adsense;
   }
   if (cleanUrl === '/api/admin/overview') {
+    const payStats = getTotalPaymentsStats();
     return {
-      stats: { totalUsers: STATIC_FALLBACK_STATE.users.length, openSeeksCount: STATIC_FALLBACK_STATE.challenges.length, totalMatches: STATIC_FALLBACK_STATE.matches.length, emailsSentCount: STATIC_FALLBACK_STATE.emails.length },
+      stats: {
+        totalUsers: STATIC_FALLBACK_STATE.users.length,
+        openSeeksCount: STATIC_FALLBACK_STATE.challenges.length,
+        totalMatches: STATIC_FALLBACK_STATE.matches.length,
+        emailsSentCount: STATIC_FALLBACK_STATE.emails.length,
+        totalPayments: Number(payStats.total)
+      },
       adsense: STATIC_FALLBACK_STATE.adsense,
       users: STATIC_FALLBACK_STATE.users,
-      emails: STATIC_FALLBACK_STATE.emails
+      emails: STATIC_FALLBACK_STATE.emails,
+      payments: STATIC_FALLBACK_STATE.payments
     };
   }
   return {
@@ -1769,6 +1907,10 @@ function ensureAdminDomMounted() {
         </div>
 
         <div class="dashboard-stats-grid" style="margin-bottom: 1.25rem;">
+          <div class="panel stat-card" style="border:1.5px solid rgba(52,211,153,0.65);">
+            <span class="stat-label">💰 Total Payments</span>
+            <div class="stat-value" id="adminStatTotalPayments" style="color:#34d399;">$189.98</div>
+          </div>
           <div class="panel stat-card">
             <span class="stat-label">Registered Users</span>
             <div class="stat-value" id="adminStatUsers">4</div>
@@ -1784,6 +1926,51 @@ function ensureAdminDomMounted() {
           <div class="panel stat-card">
             <span class="stat-label">Emails Sent</span>
             <div class="stat-value" id="adminStatEmails">1</div>
+          </div>
+        </div>
+
+        <!-- 💳 TOTAL PAYMENTS & 📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION LEDGER -->
+        <div class="fide-rating-box" id="adminTotalPaymentsSection" style="margin-bottom: 1.25rem;border:2px solid rgba(52,211,153,0.65);background:rgba(15,23,42,0.95);flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+            <div>
+              <span class="fide-badge">💳 TOTAL PAYMENTS &amp; 📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION</span>
+              <h3 style="margin-top: 0.35rem;">💰 Total Payments Collected &amp; Monthly Client 3-Day Email Cancel Ledger</h3>
+              <p class="text-muted">Track all membership &amp; store payments. <strong>Monthly Clients ($4.99/mo or $7.99/mo) must email to cancel 3 days</strong> (<code>agstew1@gmail.com</code>).</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <span class="online-pill" id="adminTotalPaymentsAmount" style="font-size:0.88rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">💰 Total Payments: $189.98</span>
+              <span class="online-pill" id="adminMonthlyPaymentsAmount" style="font-size:0.78rem;border:1px solid #38bdf8;color:#38bdf8;">📅 Monthly Clients: $12.98 (2)</span>
+              <span class="online-pill" id="adminYearlyPaymentsAmount" style="font-size:0.78rem;border:1px solid #fbbf24;color:#fbbf24;">📆 Yearly / Store: $177.00</span>
+            </div>
+          </div>
+
+          <form id="adminAddPaymentForm" style="display:grid;grid-template-columns:1fr 1fr 170px 100px auto;gap:0.45rem;margin-bottom:0.85rem;align-items:center;">
+            <input type="text" id="adminPayClientName" class="input-text" placeholder="Client Name" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
+            <input type="email" id="adminPayClientEmail" class="input-text" placeholder="Client Email" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
+            <select id="adminPayPlanSelect" class="input-select" style="margin:0;padding:0.38rem 0.45rem;font-size:0.82rem;">
+              <option value="inside_monthly" data-amount="4.99">Inside Monthly ($4.99/mo • 3-Day Cancel)</option>
+              <option value="noads_monthly" data-amount="7.99">No-Ads Monthly ($7.99/mo • 3-Day Cancel)</option>
+              <option value="inside_yearly" data-amount="39.00">Inside Yearly ($39.00/yr)</option>
+              <option value="noads_yearly" data-amount="59.00">No-Ads Yearly ($59.00/yr)</option>
+            </select>
+            <input type="number" id="adminPayAmountInput" class="input-text" step="0.01" min="0" value="4.99" required style="margin:0;padding:0.38rem 0.45rem;font-size:0.82rem;" />
+            <button type="submit" class="btn btn-xs btn-primary" style="height:36px;">➕ Add Payment</button>
+          </form>
+
+          <div class="table-responsive" style="max-height:260px;overflow-y:auto;">
+            <table class="data-table compact-table" style="margin:0;">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Email</th>
+                  <th>Plan / Item</th>
+                  <th>Amount ($)</th>
+                  <th>3-Day Cancel Policy / Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminPaymentsTableBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -2030,6 +2217,52 @@ function ensureAdminDomMounted() {
   document.getElementById('adminToggleCopyCodeBtn')?.addEventListener('click', toggleWebsiteCopyCode);
   document.getElementById('adminToggleCopyCodeHeaderBtn')?.addEventListener('click', toggleWebsiteCopyCode);
   syncCopyCodeButtonsUI();
+  document.getElementById('adminPayPlanSelect')?.addEventListener('change', (e) => {
+    const sel = e.target;
+    const amt = sel.options[sel.selectedIndex]?.dataset?.amount || '4.99';
+    const amtInput = document.getElementById('adminPayAmountInput');
+    if (amtInput) amtInput.value = amt;
+  });
+  document.getElementById('adminAddPaymentForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const username = (document.getElementById('adminPayClientName')?.value || '').trim() || 'Monthly Client';
+    const email = (document.getElementById('adminPayClientEmail')?.value || '').trim() || 'client@canplaychess.com';
+    const plan = document.getElementById('adminPayPlanSelect')?.value || 'inside_monthly';
+    const amount = Number(document.getElementById('adminPayAmountInput')?.value) || 4.99;
+    const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
+    const planName =
+      plan === 'noads_monthly'
+        ? 'No-Ads VIP — Monthly ($7.99/mo)'
+        : plan === 'inside_monthly'
+        ? 'Inside Arena — Monthly ($4.99/mo)'
+        : plan === 'noads_yearly'
+        ? 'No-Ads VIP — Yearly ($59/yr)'
+        : 'Inside Arena — Yearly ($39/yr)';
+    STATIC_FALLBACK_STATE.payments.unshift({
+      id: 'pay_' + Date.now(),
+      username,
+      email,
+      plan,
+      planName,
+      interval: isMonthly ? 'month' : 'year',
+      amount,
+      cancelPolicy: isMonthly ? '📧 Email Cancel 3 Days (Monthly Client)' : 'Annual Membership',
+      status: isMonthly ? 'Active Monthly (3-Day Email Cancel)' : 'Paid',
+      createdAt: new Date().toISOString()
+    });
+    savePaymentsLedger();
+    renderTotalPaymentsEverywhere();
+    const nIn = document.getElementById('adminPayClientName');
+    const eIn = document.getElementById('adminPayClientEmail');
+    if (nIn) nIn.value = '';
+    if (eIn) eIn.value = '';
+    const notice = document.getElementById('adminNoticeBox');
+    if (notice) {
+      notice.textContent = `💰 Added $${amount.toFixed(2)} payment for ${username} (${planName})! Total Payments: $${getTotalPaymentsStats().total}`;
+      notice.classList.remove('hidden');
+    }
+  });
+  renderTotalPaymentsEverywhere();
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
   document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
@@ -4795,14 +5028,98 @@ setInterval(() => {
   syncPartnerAdCards();
 }, 6000);
 
+function renderTotalPaymentsEverywhere() {
+  const stats = getTotalPaymentsStats();
+  const statCard = document.getElementById('adminStatTotalPayments');
+  if (statCard) statCard.textContent = `$${stats.total}`;
+
+  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'memberTotalPaymentsBadge', 'paMyTotalPaymentsBadge'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
+  });
+
+  const moBadge = document.getElementById('adminMonthlyPaymentsAmount');
+  if (moBadge) {
+    moBadge.textContent = `📅 Monthly Clients: $${stats.monthlyTotal} (${stats.monthlyClientsCount})`;
+  }
+  const yrBadge = document.getElementById('adminYearlyPaymentsAmount');
+  if (yrBadge) {
+    yrBadge.textContent = `📆 Yearly / Store: $${stats.yearlyTotal}`;
+  }
+
+  const tbody = document.getElementById('adminPaymentsTableBody');
+  if (tbody) {
+    tbody.innerHTML = '';
+    stats.list.forEach((p) => {
+      const isMonthly = p.interval === 'month' || String(p.plan || '').includes('monthly');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHTML(p.username || 'Client')}</strong></td>
+        <td>${escapeHTML(p.email || '')}</td>
+        <td>${escapeHTML(p.planName || p.plan || '')}</td>
+        <td><strong class="elo-tag" style="color:#34d399;">$${Number(p.amount || 0).toFixed(2)}</strong></td>
+        <td><span class="online-pill" style="font-size:0.72rem;">${escapeHTML(p.status || p.cancelPolicy || 'Paid')}</span></td>
+        <td>
+          ${
+            isMonthly
+              ? `<button type="button" class="btn btn-xs btn-secondary admin-email-cancel-3d-btn" data-pid="${escapeHTML(p.id)}" data-name="${escapeHTML(p.username || '')}" data-email="${escapeHTML(p.email || '')}" data-plan="${escapeHTML(p.plan || 'inside_monthly')}">📧 Email Cancel 3 Days</button>`
+              : `<span style="font-size:0.74rem;color:var(--text-muted);">Annual / Paid</span>`
+          }
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.admin-email-cancel-3d-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const clientName = btn.dataset.name || 'Monthly Client';
+        const clientEmail = btn.dataset.email || 'agstew1@gmail.com';
+        const plan = btn.dataset.plan || 'inside_monthly';
+        await submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan });
+      });
+    });
+  }
+}
+window.renderTotalPaymentsEverywhere = renderTotalPaymentsEverywhere;
+
+async function submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan, note }) {
+  try {
+    const res = await apiFetch('/api/subscription/cancel-email', {
+      method: 'POST',
+      body: JSON.stringify({ clientName, clientEmail, plan, note })
+    });
+    renderTotalPaymentsEverywhere();
+    loadAdminOverview();
+    const msg = res?.message || `📧 3-Day Monthly Client Cancellation Email sent to agstew1@gmail.com for ${clientName}!`;
+    ['monthlyCancelStatusNotice', 'planUpdateNotice', 'playerAdminStatusNotice', 'adminNoticeBox'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    });
+    if (typeof window.saveStateToMongoDB === 'function') {
+      window.saveStateToMongoDB('Monthly Client 3-Day Cancel Email', false);
+    }
+    return res;
+  } catch (err) {
+    // ignore
+  }
+}
+window.submitMonthlyClient3DayCancelEmail = submitMonthlyClient3DayCancelEmail;
+
 async function loadAdminOverview() {
-  if (!state.token) return;
   try {
     const data = await apiFetch('/api/admin/overview');
-    document.getElementById('adminStatUsers').textContent = String(data.stats?.totalUsers || 0);
-    document.getElementById('adminStatSeeks').textContent = String(data.stats?.openSeeksCount || 0);
-    document.getElementById('adminStatMatches').textContent = String(data.stats?.totalMatches || 0);
-    document.getElementById('adminStatEmails').textContent = String(data.stats?.emailsSentCount || 0);
+    renderTotalPaymentsEverywhere();
+    const statUsersEl = document.getElementById('adminStatUsers');
+    if (statUsersEl) statUsersEl.textContent = String(data.stats?.totalUsers || 0);
+    const statSeeksEl = document.getElementById('adminStatSeeks');
+    if (statSeeksEl) statSeeksEl.textContent = String(data.stats?.openSeeksCount || 0);
+    const statMatchesEl = document.getElementById('adminStatMatches');
+    if (statMatchesEl) statMatchesEl.textContent = String(data.stats?.totalMatches || 0);
+    const statEmailsEl = document.getElementById('adminStatEmails');
+    if (statEmailsEl) statEmailsEl.textContent = String(data.stats?.emailsSentCount || 0);
 
     if (data.adsense) {
       const pubInput = document.getElementById('adminAdsensePubId');
@@ -6171,6 +6488,22 @@ function initEventListeners() {
         updateAuthUI();
       }
 
+      const parsedStoreAmt = Number(String(itemPrice).replace(/[^0-9.]/g, '')) || 49;
+      STATIC_FALLBACK_STATE.payments.unshift({
+        id: 'pay_store_' + Date.now(),
+        username: state.user?.username || AppState.user?.username || 'Allen Stewart',
+        email: state.user?.email || AppState.user?.email || 'agstew1@gmail.com',
+        plan: 'store_item',
+        planName: `${itemName} (${itemPrice})`,
+        interval: 'store',
+        amount: parsedStoreAmt,
+        cancelPolicy: 'Store Order #' + orderId,
+        status: 'Paid',
+        createdAt: new Date().toISOString()
+      });
+      savePaymentsLedger();
+      renderTotalPaymentsEverywhere();
+
       const originalText = btn.textContent;
       btn.textContent = `✅ Purchased (${itemPrice})!`;
       setTimeout(() => {
@@ -6178,7 +6511,7 @@ function initEventListeners() {
       }, 2500);
 
       if (notice) {
-        notice.textContent = `🛍️ Order #${orderId} Confirmed: ${itemName} (${itemPrice}) purchased for ${state.user?.username || 'Allen Stewart'}!`;
+        notice.textContent = `🛍️ Order #${orderId} Confirmed: ${itemName} (${itemPrice}) purchased for ${state.user?.username || 'Allen Stewart'}! Total Payments: $${getTotalPaymentsStats().total}`;
         notice.classList.remove('hidden');
       }
       appendChatSystemMessage(`🛍️ Purchased ${itemName} (${itemPrice}) — Order #${orderId}`);
@@ -6195,8 +6528,9 @@ function initEventListeners() {
           body: JSON.stringify({ plan })
         });
         setSession(data.token, data.user);
+        renderTotalPaymentsEverywhere();
         if (notice) {
-          notice.textContent = `✅ ${data.message}`;
+          notice.textContent = `✅ ${data.message} • Total Payments: $${getTotalPaymentsStats().total}`;
           notice.classList.remove('hidden');
         }
         appendChatSystemMessage(`💳 ${data.message}`);
@@ -6208,6 +6542,39 @@ function initEventListeners() {
       }
     });
   });
+
+  document.getElementById('monthlyCancelEmailForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clientName = document.getElementById('cancelClientNameInput')?.value.trim() || state.user?.username || 'Monthly Client';
+    const clientEmail = document.getElementById('cancelClientEmailInput')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
+    const plan = document.getElementById('cancelMonthlyPlanSelect')?.value || 'inside_monthly';
+    const note = document.getElementById('cancelClientNoteInput')?.value.trim() || 'I am a Monthly Client requesting my 3-day email cancellation notice.';
+    await submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan, note });
+  });
+
+  document.getElementById('openMonthlyCancelMailtoBtn')?.addEventListener('click', () => {
+    const clientName = document.getElementById('cancelClientNameInput')?.value.trim() || state.user?.username || 'Monthly Client';
+    const clientEmail = document.getElementById('cancelClientEmailInput')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
+    const plan = document.getElementById('cancelMonthlyPlanSelect')?.value || 'inside_monthly';
+    const planLabel = plan === 'noads_monthly' ? 'No-Ads VIP Monthly ($7.99/mo)' : 'Inside Arena Monthly ($4.99/mo)';
+    const subj = encodeURIComponent(`3-Day Monthly Client Cancellation — ${clientName} (${planLabel})`);
+    const body = encodeURIComponent(`Hello Allen Stewart (www.canplaychess.com),\n\nI am a Monthly Client (${clientName} / ${clientEmail}) on ${planLabel} submitting my 3-day email cancellation notice.\n\nThank you!`);
+    window.open(`mailto:agstew1@gmail.com?subject=${subj}&body=${body}`, '_blank');
+  });
+
+  document.getElementById('paEmailCancelMonthlyBtn')?.addEventListener('click', async () => {
+    const u = AppState.user || state.user || STATIC_FALLBACK_STATE.users[0];
+    const planSel = document.getElementById('paPlanSelect')?.value || u?.plan || 'inside_monthly';
+    const monthlyPlan = planSel === 'noads_monthly' ? 'noads_monthly' : 'inside_monthly';
+    await submitMonthlyClient3DayCancelEmail({
+      clientName: u?.username || 'Monthly Client',
+      clientEmail: u?.email || 'agstew1@gmail.com',
+      plan: monthlyPlan,
+      note: `Monthly Client 3-Day Email Cancellation sent from Player Admin by ${u?.username || 'Player'}.`
+    });
+  });
+
+  renderTotalPaymentsEverywhere();
 
   document.getElementById('logoutBtn').addEventListener('click', () => {
     setSession(null, null);

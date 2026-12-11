@@ -544,8 +544,9 @@ app.get('/api', (req, res) => {
       { method: 'POST', path: '/api/auth/register', auth: false, description: 'Register account (checks FIDE status & issues token)' },
       { method: 'POST', path: '/api/auth/login', auth: false, description: 'Sign in (verifies FIDE status & issues token)' },
       { method: 'GET', path: '/api/auth/me', auth: true, description: 'Current authenticated player profile & FIDE status' },
-      { method: 'GET', path: '/api/plans', auth: false, description: 'List membership & No-Ads pricing plans ($0, $19/yr, $25/mo, $30/yr, $45/mo)' },
-      { method: 'POST', path: '/api/subscription/select', auth: true, description: 'Select or upgrade membership plan' },
+      { method: 'GET', path: '/api/plans', auth: false, description: 'List membership & No-Ads pricing plans ($0, $4.99/mo, $39/yr, $7.99/mo, $59/yr)' },
+      { method: 'POST', path: '/api/subscription/select', auth: true, description: 'Select or upgrade membership plan & record payment' },
+      { method: 'POST', path: '/api/subscription/cancel-email', auth: true, description: 'Send 3-day email cancellation notice for Monthly Clients ($4.99/mo or $7.99/mo)' },
       { method: 'POST', path: '/api/arena/start', auth: true, description: 'Start a Backend Play Arena game (AI up to ELO 3000 or Local)' },
       { method: 'POST', path: '/api/arena/move', auth: true, description: 'Submit a move to Backend Play Arena & receive AI engine reply' },
       { method: 'POST', path: '/api/arena/undo', auth: true, description: 'Undo last move in Backend Play Arena' },
@@ -637,18 +638,35 @@ app.get('/ads.txt', (req, res) => {
 
 app.get('/api/admin/overview', authenticateJWT, requireAdmin, (req, res) => {
   const db = loadDB();
+  const planPrices = {
+    inside_monthly: 4.99,
+    noads_monthly: 7.99,
+    inside_yearly: 39.0,
+    noads_yearly: 59.0
+  };
+  const payments = Array.isArray(db.orders) ? [...db.orders] : [];
+  let userPlanTotal = 0;
+  for (const u of db.users || []) {
+    if (planPrices[u.plan]) {
+      userPlanTotal += planPrices[u.plan];
+    }
+  }
+  const ordersTotal = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const totalPayments = Number((userPlanTotal + ordersTotal).toFixed(2));
   res.json({
     stats: {
       totalUsers: db.users.length,
       totalMatches: db.matches.length,
       openSeeksCount: OPEN_CHALLENGES.length,
-      emailsSentCount: EMAIL_OUTBOX.length
+      emailsSentCount: EMAIL_OUTBOX.length,
+      totalPayments
     },
     adsense: getAdSenseConfig(db),
     users: db.users.map(sanitizeUser),
     openSeeks: OPEN_CHALLENGES,
     matches: db.matches.slice(-30).reverse(),
-    emails: EMAIL_OUTBOX
+    emails: EMAIL_OUTBOX,
+    payments
   });
 });
 
@@ -1134,13 +1152,73 @@ app.post('/api/subscription/select', authenticateJWT, (req, res) => {
   user.planName = chosenPlan.name;
   user.priceLabel = chosenPlan.priceLabel;
   user.hasAds = chosenPlan.hasAds;
+  if (!Array.isArray(db.orders)) db.orders = [];
+  if (chosenPlan.amount > 0) {
+    db.orders.unshift({
+      id: `pay_${Date.now()}`,
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      plan: chosenPlan.id,
+      planName: chosenPlan.name,
+      interval: chosenPlan.interval,
+      amount: chosenPlan.amount,
+      cancelPolicy: chosenPlan.interval === 'month' ? 'Email to cancel 3 days (Monthly Client)' : 'Annual Membership',
+      status: 'Paid',
+      createdAt: new Date().toISOString()
+    });
+  }
   saveDB(db);
 
   const token = signToken(user);
   res.json({
-    message: `Membership updated to ${chosenPlan.name} (${chosenPlan.priceLabel})`,
+    message: `Membership updated to ${chosenPlan.name} (${chosenPlan.priceLabel})${chosenPlan.interval === 'month' ? ' • Monthly Client: Email to cancel 3 days (agstew1@gmail.com)' : ''}`,
     token,
     user: sanitizeUser(user)
+  });
+});
+
+// Monthly Client 3-Day Email Cancellation Endpoint
+app.post('/api/subscription/cancel-email', authenticateJWT, async (req, res) => {
+  const { clientName, clientEmail, plan, note } = req.body || {};
+  const db = loadDB();
+  const user = db.users.find((u) => u.id === req.user.sub);
+  const name = (clientName || user?.username || 'Monthly Client').trim();
+  const email = (clientEmail || user?.email || 'client@canplaychess.com').trim();
+  const planId = plan || user?.plan || 'inside_monthly';
+  const isMonthly = planId === 'inside_monthly' || planId === 'noads_monthly';
+  const planLabel =
+    planId === 'noads_monthly'
+      ? 'No-Ads VIP Monthly ($7.99/mo)'
+      : planId === 'inside_monthly'
+      ? 'Inside Arena Monthly ($4.99/mo)'
+      : planId;
+  const cancelSubject = `3-Day Monthly Client Cancellation Notice — ${name} (${planLabel})`;
+  const cancelBody =
+    note ||
+    `Monthly Client 3-Day Cancellation Email from ${name} (${email}) for ${planLabel}. Please cancel my monthly plan within the 3-day notice window.`;
+
+  const emailEntry = {
+    id: `em_cancel_${Date.now()}`,
+    to: 'agstew1@gmail.com',
+    from: email,
+    provider: 'Microsoft Outlook (3-Day Monthly Cancel)',
+    subject: cancelSubject,
+    message: cancelBody,
+    sentAt: new Date().toISOString()
+  };
+  EMAIL_OUTBOX.unshift(emailEntry);
+
+  if (user) {
+    user.cancelRequestedAt = new Date().toISOString();
+    user.cancelNoticeDays = 3;
+    saveDB(db);
+  }
+
+  res.json({
+    message: `📧 3-Day Monthly Client Cancellation Email sent to agstew1@gmail.com for ${name} (${planLabel})${isMonthly ? ' — 3-Day Monthly Client Cancel Notice Confirmed!' : ''}`,
+    emailRecord: emailEntry,
+    user: user ? sanitizeUser(user) : null
   });
 });
 
