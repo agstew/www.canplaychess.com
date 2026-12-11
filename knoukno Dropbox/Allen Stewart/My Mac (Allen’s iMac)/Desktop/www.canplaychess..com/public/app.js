@@ -1780,11 +1780,12 @@ function showBoardAfterPlayerMatched(matched) {
     const matchBox = document.getElementById('boardRightMatchControlsBox');
     if (matched) {
       boardWrapper.style.display = 'grid';
-      boardWrapper.style.gridTemplateColumns = 'auto 210px 1fr';
-      boardWrapper.style.columnGap = '0.85rem';
+      boardWrapper.style.gridTemplateColumns = 'auto 245px 255px';
+      boardWrapper.style.justifyContent = 'center';
+      boardWrapper.style.columnGap = '1.1rem';
       boardWrapper.style.maxWidth = '100%';
       boardWrapper.style.width = '100%';
-      boardWrapper.style.padding = '0.25rem 4px 0.25rem clamp(12px, 3vw, 48px)';
+      boardWrapper.style.padding = '0.25rem 0.75rem';
       if (boardFrame) {
         boardFrame.style.gridColumn = '1';
         boardFrame.style.justifySelf = 'start';
@@ -1796,15 +1797,15 @@ function showBoardAfterPlayerMatched(matched) {
       if (matchBox) {
         matchBox.style.gridColumn = '2';
         matchBox.style.alignSelf = 'start';
-        matchBox.style.width = '210px';
+        matchBox.style.width = '245px';
       }
       if (adBar) {
         adBar.style.gridColumn = '3';
-        adBar.style.justifySelf = 'end';
-        adBar.style.alignSelf = 'center';
-        adBar.style.marginLeft = 'auto';
+        adBar.style.justifySelf = 'start';
+        adBar.style.alignSelf = 'start';
+        adBar.style.marginLeft = '0';
         adBar.style.marginRight = '0';
-        adBar.style.width = '250px';
+        adBar.style.width = '255px';
         adBar.style.position = 'static';
       }
     } else {
@@ -4049,6 +4050,34 @@ function updateCapturedPiecesUI() {
   if (topCapEl) topCapEl.textContent = bottomIsWhite ? capturedByBlack : capturedByWhite;
 }
 
+function syncRightSideMatchPlayerCards() {
+  const rightTopAvatar = document.getElementById('rightSideTopAvatar');
+  const rightBottomAvatar = document.getElementById('rightSideBottomAvatar');
+  const rightTopName = document.getElementById('rightSideTopNameLabel');
+  const rightBottomName = document.getElementById('rightSideBottomNameLabel');
+  const rightTopElo = document.getElementById('rightSideTopEloLabel');
+  const rightBottomElo = document.getElementById('rightSideBottomEloLabel');
+  if (rightTopAvatar) {
+    rightTopAvatar.textContent = document.getElementById('topAvatar')?.textContent || '🤖';
+  }
+  if (rightBottomAvatar) {
+    rightBottomAvatar.textContent = document.getElementById('bottomAvatar')?.textContent || '♔';
+  }
+  if (rightTopName) {
+    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || 'Stockfish 16.1 AI';
+  }
+  if (rightBottomName) {
+    rightBottomName.textContent = document.getElementById('bottomPlayerName')?.textContent || AppState.user?.username || 'You';
+  }
+  if (rightTopElo) {
+    rightTopElo.textContent = document.getElementById('topPlayerElo')?.textContent || '3000 FIDE';
+  }
+  if (rightBottomElo) {
+    const clientRating = AppState.user?.rating || state.user?.rating || 1420;
+    rightBottomElo.textContent = document.getElementById('bottomPlayerElo')?.textContent || `${clientRating} FIDE`;
+  }
+}
+
 function updatePlayerBars() {
   const topName = document.getElementById('topPlayerName');
   const topElo = document.getElementById('topPlayerElo');
@@ -4086,6 +4115,7 @@ function updatePlayerBars() {
       topElo.textContent = isCasual ? 'Unrated' : `${aiEloVal} FIDE`;
       topElo.classList.toggle('hidden', isCasual);
     }
+    syncRightSideMatchPlayerCards();
     return;
   }
 
@@ -4101,6 +4131,7 @@ function updatePlayerBars() {
     if (topAvatar) topAvatar.textContent = isAiOpp ? '🤖' : state.playerColor === 'b' ? '♔' : '♚';
     topName.textContent = state.activeOnlinePerson.name;
     if (topElo) topElo.textContent = isCasual ? 'Unrated' : `${state.activeOnlinePerson.rating || 3000} FIDE`;
+    syncRightSideMatchPlayerCards();
     return;
   }
 
@@ -4118,6 +4149,7 @@ function updatePlayerBars() {
     bottomName.textContent = bottomData.name;
     bottomElo.textContent = isCasual ? 'Unrated' : `${bottomData.rating} FIDE`;
     bottomElo.classList.toggle('hidden', isCasual);
+    syncRightSideMatchPlayerCards();
     return;
   }
 
@@ -4137,6 +4169,7 @@ function updatePlayerBars() {
     topElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
     topElo.classList.toggle('hidden', isCasual);
   }
+  syncRightSideMatchPlayerCards();
 }
 
 function formatClock(sec) {
@@ -4238,11 +4271,28 @@ function renderClocks() {
   if (rightTimerLabel) {
     rightTimerLabel.textContent = (state.timeControl || '15|10').replace('|', ' + ');
   }
+  const rightTopAvatar = document.getElementById('rightSideTopAvatar');
+  const rightBottomAvatar = document.getElementById('rightSideBottomAvatar');
+  const rightTopElo = document.getElementById('rightSideTopEloLabel');
+  const rightBottomElo = document.getElementById('rightSideBottomEloLabel');
+  if (rightTopAvatar) {
+    rightTopAvatar.textContent = document.getElementById('topAvatar')?.textContent || '🤖';
+  }
+  if (rightBottomAvatar) {
+    rightBottomAvatar.textContent = document.getElementById('bottomAvatar')?.textContent || '♔';
+  }
   if (rightTopName) {
-    rightTopName.textContent = state.activeOnlinePerson?.name || document.getElementById('topPlayerName')?.textContent || 'Opponent';
+    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || state.activeOnlinePerson?.name || 'Stockfish 16.1 AI';
   }
   if (rightBottomName) {
-    rightBottomName.textContent = AppState.user?.username || document.getElementById('bottomPlayerName')?.textContent || 'You';
+    rightBottomName.textContent = AppState.user?.username || state.user?.username || document.getElementById('bottomPlayerName')?.textContent || 'You';
+  }
+  if (rightTopElo) {
+    rightTopElo.textContent = document.getElementById('topPlayerElo')?.textContent || '3000 FIDE';
+  }
+  if (rightBottomElo) {
+    const clientRating = AppState.user?.rating || state.user?.rating || 1420;
+    rightBottomElo.textContent = document.getElementById('bottomPlayerElo')?.textContent || `${clientRating} FIDE`;
   }
 
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
