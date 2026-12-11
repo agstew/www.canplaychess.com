@@ -3726,7 +3726,7 @@ async function executeMove(from, to, promotion = 'q') {
     const statusBadge = document.getElementById('aiThinkStatusBadge');
     const topThinkingBadge = document.getElementById('topAiThinkingBadge');
 
-    // Keep Match Timer stopped until the user clicks "Go" (state.timerGoClicked === true)
+    // Start Match Timer when a move is played or when Go was clicked on Play AI / Play Online
     if (state.arenaGame) {
       state.arenaGame.isGameOver = false;
     }
@@ -3736,7 +3736,8 @@ async function executeMove(from, to, promotion = 'q') {
         state.whiteTime = startSec;
         state.blackTime = startSec;
       }
-      state.timerRunning = Boolean(state.timerGoClicked);
+      state.timerGoClicked = true;
+      state.timerRunning = true;
       ensureClockTickerRunning();
       renderClocks();
     }
@@ -8050,10 +8051,10 @@ function initEventListeners() {
       updatePlayerBars();
       renderBoard();
     }
-    state.timerGoClicked = false;
-    state.timerRunning = false;
+    state.timerGoClicked = true;
+    state.timerRunning = true;
     resetAndStartClocks();
-    showFideGameResultBanner(`🤖 Match Ready vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'}) — Click "Go" in Match Timer to start the timer!`);
+    showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
   });
 
   // 🤖 AI Timer (0 - 2 Mins / 0s - 120s) Controls
