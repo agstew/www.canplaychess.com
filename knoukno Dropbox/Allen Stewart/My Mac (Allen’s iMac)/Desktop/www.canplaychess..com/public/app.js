@@ -5,6 +5,9 @@ import * as Clarity from '@microsoft/react-native-clarity';
 Clarity.initialize('zrjt082290', {
   logLevel: Clarity.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.
 });
+Clarity.initialize('fwof4hmuvb', {
+  logLevel: Clarity.LogLevel.None,
+});
 
 var ClarityPlugin = (typeof window !== 'undefined' && window.ClarityPlugin) || Clarity;
 var success = function(message) {};
@@ -16,6 +19,7 @@ let clarityConfig = {
 
 if (typeof ClarityPlugin?.initialize === 'function') {
   ClarityPlugin.initialize('zrjt082290', success, failure, clarityConfig);
+  ClarityPlugin.initialize('fwof4hmuvb', success, failure, clarityConfig);
 }
 
 // =========================================================
@@ -1617,7 +1621,7 @@ function handleStaticFallback(url, options = {}) {
   if (cleanUrl === '/api/clarity/project-live-insights' || cleanUrl.includes('project-live-insights')) {
     return {
       endpoint: 'https://www.clarity.ms/export-data/api/v1/project-live-insights',
-      projects: ['zrjpzrs4o3', 'zrjt082290'],
+      projects: ['zrjpzrs4o3', 'zrjt082290', 'fwof4hmuvb'],
       numOfDays: 1,
       dimension1: 'URL',
       checkedAt: new Date().toISOString(),
@@ -2248,7 +2252,7 @@ function ensureAdminDomMounted() {
           <div style="flex:1 1 320px;">
             <span class="fide-badge">📊 MICROSOFT CLARITY DATA EXPORT API</span>
             <h3 style="margin-top: 0.35rem;">Clarity Live Insights (<code>www.clarity.ms/export-data/api/v1/project-live-insights</code>)</h3>
-            <p class="text-muted">Active Clarity Projects: <code>zrjpzrs4o3</code> &amp; <code>zrjt082290</code>. Query live Traffic, Engagement Time, and Scroll Depth insights.</p>
+            <p class="text-muted">Active Clarity Projects: <code>zrjpzrs4o3</code>, <code>zrjt082290</code> &amp; <code>fwof4hmuvb</code>. Query live Traffic, Engagement Time, and Scroll Depth insights.</p>
           </div>
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <input type="text" id="adminClarityBearerInput" class="input-text" placeholder="Optional Clarity API Bearer Token" style="margin:0;width:240px;font-size:0.8rem;" />
