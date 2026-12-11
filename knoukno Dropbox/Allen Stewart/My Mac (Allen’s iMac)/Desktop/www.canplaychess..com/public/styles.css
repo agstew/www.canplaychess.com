@@ -695,11 +695,15 @@ body:not(.is-admin) .admin-only {
   grid-template-columns: minmax(0, 1fr) 260px;
 }
 
-/* When on the New Board Page (#board / #arena): Show Board on Left + Right-Side Timer/Draw/Resign Box + One Ad Pushed Far Right */
+/* When on the New Board Page (#board / #arena): Center Chessboard + Match Actions Box + Ad Together in the Center of the Page */
 .board-standalone-view.board-page-mode {
-  grid-template-columns: auto 1fr;
-  max-width: 1380px;
-  width: 100%;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: start;
+  gap: 1rem;
+  max-width: 1120px;
+  width: fit-content;
+  margin: 0 auto;
 }
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
@@ -707,14 +711,16 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode .board-right-side-columns {
-  grid-template-columns: 265px 250px;
-  justify-content: space-between;
-  width: 100%;
+  grid-template-columns: 240px 250px;
+  justify-content: center;
+  align-items: start;
+  gap: 0.85rem;
+  width: auto;
 }
 
 .board-standalone-view.board-page-mode #adBannerBar {
-  justify-self: end;
-  margin-left: auto;
+  justify-self: center;
+  margin-left: 0;
   width: 250px;
 }
 
