@@ -21,9 +21,9 @@
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213z" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213z" />
-  <link rel="stylesheet" href="./styles.css?v=20261213z" />
+  <link rel="preload" href="./styles.css?v=20261214a" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214a" />
+  <link rel="stylesheet" href="./styles.css?v=20261214a" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1350,29 +1350,6 @@ body:not(.is-admin) .admin-only {
           <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Timer, Draw and Resign Controls">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
               <strong style="font-size:0.88rem;color:#fff;">⏱️ Match Timer</strong>
-              <select id="boardRightHeaderTimerSelect" class="input-select online-page-tc-select" aria-label="Select Match Timer" style="margin:0;width:auto;min-width:130px;padding:0.2rem 0.45rem;font-size:0.74rem;font-weight:700;color:#fbbf24;">
-                <optgroup label="🚀 Bullet">
-                  <option value="1|0">🚀 1 min</option>
-                  <option value="1|1">🚀 1 | 1</option>
-                  <option value="2|1">🚀 2 | 1</option>
-                </optgroup>
-                <optgroup label="⚡ Blitz">
-                  <option value="3|0">⚡ 3 min</option>
-                  <option value="3|2">⚡ 3 | 2</option>
-                  <option value="5|0">⚡ 5 min</option>
-                </optgroup>
-                <optgroup label="⏱️ Rapid">
-                  <option value="10|0">⏱️ 10 min</option>
-                  <option value="15|10" selected>⏱️ 15 + 10</option>
-                  <option value="30|0">⏱️ 30 min</option>
-                </optgroup>
-                <optgroup label="🏛️ Classical &amp; Untimed">
-                  <option value="60|0">🏛️ 60 min</option>
-                  <option value="90|30">🏛️ 90 | 30</option>
-                  <option value="0|0">♾️ No Timer</option>
-                  <option value="custom">⚙️ Custom...</option>
-                </optgroup>
-              </select>
             </div>
 
             <!-- Live Opponent & Player Timers on the Right Side of the Board -->
@@ -1391,12 +1368,6 @@ body:not(.is-admin) .admin-only {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;margin-bottom:0.55rem;" role="group" aria-label="Unrated or Rated Mode">
               <button type="button" id="boardRightUnratedBtn" class="btn btn-sm btn-secondary rate-mode-btn" data-rate="casual" style="font-weight:800;">Unrated</button>
               <button type="button" id="boardRightRatedBtn" class="btn btn-sm btn-primary rate-mode-btn active" data-rate="rated" style="font-weight:800;">Rated</button>
-            </div>
-
-            <!-- Start / Pause & Reset Match Timer Buttons -->
-            <div style="display:grid;grid-template-columns:1fr auto;gap:0.4rem;margin-bottom:0.55rem;">
-              <button type="button" id="startMatchTimerBtn" class="btn btn-sm btn-primary" style="font-weight:800;">▶️ Start Timer</button>
-              <button type="button" id="resetMatchTimerBtn" class="btn btn-sm btn-secondary" title="Reset Match Timer">🔄 Reset</button>
             </div>
 
             <!-- Timer Dropdown Box Inside the Right-Side Board Box -->
@@ -2652,6 +2623,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213z"></script>
+  <script type="module" src="./app.js?v=20261214a"></script>
 </body>
 </html>
