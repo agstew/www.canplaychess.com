@@ -1156,10 +1156,14 @@ function handleStaticFallback(url, options = {}) {
     const customOppElo = Number(body.opponentElo || state.activeOnlinePerson?.rating) || 0;
     let topPlayer =
       customOppName
-        ? { avatar: pColor === 'w' ? '♚' : '♔', name: customOppName, rating: customOppElo || 1406 }
+        ? {
+            avatar: customOppName.includes('AI') || customOppName.includes('Stockfish') ? '🤖' : pColor === 'w' ? '♚' : '♔',
+            name: customOppName,
+            rating: customOppElo || 3000
+          }
         : gameMode === 'local'
         ? { avatar: pColor === 'w' ? '♚' : '♔', name: 'Player 2 (FIDE Rated)', rating: state.user?.rating || 1400 }
-        : { avatar: '🤖', name: thinkInfo.name, rating: thinkInfo.rating };
+        : { avatar: '🤖', name: 'Stockfish 16.1 AI', rating: thinkInfo.rating || 3000 };
     let bottomPlayer = {
       avatar: pColor === 'w' ? '♔' : '♚',
       name: state.user?.username || 'Allen Stewart',
@@ -3304,7 +3308,7 @@ async function startNewBackendArenaGame(options = {}) {
     updatePlayerBars();
     resetAndStartClocks();
     renderBoard();
-    const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Opponent';
+    const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
     if (prefColor === 'b' && state.chess.turn() === 'w') {
       showFideGameResultBanner(`♟︎ Match Started vs ${oppTitle} (${state.timeControl || '15|10'}) — ${oppTitle} (White) is moving 1st...`);
       await new Promise((r) => setTimeout(r, 450));
@@ -3669,10 +3673,16 @@ async function executeMove(from, to, promotion = 'q') {
   // Send move to Backend Play Arena (White moves 1st, Black goes 2nd)
   try {
     if (!state.opponentPicked && !state.activeOnlinePerson) {
+      const aiEloVal =
+        Number(document.getElementById('playAiRatingSlider')?.value || document.getElementById('playAiRatingInput')?.value) ||
+        3000;
+      state.mode = 'ai';
       state.opponentPicked = true;
-      state.activeOnlinePerson = { name: 'Steelyman1', rating: 1406, tc: state.timeControl || '15|10' };
+      state.activeOnlinePerson = { name: 'Stockfish 16.1 AI', rating: aiEloVal, tc: state.timeControl || '15|10' };
+      if (state.arenaGame) {
+        state.arenaGame.topPlayer = { avatar: '🤖', name: 'Stockfish 16.1 AI', rating: aiEloVal };
+      }
       updatePlayerBars();
-      renderOnlinePeopleDirectory();
     }
     state.aiThinkAbortId += 1;
     const myAbortId = state.aiThinkAbortId;
@@ -4003,16 +4013,16 @@ function updatePlayerBars() {
   bottomElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
   bottomElo.classList.toggle('hidden', isCasual);
 
-  // Show "Opponent" on Top Player Bar until a specific person/AI is selected
+  // Show "Stockfish 16.1 AI" on Top Player Bar by default until a specific person/AI is selected
   if (!state.opponentPicked && !state.activeOnlinePerson) {
-    if (topAvatar) topAvatar.textContent = state.playerColor === 'b' ? '♔' : '♚';
-    topName.textContent = 'Opponent';
+    const aiEloVal =
+      Number(document.getElementById('playAiRatingSlider')?.value || document.getElementById('playAiRatingInput')?.value) ||
+      3000;
+    if (topAvatar) topAvatar.textContent = '🤖';
+    topName.textContent = 'Stockfish 16.1 AI';
     if (topElo) {
-      topElo.textContent = '';
-      topElo.classList.add('hidden');
-    }
-    if (topRateBadge) {
-      topRateBadge.classList.add('hidden');
+      topElo.textContent = isCasual ? 'Unrated' : `${aiEloVal} FIDE`;
+      topElo.classList.toggle('hidden', isCasual);
     }
     return;
   }
@@ -4023,9 +4033,12 @@ function updatePlayerBars() {
   }
 
   if (state.activeOnlinePerson) {
-    if (topAvatar) topAvatar.textContent = state.playerColor === 'b' ? '♔' : '♚';
+    const isAiOpp =
+      String(state.activeOnlinePerson.name || '').includes('AI') ||
+      String(state.activeOnlinePerson.name || '').includes('Stockfish');
+    if (topAvatar) topAvatar.textContent = isAiOpp ? '🤖' : state.playerColor === 'b' ? '♔' : '♚';
     topName.textContent = state.activeOnlinePerson.name;
-    if (topElo) topElo.textContent = isCasual ? 'Unrated' : `${state.activeOnlinePerson.rating || 1406} FIDE`;
+    if (topElo) topElo.textContent = isCasual ? 'Unrated' : `${state.activeOnlinePerson.rating || 3000} FIDE`;
     return;
   }
 
@@ -5787,7 +5800,7 @@ function renderOpenChallenges(challenges) {
         updatePlayerBars();
         resetAndStartClocks();
         renderBoard();
-        const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Opponent';
+        const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
         showFideGameResultBanner(`🟢 Accepted Open Seek vs ${oppTitle} (${state.timeControl || '15|10'}) — Move any White piece to begin!`);
         appendChatSystemMessage(`🟢 Accepted game request vs ${oppTitle}!`);
       } catch (err) {
@@ -6209,7 +6222,7 @@ function initEventListeners() {
     if (!state.soundMuted) playChessMoveSound('move');
   });
 
-  function handleFlipChessboard() {
+  async function handleFlipChessboard() {
     const prevWhite = state.whiteTime;
     const prevBlack = state.blackTime;
     state.boardOrientation = state.boardOrientation === 'w' ? 'b' : 'w';
@@ -6225,9 +6238,33 @@ function initEventListeners() {
     updatePlayerBars();
     renderBoard();
     renderClocks();
-    showFideGameResultBanner(
-      `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Click "Go" to start${state.chess.turn() !== state.playerColor ? ' & have AI move!' : '!'}`
-    );
+    if (!state.chess.isGameOver() && state.chess.turn() !== state.playerColor) {
+      showFideGameResultBanner(
+        `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Stockfish 16.1 AI is making its move...`
+      );
+      state.timerGoClicked = true;
+      state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
+      ensureClockTickerRunning();
+      renderClocks();
+      await new Promise((r) => setTimeout(r, 350));
+      const aiBest = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+      if (aiBest && state.chess.turn() !== state.playerColor) {
+        const aiMoved = state.chess.move({ from: aiBest.from, to: aiBest.to, promotion: aiBest.promotion || 'q' });
+        if (aiMoved) {
+          STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
+          state.lastMove = { from: aiMoved.from, to: aiMoved.to };
+          playChessMoveSound(state.chess.inCheck() ? 'check' : aiMoved.captured ? 'capture' : 'move');
+          renderBoard();
+          renderClocks();
+          const oppName = state.activeOnlinePerson?.name || 'Stockfish 16.1 AI';
+          showFideGameResultBanner(`♟︎ ${oppName} played ${aiMoved.san} — Your Turn!`);
+        }
+      }
+    } else {
+      showFideGameResultBanner(
+        `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Your Turn to move!`
+      );
+    }
   }
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);

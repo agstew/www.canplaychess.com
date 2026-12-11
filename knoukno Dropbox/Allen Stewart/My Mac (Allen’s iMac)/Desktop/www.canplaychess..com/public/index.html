@@ -1324,14 +1324,14 @@ body:not(.is-admin) .admin-only {
       <!-- Standalone Chessboard View: Board Deleted/Hidden Until a Person Clicks "♟︎ Start Game" (Opens New #board Page) -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-closed-mode hidden">
         <div id="activeBoardFrame" class="board-frame standalone-board-frame hidden">
-          <!-- Top Match Player Bar (On Top of the Chessboard — Opponent Name & Timer on the Left) -->
+          <!-- Top Match Player Bar (On Top of the Chessboard — AI Name & Timer on the Left) -->
           <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player">
             <div class="match-player-info" style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
-              <span class="avatar-badge" id="topAvatar">♚</span>
+              <span class="avatar-badge" id="topAvatar">🤖</span>
               <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                <strong id="topPlayerName">Opponent</strong>
+                <strong id="topPlayerName">Stockfish 16.1 AI</strong>
                 <div class="clock-box" id="topClock">15:00</div>
-                <span class="elo-tag hidden" id="topPlayerElo"></span>
+                <span class="elo-tag" id="topPlayerElo">3000 FIDE</span>
                 <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.72rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);">⏳ AI Thinking...</span>
               </div>
               <div class="captured-pieces" id="topCaptured"></div>
@@ -2641,6 +2641,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214m"></script>
+  <script type="module" src="./app.js?v=20261214n"></script>
 </body>
 </html>
