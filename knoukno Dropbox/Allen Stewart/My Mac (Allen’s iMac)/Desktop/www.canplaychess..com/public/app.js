@@ -4519,7 +4519,7 @@ async function loadLeaderboard() {
           return `
             <tr>
               <td><strong>${medal}#${rankNum}</strong></td>
-              <td><strong>${escapeHTML(p.username)}</strong></td>
+              <td><a href="#board" class="leaderboard-player-link" data-name="${escapeHTML(p.username)}" data-rating="${p.rating}" style="color:#f8fafc;text-decoration:none;font-weight:800;" title="Click to play vs ${escapeHTML(p.username)} (${p.rating} FIDE)"><strong>${escapeHTML(p.username)}</strong> 🔗</a></td>
               <td><span class="elo-tag">${p.rating}</span></td>
               <td class="badge-win">${p.wins || 0}</td>
               <td class="badge-draw">${p.draws || 0}</td>
@@ -4530,6 +4530,17 @@ async function loadLeaderboard() {
           `;
         })
         .join('');
+      tbody.querySelectorAll('.leaderboard-player-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const oppName = link.dataset.name || 'Stockfish 16.1 AI';
+          const oppElo = Number(link.dataset.rating) || 1420;
+          state.activeOnlinePerson = { name: oppName, rating: oppElo, tc: state.timeControl || '15|10' };
+          state.opponentPicked = true;
+          navigateTo('board');
+          startNewBackendArenaGame({ forceNew: true });
+        });
+      });
     }
     if (homePreviewBody) {
       homePreviewBody.innerHTML = players
@@ -7505,7 +7516,7 @@ function initEventListeners() {
           data-color="${p.color}"
           data-game-id="${p.gameId || 'm_steelyman1'}">
         <td>#${idx + 1}</td>
-        <td><strong>${escapeHTML(p.name)}</strong> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
+        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
         <td>
           <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
                   data-name="${escapeHTML(p.name)}"
@@ -7560,7 +7571,7 @@ function initEventListeners() {
           data-color="${p.color}"
           data-game-id="${p.gameId || 'm_steelyman1'}">
         <td>
-          <strong>${escapeHTML(p.name)}</strong> ${isPlaying ? '<span class="online-pill" style="font-size:0.6rem;">● Playing</span>' : ''}
+          <a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.6rem;">● Playing</span>' : ''}
           <div style="font-size:0.65rem;color:var(--text-muted);">${p.statusLabel}</div>
         </td>
         <td>
@@ -7709,8 +7720,9 @@ function initEventListeners() {
       });
     });
 
-    document.querySelectorAll('.play-online-person-btn').forEach((btn) => {
+    document.querySelectorAll('.play-online-person-btn, .play-online-person-link').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
+        e.preventDefault();
         e.stopPropagation();
         await startMatchWithOnlinePerson(btn);
       });
