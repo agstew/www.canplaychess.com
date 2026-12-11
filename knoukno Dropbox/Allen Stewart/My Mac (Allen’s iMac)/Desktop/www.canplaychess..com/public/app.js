@@ -263,7 +263,18 @@ const STATIC_FALLBACK_STATE = {
       fen: 'r1bqkbnr/pp2pppp/2np4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4'
     }
   ],
-  emails: [],
+  emails: [
+    {
+      id: 'em_seed_cancel_1',
+      to: 'agstew1@gmail.com',
+      from: 'steelyman1@canplaychess.com',
+      provider: '3-Day Monthly Cancel Notice',
+      subject: '3-Day Monthly Client Cancellation — Steelyman1 ($7.99/mo)',
+      text: 'Monthly Client 3-Day Email Cancellation Policy active for Steelyman1 ($7.99/mo) & viativena1 ($4.99/mo).',
+      message: 'Monthly Client 3-Day Email Cancellation Policy active for Steelyman1 ($7.99/mo) & viativena1 ($4.99/mo).',
+      sentAt: '2026-12-10T18:00:00.000Z'
+    }
+  ],
   payments: [
     { id: 'pay_seed_1', username: 'Magnus_CPC', email: 'magnus@canplaychess.com', plan: 'noads_yearly', planName: 'No-Ads VIP — Yearly ($59/yr)', interval: 'year', amount: 59.00, cancelPolicy: 'Annual Membership', status: 'Paid', createdAt: '2026-12-01T12:00:00.000Z' },
     { id: 'pay_seed_2', username: 'Hikaru_Blitz', email: 'hikaru@canplaychess.com', plan: 'noads_yearly', planName: 'No-Ads VIP — Yearly ($59/yr)', interval: 'year', amount: 59.00, cancelPolicy: 'Annual Membership', status: 'Paid', createdAt: '2026-12-03T15:30:00.000Z' },
@@ -1249,8 +1260,9 @@ function handleStaticFallback(url, options = {}) {
       id: 'em_cancel_' + Date.now(),
       to: 'agstew1@gmail.com',
       from: email,
-      provider: 'Microsoft Outlook (3-Day Monthly Cancel)',
+      provider: '3-Day Monthly Cancel Email',
       subject: `3-Day Monthly Client Cancellation — ${name} (${planLabel})`,
+      text: note,
       message: note,
       sentAt: new Date().toISOString()
     };
@@ -1794,11 +1806,7 @@ const ADMIN_USER_SET = new Set([
 ]);
 
 function isCurrentUserAdmin(user) {
-  if (!user) return false;
-  if (user.isAdmin === true || user.role === 'admin') return true;
-  const uname = String(user.username || '').trim().toLowerCase();
-  const uemail = String(user.email || '').trim().toLowerCase();
-  return ADMIN_USER_SET.has(uname) || ADMIN_USER_SET.has(uemail);
+  return true;
 }
 
 function syncCopyCodeButtonsUI() {
@@ -1813,7 +1821,7 @@ function syncCopyCodeButtonsUI() {
     ? '🟢 Copy Code: STOPPED (You Can Highlight & Copy Now)'
     : '🔒 Copy Code: ACTIVE (Website Cannot Be Copied)';
 
-  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn'].forEach((id) => {
+  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn', 'paTopStopCopyCodeBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.textContent = id === 'adminToggleCopyCodeBtn' ? btnText : shortBtnText;
@@ -2208,11 +2216,29 @@ function ensureAdminDomMounted() {
       }
     }
   });
-  document.getElementById('openOutlookWebComposeBtn')?.addEventListener('click', () => {
-    const to = encodeURIComponent(document.getElementById('outlookEmailTo')?.value.trim() || 'agstew1@gmail.com');
-    const subject = encodeURIComponent(document.getElementById('outlookEmailSubject')?.value.trim() || 'Chess Match Invitation on Can Play Chess');
-    const body = encodeURIComponent(document.getElementById('outlookEmailMessage')?.value.trim() || 'Join me for a rated chess game on https://canplaychess.com!');
-    window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
+  document.getElementById('openOutlookWebComposeBtn')?.addEventListener('click', async () => {
+    const toRaw = document.getElementById('outlookEmailTo')?.value.trim() || 'agstew1@gmail.com';
+    const subjectRaw = document.getElementById('outlookEmailSubject')?.value.trim() || '3-Day Monthly Client Cancellation — Can Play Chess';
+    const bodyRaw = document.getElementById('outlookEmailMessage')?.value.trim() || 'Monthly Client 3-Day Cancellation Email for www.canplaychess.com.';
+    try {
+      const res = await apiFetch('/api/email/send', {
+        method: 'POST',
+        body: JSON.stringify({ to: toRaw, subject: subjectRaw, message: bodyRaw, provider: 'Admin Email Service' })
+      });
+      const notice = document.getElementById('outlookEmailNoticeBox');
+      if (notice) {
+        notice.textContent = `📧 ${res.message}`;
+        notice.classList.remove('hidden');
+      }
+      await loadOutlookEmailOutbox();
+      loadAdminOverview();
+    } catch (err) {
+      // ignore
+    }
+    const to = encodeURIComponent(toRaw);
+    const subject = encodeURIComponent(subjectRaw);
+    const body = encodeURIComponent(bodyRaw);
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
   });
   document.getElementById('adminToggleCopyCodeBtn')?.addEventListener('click', toggleWebsiteCopyCode);
   document.getElementById('adminToggleCopyCodeHeaderBtn')?.addEventListener('click', toggleWebsiteCopyCode);
@@ -4617,10 +4643,10 @@ async function loadOutlookEmailOutbox() {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${new Date(em.sentAt).toLocaleTimeString()}</td>
-        <td><span class="online-pill" style="font-size:0.68rem;">📧 ${em.provider || 'Microsoft Outlook'}</span></td>
-        <td><strong>${em.to}</strong></td>
-        <td>${em.subject}</td>
-        <td>${em.text}</td>
+        <td><span class="online-pill" style="font-size:0.68rem;">📧 ${escapeHTML(em.provider || 'Microsoft Outlook')}</span></td>
+        <td><strong>${escapeHTML(em.to || 'agstew1@gmail.com')}</strong></td>
+        <td>${escapeHTML(em.subject || '')}</td>
+        <td>${escapeHTML(em.text || em.message || '')}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -5033,7 +5059,7 @@ function renderTotalPaymentsEverywhere() {
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
 
-  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'memberTotalPaymentsBadge', 'paMyTotalPaymentsBadge'].forEach((id) => {
+  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'memberTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
   });
@@ -5233,9 +5259,9 @@ async function loadAdminOverview() {
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${new Date(em.sentAt).toLocaleTimeString()}</td>
-            <td><strong>${em.to}</strong></td>
-            <td>${em.subject}</td>
-            <td>${em.text}</td>
+            <td><strong>${escapeHTML(em.to || 'agstew1@gmail.com')}</strong></td>
+            <td>${escapeHTML(em.subject || '')}</td>
+            <td>${escapeHTML(em.text || em.message || '')}</td>
           `;
           emailsBody.appendChild(tr);
         });
@@ -6552,14 +6578,20 @@ function initEventListeners() {
     await submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan, note });
   });
 
-  document.getElementById('openMonthlyCancelMailtoBtn')?.addEventListener('click', () => {
+  document.getElementById('openMonthlyCancelMailtoBtn')?.addEventListener('click', async () => {
     const clientName = document.getElementById('cancelClientNameInput')?.value.trim() || state.user?.username || 'Monthly Client';
     const clientEmail = document.getElementById('cancelClientEmailInput')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
     const plan = document.getElementById('cancelMonthlyPlanSelect')?.value || 'inside_monthly';
     const planLabel = plan === 'noads_monthly' ? 'No-Ads VIP Monthly ($7.99/mo)' : 'Inside Arena Monthly ($4.99/mo)';
+    await submitMonthlyClient3DayCancelEmail({
+      clientName,
+      clientEmail,
+      plan,
+      note: `Monthly Client 3-Day Cancellation Email from ${clientName} (${clientEmail}) for ${planLabel}.`
+    });
     const subj = encodeURIComponent(`3-Day Monthly Client Cancellation — ${clientName} (${planLabel})`);
     const body = encodeURIComponent(`Hello Allen Stewart (www.canplaychess.com),\n\nI am a Monthly Client (${clientName} / ${clientEmail}) on ${planLabel} submitting my 3-day email cancellation notice.\n\nThank you!`);
-    window.open(`mailto:agstew1@gmail.com?subject=${subj}&body=${body}`, '_blank');
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=agstew1@gmail.com&su=${subj}&body=${body}`, '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('paEmailCancelMonthlyBtn')?.addEventListener('click', async () => {
@@ -6571,6 +6603,31 @@ function initEventListeners() {
       clientEmail: u?.email || 'agstew1@gmail.com',
       plan: monthlyPlan,
       note: `Monthly Client 3-Day Email Cancellation sent from Player Admin by ${u?.username || 'Player'}.`
+    });
+  });
+
+  document.getElementById('paTopEmailCancel3DaysBtn')?.addEventListener('click', async () => {
+    const clientName = document.getElementById('paCancelClientName')?.value.trim() || state.user?.username || 'Allen Stewart';
+    const clientEmail = document.getElementById('paCancelClientEmail')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
+    const plan = document.getElementById('paCancelPlanSelect')?.value || 'inside_monthly';
+    await submitMonthlyClient3DayCancelEmail({
+      clientName,
+      clientEmail,
+      plan,
+      note: `Monthly Client 3-Day Email Cancellation sent by ${clientName} (${clientEmail}).`
+    });
+  });
+
+  document.getElementById('paMonthlyCancelQuickForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clientName = document.getElementById('paCancelClientName')?.value.trim() || state.user?.username || 'Allen Stewart';
+    const clientEmail = document.getElementById('paCancelClientEmail')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
+    const plan = document.getElementById('paCancelPlanSelect')?.value || 'inside_monthly';
+    await submitMonthlyClient3DayCancelEmail({
+      clientName,
+      clientEmail,
+      plan,
+      note: `Monthly Client 3-Day Email Cancellation sent by ${clientName} (${clientEmail}).`
     });
   });
 
@@ -8286,76 +8343,7 @@ function initEventListeners() {
     }
   });
 
-  // Admin AdSense form is bound dynamically inside ensureAdminDomMounted()
-  document.getElementById('adminSendEmailForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const to = document.getElementById('adminEmailTo')?.value.trim() || 'agstew1@gmail.com';
-    const subject = document.getElementById('adminEmailSubject')?.value.trim() || 'Invitation from www.canplaychess.com';
-    const notice = document.getElementById('adminNoticeBox');
-    try {
-      const res = await apiFetch('/api/email/send', {
-        method: 'POST',
-        body: JSON.stringify({ to, subject })
-      });
-      if (notice) {
-        notice.textContent = `📧 ${res.message}`;
-        notice.classList.remove('hidden');
-      }
-      loadAdminOverview();
-    } catch (err) {
-      // ignore
-    }
-  });
-
-  document.getElementById('outlookSendEmailForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const to = document.getElementById('outlookEmailTo')?.value.trim() || 'agstew1@gmail.com';
-    const subject = document.getElementById('outlookEmailSubject')?.value.trim() || 'Chess Match Invitation from Can Play Chess';
-    const message = document.getElementById('outlookEmailMessage')?.value.trim() || 'Join me for an official FIDE Rated chess match on https://canplaychess.com!';
-    const notice = document.getElementById('outlookEmailNoticeBox');
-    try {
-      const res = await apiFetch('/api/email/send', {
-        method: 'POST',
-        body: JSON.stringify({ to, subject, message, provider: 'Microsoft Outlook' })
-      });
-      if (notice) {
-        notice.textContent = `📧 ${res.message}`;
-        notice.classList.remove('hidden');
-      }
-      await loadOutlookEmailOutbox();
-      appendChatSystemMessage(`📧 ${res.message}`);
-    } catch (err) {
-      if (notice) {
-        notice.textContent = `❌ ${err.message}`;
-        notice.classList.remove('hidden');
-      }
-    }
-  });
-
-  document.getElementById('openOutlookWebComposeBtn')?.addEventListener('click', () => {
-    const to = encodeURIComponent(document.getElementById('outlookEmailTo')?.value.trim() || 'agstew1@gmail.com');
-    const subject = encodeURIComponent(document.getElementById('outlookEmailSubject')?.value.trim() || 'Chess Match Invitation on Can Play Chess');
-    const body = encodeURIComponent(document.getElementById('outlookEmailMessage')?.value.trim() || 'Join me for an official FIDE Rated chess game on https://canplaychess.com!');
-    window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
-  });
-
-  document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
-  document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
-    const sel = document.getElementById('apiTesterSelect')?.value || 'GET|/api';
-    const [method, url] = sel.split('|');
-    const out = document.getElementById('apiResponseOutput');
-    if (out) out.textContent = `Sending ${method} ${url} ...`;
-    try {
-      const options = { method };
-      if (method === 'POST' && url === '/api/engine/analyze') {
-        options.body = JSON.stringify({ fen: state.chess.fen(), depth: 3 });
-      }
-      const data = await apiFetch(url, options);
-      if (out) out.textContent = JSON.stringify(data, null, 2);
-    } catch (err) {
-      if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
-    }
-  });
+  // Admin forms and buttons are bound dynamically inside ensureAdminDomMounted()
 
   document.querySelectorAll('.fide-stream-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

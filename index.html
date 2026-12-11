@@ -21,9 +21,9 @@
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213q" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213q" />
-  <link rel="stylesheet" href="./styles.css?v=20261213q" />
+  <link rel="preload" href="./styles.css?v=20261213r" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261213r" />
+  <link rel="stylesheet" href="./styles.css?v=20261213r" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -2195,6 +2195,32 @@ body:not(.is-admin) .admin-only {
 
         <div id="playerAdminStatusNotice" class="room-status hidden" style="margin-bottom:1rem;font-weight:700;"></div>
 
+        <!-- 💳 TOTAL PAYMENTS, 📧 MONTHLY CLIENT 3-DAY EMAIL CANCEL & 🔓 STOP COPY CODE BOX INSIDE PLAYER ADMIN -->
+        <div class="panel" id="paPaymentsAndCopyBox" style="margin-bottom:1rem;padding:0.9rem 1.1rem;background:rgba(15,23,42,0.96);border:2px solid rgba(52,211,153,0.7);border-radius:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+            <div>
+              <span class="fide-badge">💳 TOTAL PAYMENTS • 📧 3-DAY MONTHLY EMAIL CANCEL • 🔓 COPY PROTECTION</span>
+              <h3 style="margin:0.3rem 0 0;font-size:1rem;color:#fff;">💰 Total Payments &amp; Email Cancel 3 Days (If You Are a Monthly Client)</h3>
+              <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Monthly Clients (<strong>$4.99/mo Inside Arena</strong> or <strong>$7.99/mo No-Ads VIP</strong>): click <strong>📧 Email Cancel 3 Days</strong> below to send your 3-day cancellation email to <code>agstew1@gmail.com</code>.</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <span class="online-pill" id="paTopTotalPaymentsBadge" style="font-size:0.88rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">💰 Total Payments: $189.98</span>
+              <button type="button" class="btn btn-sm btn-primary" id="paTopEmailCancel3DaysBtn">📧 Email Cancel 3 Days (Monthly Client)</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="paTopStopCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="if(window.navigateTo){window.navigateTo('admin',true);}">🛡️ Open Allen Stewart Admin</button>
+            </div>
+          </div>
+          <form id="paMonthlyCancelQuickForm" style="display:grid;grid-template-columns:1fr 1fr 220px auto;gap:0.45rem;align-items:center;">
+            <input type="text" id="paCancelClientName" class="input-text" placeholder="Monthly Client Name" value="Allen Stewart" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
+            <input type="email" id="paCancelClientEmail" class="input-text" placeholder="Monthly Client Email" value="agstew1@gmail.com" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
+            <select id="paCancelPlanSelect" class="input-select" style="margin:0;padding:0.38rem 0.45rem;font-size:0.82rem;">
+              <option value="inside_monthly">Inside Arena — $4.99/mo (3-Day Cancel)</option>
+              <option value="noads_monthly">No-Ads VIP — $7.99/mo (3-Day Cancel)</option>
+            </select>
+            <button type="submit" class="btn btn-xs btn-primary" style="height:36px;">📧 Send 3-Day Cancel Email</button>
+          </form>
+        </div>
+
         <!-- ♟︎ Player (Your Name to Play — Required, No Email) Box Inside Player Admin -->
         <div class="panel" id="myPlayerNameOneTimeBox" style="margin-bottom:1rem;padding:0.75rem 1rem;background:rgba(15,23,42,0.94);border:1.5px solid rgba(251,191,36,0.65);border-radius:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap;">
@@ -2549,6 +2575,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213q"></script>
+  <script type="module" src="./app.js?v=20261213r"></script>
 </body>
 </html>
