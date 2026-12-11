@@ -1775,6 +1775,56 @@ function showBoardAfterPlayerMatched(matched) {
     boardWrapper.classList.remove('hidden');
     boardWrapper.classList.toggle('board-closed-mode', !matched);
     boardWrapper.classList.toggle('board-page-mode', Boolean(matched));
+    const rightCols = boardWrapper.querySelector('.board-right-side-columns');
+    const adBar = document.getElementById('adBannerBar');
+    const matchBox = document.getElementById('boardRightMatchControlsBox');
+    if (matched) {
+      boardWrapper.style.gridTemplateColumns = 'auto 1fr';
+      boardWrapper.style.maxWidth = '1420px';
+      boardWrapper.style.width = '100%';
+      boardWrapper.style.paddingLeft = 'clamp(16px, 10vw, 160px)';
+      if (rightCols) {
+        rightCols.style.display = 'grid';
+        rightCols.style.gridTemplateColumns = '230px minmax(250px, 270px)';
+        rightCols.style.justifyContent = 'space-between';
+        rightCols.style.alignItems = 'center';
+        rightCols.style.gap = '2.5rem';
+        rightCols.style.width = '100%';
+        rightCols.style.minHeight = '410px';
+      }
+      if (matchBox) {
+        matchBox.style.alignSelf = 'start';
+        matchBox.style.width = '230px';
+      }
+      if (adBar) {
+        adBar.style.justifySelf = 'end';
+        adBar.style.alignSelf = 'center';
+        adBar.style.marginLeft = 'auto';
+        adBar.style.width = '255px';
+        adBar.style.position = 'static';
+      }
+    } else {
+      boardWrapper.style.gridTemplateColumns = '';
+      boardWrapper.style.maxWidth = '';
+      boardWrapper.style.width = '';
+      boardWrapper.style.paddingLeft = '';
+      if (rightCols) {
+        rightCols.style.display = '';
+        rightCols.style.gridTemplateColumns = '';
+        rightCols.style.justifyContent = '';
+        rightCols.style.alignItems = '';
+        rightCols.style.gap = '';
+        rightCols.style.width = '';
+        rightCols.style.minHeight = '';
+      }
+      if (adBar) {
+        adBar.style.justifySelf = '';
+        adBar.style.alignSelf = '';
+        adBar.style.marginLeft = '';
+        adBar.style.width = '';
+        adBar.style.position = '';
+      }
+    }
   }
   if (boardFrame) {
     boardFrame.classList.toggle('hidden', !matched);

@@ -695,15 +695,17 @@ body:not(.is-admin) .admin-only {
   grid-template-columns: minmax(0, 1fr) 260px;
 }
 
-/* When on the New Board Page (#board / #arena): Center Chessboard + Match Actions Box + Ad Together in the Center of the Page */
+/* When on the New Board Page (#board / #arena): Chessboard in the Center + Match Actions Next to Board + Ad More to the Right & Vertically Centered */
 .board-standalone-view.board-page-mode {
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-items: start;
-  gap: 1rem;
-  max-width: 1120px;
-  width: fit-content;
-  margin: 0 auto;
+  grid-template-columns: auto 1fr !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 1.25rem !important;
+  max-width: 1420px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding-left: clamp(16px, 10vw, 160px) !important;
+  padding-right: 16px !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
@@ -711,17 +713,26 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode .board-right-side-columns {
-  grid-template-columns: 240px 250px;
-  justify-content: center;
-  align-items: start;
-  gap: 0.85rem;
-  width: auto;
+  display: grid !important;
+  grid-template-columns: 230px minmax(250px, 270px) !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 2.5rem !important;
+  width: 100% !important;
+  min-height: 410px !important;
+}
+
+.board-standalone-view.board-page-mode #boardRightMatchControlsBox {
+  align-self: start !important;
+  width: 230px !important;
 }
 
 .board-standalone-view.board-page-mode #adBannerBar {
-  justify-self: center;
-  margin-left: 0;
-  width: 250px;
+  justify-self: end !important;
+  align-self: center !important;
+  margin-left: auto !important;
+  width: 255px !important;
+  position: static !important;
 }
 
 .board-right-match-box {
