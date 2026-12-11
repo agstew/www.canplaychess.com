@@ -4102,7 +4102,7 @@ function renderClocks() {
   if (rightBottomClock) rightBottomClock.textContent = bottomFormatted;
 
   const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
-  if (movesMade === 0 && !state.aiThinking) {
+  if (movesMade === 0 && !state.aiThinking && !state.timerRunning) {
     bottomClock.classList.remove('active-clock');
     topClock.classList.remove('active-clock');
     rightBottomClock?.classList.remove('active-clock');
@@ -6117,10 +6117,24 @@ function initEventListeners() {
   });
 
   function handleFlipChessboard() {
+    const prevWhite = state.whiteTime;
+    const prevBlack = state.blackTime;
     state.boardOrientation = state.boardOrientation === 'w' ? 'b' : 'w';
+    state.playerColor = state.boardOrientation;
+    if (state.arenaGame) {
+      state.arenaGame.playerColor = state.playerColor;
+    }
+    const colorSel = document.getElementById('playerColorSelect');
+    if (colorSel) colorSel.value = state.playerColor;
+    // Keep your clock on your color and AI's clock on AI's color
+    state.whiteTime = prevBlack;
+    state.blackTime = prevWhite;
     updatePlayerBars();
     renderBoard();
     renderClocks();
+    showFideGameResultBanner(
+      `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Click "Go" to start${state.chess.turn() !== state.playerColor ? ' & have AI move!' : '!'}`
+    );
   }
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
@@ -7586,7 +7600,7 @@ function initEventListeners() {
   }
   window.startTimerOnGoClick = startTimerOnGoClick;
 
-  function handleBoardRightGoButtonClick(e) {
+  async function handleBoardRightGoButtonClick(e) {
     const clickedId = e?.currentTarget?.id || '';
     const selEl = document.getElementById('boardRightTimerSelect');
     let tc = selEl?.value || state.timeControl || '15|10';
@@ -7608,8 +7622,33 @@ function initEventListeners() {
     }
     window.__forceMoveAiNow = true;
     startTimerOnGoClick();
+
+    // If it is the AI's turn (e.g. after flipping board to Black or on AI's turn), make the AI move immediately when "Go" is clicked!
+    if (state.mode !== 'local' && !state.chess.isGameOver() && state.chess.turn() !== (state.playerColor || 'w') && !state.aiThinking) {
+      const aiBest = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+      if (aiBest) {
+        const moved = state.chess.move({ from: aiBest.from, to: aiBest.to, promotion: aiBest.promotion || 'q' });
+        if (moved) {
+          STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
+          state.lastMove = { from: moved.from, to: moved.to };
+          if (state.arenaGame) {
+            state.arenaGame.fen = state.chess.fen();
+            state.arenaGame.turn = state.chess.turn();
+            state.arenaGame.history = state.chess.history();
+            state.arenaGame.lastMove = state.lastMove;
+          }
+          playChessMoveSound(moved.captured ? 'capture' : 'move');
+          renderBoard();
+          renderClocks();
+          const oppName = state.activeOnlinePerson?.name || state.arenaGame?.topPlayer?.name || 'AI';
+          showFideGameResultBanner(`🟢 Go! Timer Started & ${oppName} played ${moved.san} — Your Turn!`);
+          return;
+        }
+      }
+    }
+
     const aiLabel = formatAi0To2MinsLabel(state.aiMoveTimerSeconds, state.aiMoveTimerMode);
-    showFideGameResultBanner(`🟢 Timer Started (${formatTcLabel(state.timeControl || '15|10')} • AI Timer: ${aiLabel})!`);
+    showFideGameResultBanner(`🟢 Go! Timer Started (${formatTcLabel(state.timeControl || '15|10')} • AI Timer: ${aiLabel})!`);
   }
 
   ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
