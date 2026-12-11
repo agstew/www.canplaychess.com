@@ -102,9 +102,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214i" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214i" />
-  <link rel="stylesheet" href="./styles.css?v=20261214i" />
+  <link rel="preload" href="./styles.css?v=20261214j" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214j" />
+  <link rel="stylesheet" href="./styles.css?v=20261214j" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1432,10 +1432,7 @@ body:not(.is-admin) .admin-only {
           <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Timer, Draw and Resign Controls">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
               <strong style="font-size:0.88rem;color:#fff;">⏱️ Match Timer</strong>
-              <div style="display:flex;gap:0.35rem;align-items:center;">
-                <button type="button" id="boardRightFlipBtn" class="btn btn-xs btn-secondary" style="font-weight:800;" title="Flip Chessboard">🔄 Flip</button>
-                <button type="button" id="boardRightTopGoBtn" class="btn btn-xs btn-primary" style="font-weight:900;padding:0.28rem 0.85rem;">Go</button>
-              </div>
+              <button type="button" id="boardRightFlipBtn" class="btn btn-xs btn-secondary" style="font-weight:800;" title="Flip Chessboard">🔄 Flip</button>
             </div>
 
             <!-- Live Opponent & Player Timers on the Right Side of the Board -->
@@ -1456,7 +1453,7 @@ body:not(.is-admin) .admin-only {
               <button type="button" id="boardRightRatedBtn" class="btn btn-sm btn-primary rate-mode-btn active" data-rate="rated" style="font-weight:800;">Rated</button>
             </div>
 
-            <!-- Timer Dropdown Box + Go Button Inside the Right-Side Board Box -->
+            <!-- Timer Dropdown Box + Single Go Button Inside the Right-Side Board Box -->
             <div style="display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.65rem;">
               <label class="field-label" for="boardRightTimerSelect" style="margin:0;font-size:0.72rem;color:#94a3b8;">⏱️ Select Timer (Drop Box):</label>
               <div style="display:grid;grid-template-columns:1fr auto;gap:0.35rem;align-items:center;">
@@ -1489,33 +1486,9 @@ body:not(.is-admin) .admin-only {
               </div>
 
               <div id="boardRightCustomTcRow" style="display:grid;grid-template-columns:1fr 1fr auto;gap:0.3rem;align-items:center;margin-top:0.2rem;">
-                <input type="number" id="boardRightCustomMins" class="input-text" min="0" max="180" value="2" placeholder="Mins" title="Custom Minutes (0–180)" style="margin:0;padding:0.22rem 0.4rem;font-size:0.72rem;" />
-                <input type="number" id="boardRightCustomInc" class="input-text" min="0" max="180" value="0" placeholder="+Sec" title="Custom Increment Seconds" style="margin:0;padding:0.22rem 0.4rem;font-size:0.72rem;" />
+                <input type="number" id="boardRightCustomMins" class="input-text" min="0" max="180" value="10" placeholder="Mins" title="Custom Minutes (0–180)" style="margin:0;padding:0.22rem 0.4rem;font-size:0.72rem;" />
+                <input type="number" id="boardRightCustomInc" class="input-text" min="0" max="180" value="5" placeholder="+Sec" title="Custom Increment Seconds" style="margin:0;padding:0.22rem 0.4rem;font-size:0.72rem;" />
                 <button type="button" id="boardRightSetCustomTcBtn" class="btn btn-xs btn-primary">⚙️ Custom</button>
-              </div>
-            </div>
-
-            <!-- 🤖 AI Timer: 0 – 2 Mins (0s – 120s) Inside Play Arena -->
-            <div id="boardRightAiTimer0To2Box" style="background:rgba(15,23,42,0.92);border:1.5px solid rgba(251,191,36,0.55);border-radius:8px;padding:0.45rem 0.55rem;margin-bottom:0.6rem;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.3rem;margin-bottom:0.25rem;">
-                <strong style="font-size:0.72rem;color:#fbbf24;">🤖 AI Timer (0 – 2 Mins)</strong>
-                <span id="boardRightAiTimerBadge" style="font-size:0.68rem;color:#34d399;font-weight:800;">🎲 0 – 2 mins</span>
-              </div>
-              <input type="range" id="boardRightAiTimerSlider" min="0" max="120" step="1" value="15" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:6px;margin-bottom:0.25rem;" aria-label="AI Timer 0 to 2 minutes (0 to 120 seconds)" />
-              <div style="display:grid;grid-template-columns:1fr auto;gap:0.3rem;align-items:center;">
-                <select id="boardRightAiTimerSelect" class="input-select" style="margin:0;padding:0.2rem 0.35rem;font-size:0.72rem;">
-                  <option value="random_0_120" selected>🎲 0 – 2 mins (AI Timer)</option>
-                  <option value="0">⚡ 0 sec (0 min — Instant)</option>
-                  <option value="2">⏱️ 2 sec (Fast AI)</option>
-                  <option value="5">⏱️ 5 sec</option>
-                  <option value="10">⏱️ 10 sec</option>
-                  <option value="15">⏱️ 15 sec</option>
-                  <option value="30">⏱️ 30 sec (0.5 min)</option>
-                  <option value="60">⏱️ 1 min (60 sec)</option>
-                  <option value="90">⏱️ 1.5 mins (90 sec)</option>
-                  <option value="120">⏱️ 2 mins (120 sec Max)</option>
-                </select>
-                <button type="button" id="moveAiNowBtn" class="btn btn-xs btn-primary" style="font-weight:900;padding:0.28rem 0.75rem;" title="Start Timer &amp; Move AI">Go</button>
               </div>
             </div>
 
@@ -1536,8 +1509,6 @@ body:not(.is-admin) .admin-only {
                 SF 16.1 UCI • HalfKAv2_hm NNUE • Depth 20 • Eval +0.20 cp
               </div>
             </div>
-
-            <button type="button" id="boardRightBottomGoBtn" class="btn btn-primary btn-block" style="font-weight:900;font-size:0.95rem;margin-bottom:0.55rem;">Go</button>
 
             <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
@@ -2753,6 +2724,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214i"></script>
+  <script type="module" src="./app.js?v=20261214j"></script>
 </body>
 </html>

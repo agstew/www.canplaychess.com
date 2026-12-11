@@ -4129,17 +4129,8 @@ function resetAndStartClocks() {
   resignBtn?.classList.remove('hidden');
 
   const startSec = state.initialSeconds || 600;
-  const aiSec =
-    state.aiMoveTimerMode === 'fixed' && Number(state.aiMoveTimerSeconds) > 0
-      ? Math.max(1, Math.min(120, Math.round(Number(state.aiMoveTimerSeconds))))
-      : startSec;
-  if (state.playerColor === 'b') {
-    state.blackTime = startSec;
-    state.whiteTime = state.mode === 'ai' ? aiSec : startSec;
-  } else {
-    state.whiteTime = startSec;
-    state.blackTime = state.mode === 'ai' ? aiSec : startSec;
-  }
+  state.whiteTime = startSec;
+  state.blackTime = startSec;
   if (state.arenaGame) {
     state.arenaGame.isGameOver = false;
   }
@@ -8088,14 +8079,6 @@ function initEventListeners() {
     } else if (newVal !== undefined) {
       state.aiMoveTimerMode = 'fixed';
       state.aiMoveTimerSeconds = Math.max(0, Math.min(120, Math.round(Number(newVal) || 0)));
-      if (state.aiMoveTimerSeconds > 0) {
-        if (state.playerColor === 'b') {
-          state.whiteTime = state.aiMoveTimerSeconds;
-        } else {
-          state.blackTime = state.aiMoveTimerSeconds;
-        }
-        renderClocks();
-      }
     }
     const secs = state.aiMoveTimerSeconds ?? 2;
     const mode = state.aiMoveTimerMode || 'fixed';
