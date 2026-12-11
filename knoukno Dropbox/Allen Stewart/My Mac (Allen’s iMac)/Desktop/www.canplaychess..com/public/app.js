@@ -3640,12 +3640,8 @@ async function executeMove(from, to, promotion = 'q') {
       renderClocks();
     }
 
-    // 2. AI Timer (0 - 2 mins / 0s - 120s): Real 1-second-per-second countdown on AI Timer & AI Clock!
+    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock visibly counts down 0-2 mins over a brisk 2.5s think window when timer is running!
     if (shouldAiPlaySecond) {
-      if (window.__standaloneAiCountdownInterval) {
-        clearInterval(window.__standaloneAiCountdownInterval);
-        window.__standaloneAiCountdownInterval = null;
-      }
       const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
       const aiStartClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
       const rawAiSecs =
@@ -3653,19 +3649,22 @@ async function executeMove(from, to, promotion = 'q') {
           ? Math.floor(Math.random() * 120) + 1
           : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
       const targetAiSecsUsed =
-        !state.noTimer && aiStartClock > 4
+        state.timerRunning && !state.noTimer && aiStartClock > 4
           ? Math.min(rawAiSecs, Math.max(1, aiStartClock - 2))
-          : rawAiSecs;
+          : 0;
+      const targetEndClock = Math.max(1, aiStartClock - targetAiSecsUsed);
       window.__forceMoveAiNow = false;
 
       if (topThinkingBadge) {
         topThinkingBadge.classList.remove('hidden');
       }
 
-      if (targetAiSecsUsed <= 0) {
-        await new Promise((r) => setTimeout(r, 200));
+      if (rawAiSecs === 0 || !state.timerRunning) {
+        await new Promise((r) => setTimeout(r, 250));
       } else {
-        for (let elapsed = 0; elapsed < targetAiSecsUsed; elapsed++) {
+        const realWaitMs = Math.min(3000, Math.max(1200, rawAiSecs * 40));
+        const totalSteps = Math.max(4, Math.round(realWaitMs / 200));
+        for (let step = 1; step <= totalSteps; step++) {
           if (
             state.aiThinkAbortId !== myAbortId ||
             window.__forceMoveAiNow ||
@@ -3675,39 +3674,41 @@ async function executeMove(from, to, promotion = 'q') {
           ) {
             break;
           }
-          const remAiSecs = Math.max(0, targetAiSecsUsed - elapsed);
-          const m = Math.floor(remAiSecs / 60);
-          const s = remAiSecs % 60;
-          const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s} sec`;
-          if (topThinkingBadge) {
-            topThinkingBadge.textContent = `⏳ AI Timer: ${timeText} (0–2 mins)`;
-            topThinkingBadge.classList.remove('hidden');
-          }
-          if (statusBadge) {
-            statusBadge.textContent = `⏳ AI Timer (${timeText} / 0–2 mins)...`;
-          }
-          const rightBadge = document.getElementById('boardRightAiTimerBadge');
-          if (rightBadge) {
-            rightBadge.textContent = `⏳ ${timeText} (0 – 2 mins)`;
-          }
-          const rightSlider = document.getElementById('boardRightAiTimerSlider');
-          if (rightSlider) {
-            rightSlider.value = String(remAiSecs);
-          }
-          // Wait 1 second in 4 x 250ms slices so clicking Go / Move Now breaks immediately
-          for (let q = 0; q < 4; q++) {
-            if (state.aiThinkAbortId !== myAbortId || window.__forceMoveAiNow || state.aiMoveTimerSeconds === 0) break;
-            await new Promise((r) => setTimeout(r, 250));
-          }
-          // Tick AI clock down by 1 second if main clock ticker isn't already ticking it
-          if (!state.timerRunning && !state.noTimer) {
+          ensureClockTickerRunning();
+          if (state.timerRunning && !state.noTimer && targetAiSecsUsed > 0) {
+            const frac = step / totalSteps;
+            const newClockVal = Math.max(targetEndClock, Math.round(aiStartClock - targetAiSecsUsed * frac));
             if (aiColor === 'w') {
-              state.whiteTime = Math.max(1, state.whiteTime - 1);
+              state.whiteTime = newClockVal;
             } else {
-              state.blackTime = Math.max(1, state.blackTime - 1);
+              state.blackTime = newClockVal;
             }
             renderClocks();
           }
+          const remAiSecs = Math.max(0, Math.ceil(targetAiSecsUsed * (1 - step / totalSteps)));
+          const m = Math.floor(remAiSecs / 60);
+          const s = remAiSecs % 60;
+          const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+          if (topThinkingBadge) {
+            topThinkingBadge.textContent = `⏳ AI Thinking: ${timeText} (0–2 mins)`;
+            topThinkingBadge.classList.remove('hidden');
+          }
+          if (statusBadge) {
+            statusBadge.textContent = `⏳ AI Thinking (${timeText} / 0–2 mins)...`;
+          }
+          const rightBadge = document.getElementById('boardRightAiTimerBadge');
+          if (rightBadge) {
+            rightBadge.textContent = `⏳ Thinking: ${timeText}`;
+          }
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        if (state.timerRunning && !state.noTimer && targetAiSecsUsed > 0) {
+          if (aiColor === 'w') {
+            state.whiteTime = targetEndClock;
+          } else {
+            state.blackTime = targetEndClock;
+          }
+          renderClocks();
         }
       }
       topThinkingBadge?.classList.add('hidden');
@@ -4027,8 +4028,17 @@ function resetAndStartClocks() {
   resignBtn?.classList.remove('hidden');
 
   const startSec = state.initialSeconds || 600;
-  state.whiteTime = startSec;
-  state.blackTime = startSec;
+  const aiSec =
+    state.aiMoveTimerMode === 'fixed' && Number(state.aiMoveTimerSeconds) > 0
+      ? Math.max(1, Math.min(120, Math.round(Number(state.aiMoveTimerSeconds))))
+      : startSec;
+  if (state.playerColor === 'b') {
+    state.blackTime = startSec;
+    state.whiteTime = state.mode === 'ai' ? aiSec : startSec;
+  } else {
+    state.whiteTime = startSec;
+    state.blackTime = state.mode === 'ai' ? aiSec : startSec;
+  }
   if (state.arenaGame) {
     state.arenaGame.isGameOver = false;
   }
@@ -6106,12 +6116,14 @@ function initEventListeners() {
     if (!state.soundMuted) playChessMoveSound('move');
   });
 
-  document.getElementById('flipBoardBtn')?.addEventListener('click', () => {
+  function handleFlipChessboard() {
     state.boardOrientation = state.boardOrientation === 'w' ? 'b' : 'w';
     updatePlayerBars();
     renderBoard();
     renderClocks();
-  });
+  }
+  document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
+  document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
 
   // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 360px, Range 240px to 640px)
   const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 360;
@@ -7574,7 +7586,8 @@ function initEventListeners() {
   }
   window.startTimerOnGoClick = startTimerOnGoClick;
 
-  function handleBoardRightGoButtonClick() {
+  function handleBoardRightGoButtonClick(e) {
+    const clickedId = e?.currentTarget?.id || '';
     const selEl = document.getElementById('boardRightTimerSelect');
     let tc = selEl?.value || state.timeControl || '15|10';
     if (tc === 'custom') {
@@ -7583,12 +7596,23 @@ function initEventListeners() {
       tc = `${mins}|${inc}`;
       applySelectedTimeControlEverywhere(tc);
     }
+    if (clickedId === 'moveAiNowBtn') {
+      const aiSel = document.getElementById('boardRightAiTimerSelect');
+      const aiSlider = document.getElementById('boardRightAiTimerSlider');
+      const selVal = aiSel?.value;
+      if (selVal && selVal !== 'random_0_120') {
+        syncAiTimer0To2MinsUI(Number(selVal));
+      } else if (aiSlider) {
+        syncAiTimer0To2MinsUI(Number(aiSlider.value) || 30);
+      }
+    }
     window.__forceMoveAiNow = true;
     startTimerOnGoClick();
-    showFideGameResultBanner(`🟢 Timer Started (${formatTcLabel(state.timeControl || '15|10')})!`);
+    const aiLabel = formatAi0To2MinsLabel(state.aiMoveTimerSeconds, state.aiMoveTimerMode);
+    showFideGameResultBanner(`🟢 Timer Started (${formatTcLabel(state.timeControl || '15|10')} • AI Timer: ${aiLabel})!`);
   }
 
-  ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn'].forEach((id) => {
+  ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', handleBoardRightGoButtonClick);
   });
 
@@ -7924,6 +7948,14 @@ function initEventListeners() {
     } else if (newVal !== undefined) {
       state.aiMoveTimerMode = 'fixed';
       state.aiMoveTimerSeconds = Math.max(0, Math.min(120, Math.round(Number(newVal) || 0)));
+      if (state.aiMoveTimerSeconds > 0) {
+        if (state.playerColor === 'b') {
+          state.whiteTime = state.aiMoveTimerSeconds;
+        } else {
+          state.blackTime = state.aiMoveTimerSeconds;
+        }
+        renderClocks();
+      }
     }
     const secs = state.aiMoveTimerSeconds ?? 2;
     const mode = state.aiMoveTimerMode || 'fixed';
@@ -7943,14 +7975,11 @@ function initEventListeners() {
       const sel = document.getElementById(id);
       if (!sel) return;
       const targetVal = mode === 'random_0_120' ? 'random_0_120' : String(secs);
-      let customOpt = sel.querySelector('option[data-custom-ai-sec="true"]');
-      const hasBuiltIn = Array.from(sel.options).some(
-        (o) => !o.hasAttribute('data-custom-ai-sec') && o.value === targetVal
-      );
-      if (hasBuiltIn) {
-        if (customOpt) customOpt.remove();
+      const hasExact = Array.from(sel.options).some((o) => o.value === targetVal);
+      if (hasExact) {
         sel.value = targetVal;
       } else {
+        let customOpt = sel.querySelector('option[data-custom-ai-sec="true"]');
         if (!customOpt) {
           customOpt = document.createElement('option');
           customOpt.setAttribute('data-custom-ai-sec', 'true');
@@ -7966,89 +7995,19 @@ function initEventListeners() {
 
   ['playAiThinkTimerSlider', 'boardRightAiTimerSlider'].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', (e) => {
-      if (window.__standaloneAiCountdownInterval) {
-        clearInterval(window.__standaloneAiCountdownInterval);
-        window.__standaloneAiCountdownInterval = null;
-      }
       syncAiTimer0To2MinsUI(Number(e.target.value));
     });
   });
 
   ['playAiThinkTimerSelect', 'boardRightAiTimerSelect'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', (e) => {
-      if (window.__standaloneAiCountdownInterval) {
-        clearInterval(window.__standaloneAiCountdownInterval);
-        window.__standaloneAiCountdownInterval = null;
-      }
       const v = e.target.value;
       syncAiTimer0To2MinsUI(v === 'random_0_120' ? 'random_0_120' : Number(v));
     });
   });
 
   document.getElementById('moveAiNowBtn')?.addEventListener('click', () => {
-    // Start a live 1-second-per-second countdown on 🤖 AI Timer (0 – 2 Mins) & AI Clock!
-    if (window.__standaloneAiCountdownInterval) {
-      clearInterval(window.__standaloneAiCountdownInterval);
-      window.__standaloneAiCountdownInterval = null;
-    }
-    const startSecs =
-      state.aiMoveTimerMode === 'random_0_120'
-        ? Number(document.getElementById('boardRightAiTimerSlider')?.value) || 30
-        : Math.max(1, Math.min(120, Number(state.aiMoveTimerSeconds) || 30));
-    let rem = startSecs;
-    const rightBadge = document.getElementById('boardRightAiTimerBadge');
-    const rightSlider = document.getElementById('boardRightAiTimerSlider');
-    const topBadge = document.getElementById('topAiThinkingBadge');
-
-    const updateAiCountdownDisplay = (sLeft) => {
-      const m = Math.floor(sLeft / 60);
-      const s = sLeft % 60;
-      const tStr = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s} sec`;
-      if (rightBadge) rightBadge.textContent = `⏳ ${tStr} (0 – 2 mins)`;
-      if (rightSlider) rightSlider.value = String(sLeft);
-      if (topBadge) {
-        topBadge.textContent = `⏳ AI Timer: ${tStr} (0–2 mins)`;
-        topBadge.classList.remove('hidden');
-      }
-    };
-
-    updateAiCountdownDisplay(rem);
-    showFideGameResultBanner(`🤖 AI Timer Started: Counting down ${rem} sec (0 – 2 mins)!`);
-
-    window.__standaloneAiCountdownInterval = setInterval(async () => {
-      rem = Math.max(0, rem - 1);
-      // Also tick the AI's clock (#rightSideTopClock / #topClock) down by 1 second
-      const aiColor = (state.playerColor || 'w') === 'w' ? 'b' : 'w';
-      if (aiColor === 'w') {
-        state.whiteTime = Math.max(0, (state.whiteTime || 600) - 1);
-      } else {
-        state.blackTime = Math.max(0, (state.blackTime || 600) - 1);
-      }
-      renderClocks();
-      updateAiCountdownDisplay(rem);
-
-      if (rem <= 0) {
-        clearInterval(window.__standaloneAiCountdownInterval);
-        window.__standaloneAiCountdownInterval = null;
-        topBadge?.classList.add('hidden');
-        syncAiTimer0To2MinsUI(startSecs);
-        window.__forceMoveAiNow = true;
-        // If it's currently the AI's turn or start of game, have the AI play a move!
-        if (!state.chess.isGameOver() && !state.aiThinking) {
-          const best = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
-          if (best) {
-            const mv = state.chess.move({ from: best.from, to: best.to, promotion: best.promotion || 'q' });
-            if (mv) {
-              STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
-              state.lastMove = { from: mv.from, to: mv.to };
-              playChessMoveSound(mv.captured ? 'capture' : 'move');
-              renderBoard();
-              showFideGameResultBanner(`🤖 AI Timer (0 – 2 mins) finished — AI played ${mv.san}!`);
-            }
-          }
-        }
-      }
-    }, 1000);
+    window.__forceMoveAiNow = true;
   });
 
   syncAiTimer0To2MinsUI('random_0_120');
