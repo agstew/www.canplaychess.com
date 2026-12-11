@@ -6228,7 +6228,7 @@ function initEventListeners() {
     renderBoard();
     renderClocks();
     showFideGameResultBanner(
-      `🔄 Board Flipped (${state.boardOrientation === 'w' ? '⚪ White at Bottom' : '⚫ Black at Bottom'}) — Your Turn to move your pieces!`
+      `🔄 Board Flipped (${state.boardOrientation === 'w' ? '⚪ White at Bottom' : '⚫ Black at Bottom'}) — Move your pieces when ready!`
     );
   }
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
@@ -7880,7 +7880,7 @@ function initEventListeners() {
     const chosenColorCode = chosenCol.includes('Black') ? 'b' : chosenCol.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
     const isCasual = state.rateMode === 'casual';
     const tcLabel = formatTcLabel(tc);
-    const statusLabel = `${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
+    const statusLabel = `🔍 Searching • ${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
     const key = playerName.toLowerCase();
 
     deletedOnlinePeople.delete(key);
@@ -7907,7 +7907,7 @@ function initEventListeners() {
     savePlayerFriendsToStorage();
     renderOnlinePeopleDirectory();
 
-    // Immediately go to the chessboard and start searching for a player!
+    // Go straight to the chessboard and start the search for a player
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
     const colorSel = document.getElementById('playerColorSelect');
