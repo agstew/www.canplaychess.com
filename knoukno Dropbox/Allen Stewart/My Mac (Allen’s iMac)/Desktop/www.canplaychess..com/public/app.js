@@ -1800,7 +1800,7 @@ function setSession(token, user) {
     state.activeOnlinePerson = null;
     state.opponentPicked = false;
     showBoardAfterPlayerMatched(false);
-    if (state.clockInterval) clearInterval(state.clockInterval);
+    state.timerRunning = false;
     if (state.socket) {
       state.socket.disconnect();
       state.socket = null;
@@ -3285,7 +3285,11 @@ function renderBoard() {
       sqDiv.addEventListener('pointerdown', (e) => {
         if (e.button && e.button !== 0) return;
         e.preventDefault();
-        if (!canHumanMoveNow() || state.aiThinking) return;
+        if (!canHumanMoveNow()) return;
+        if (state.aiThinking) {
+          window.__forceMoveAiNow = true;
+          return;
+        }
 
         // 1. Click-to-Move: if a piece is already selected and this square is a legal destination, move immediately!
         if (state.selectedSquare && state.selectedSquare !== sqName) {
@@ -3488,7 +3492,11 @@ function getLegalMovesForSquare(sqName) {
 }
 
 function onSquareClick(sqName) {
-  if (!canHumanMoveNow() || state.aiThinking) return;
+  if (!canHumanMoveNow()) return;
+  if (state.aiThinking) {
+    window.__forceMoveAiNow = true;
+    return;
+  }
 
   const matchingMoves = state.legalMovesFromSelected.filter((m) => m.to === sqName);
   if (state.selectedSquare && matchingMoves.length > 0) {
@@ -3609,22 +3617,81 @@ async function executeMove(from, to, promotion = 'q') {
 
     const statusBadge = document.getElementById('aiThinkStatusBadge');
     const topThinkingBadge = document.getElementById('topAiThinkingBadge');
-    topThinkingBadge?.classList.add('hidden');
 
-    // Keep Match Timer running continuously (never stops unless paused)
+    // Keep Match Timer running continuously without resetting mid-game!
+    if (state.arenaGame) {
+      state.arenaGame.isGameOver = false;
+    }
     if (!state.noTimer && state.timeControl !== '0|0') {
-      if (!state.clockInterval) {
-        resetAndStartClocks();
+      if (!state.whiteTime && !state.blackTime) {
+        const startSec = state.initialSeconds || 600;
+        state.whiteTime = startSec;
+        state.blackTime = startSec;
       }
       state.timerRunning = true;
+      ensureClockTickerRunning();
       const startBtn = document.getElementById('startMatchTimerBtn');
       if (startBtn) startBtn.textContent = '⏸️ Pause Timer';
+      renderClocks();
     }
 
-    // Brief 300ms visual transition so White's move is seen and AI replies immediately (never stops!)
+    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock ticks down live every second while AI thinks
     if (shouldAiPlaySecond) {
-      await new Promise((r) => setTimeout(r, 300));
-      if (state.aiThinkAbortId !== myAbortId) return;
+      const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
+      const aiCurrentClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
+      const rawWaitSecs =
+        state.aiMoveTimerMode === 'random_0_120'
+          ? Math.floor(Math.random() * 120) + 1
+          : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
+      const waitSecs =
+        !state.noTimer && aiCurrentClock > 3
+          ? Math.min(rawWaitSecs, Math.max(1, aiCurrentClock - 2))
+          : rawWaitSecs;
+      window.__forceMoveAiNow = false;
+
+      if (topThinkingBadge) {
+        topThinkingBadge.classList.remove('hidden');
+      }
+
+      if (waitSecs === 0) {
+        await new Promise((r) => setTimeout(r, 80));
+      } else {
+        const totalSteps = Math.max(1, Math.round((waitSecs * 1000) / 250));
+        for (let step = 0; step < totalSteps; step++) {
+          if (
+            state.aiThinkAbortId !== myAbortId ||
+            window.__forceMoveAiNow ||
+            state.aiMoveTimerSeconds === 0 ||
+            state.arenaGame?.isGameOver ||
+            state.chess.isGameOver()
+          ) {
+            break;
+          }
+          state.timerRunning = true;
+          ensureClockTickerRunning();
+          const remSecs = Math.max(0, Math.ceil(((totalSteps - step) * 250) / 1000));
+          const m = Math.floor(remSecs / 60);
+          const s = remSecs % 60;
+          const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+          if (topThinkingBadge) {
+            topThinkingBadge.textContent = `⏳ AI Thinking: ${timeText} (0–2 mins)`;
+            topThinkingBadge.classList.remove('hidden');
+          }
+          if (statusBadge) {
+            statusBadge.textContent = `⏳ AI Thinking (${timeText} / 0–2 mins)...`;
+          }
+          const rightBadge = document.getElementById('boardRightAiTimerBadge');
+          if (rightBadge) {
+            rightBadge.textContent = `⏳ Thinking: ${timeText}`;
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+      topThinkingBadge?.classList.add('hidden');
+      if (state.aiThinkAbortId !== myAbortId || state.arenaGame?.isGameOver) return;
+      if (typeof window.syncAiTimer0To2MinsUI === 'function') {
+        window.syncAiTimer0To2MinsUI();
+      }
     }
 
     const activeThinkSecs = state.noTimer ? 1 : Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
@@ -3647,27 +3714,6 @@ async function executeMove(from, to, promotion = 'q') {
 
     if (data.aiMove) {
       playChessMoveSound(data.aiMove.captured ? 'capture' : 'move');
-      // Deduct AI Timer (0 - 2 mins / 0s - 120s) from the AI's clock so the AI uses 0-2 mins on its timer without stopping gameplay!
-      if (!state.noTimer && state.timeControl !== '0|0') {
-        const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
-        const aiCurrentClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
-        const rawAiUsed =
-          state.aiMoveTimerMode === 'random_0_120'
-            ? Math.floor(Math.random() * 121)
-            : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
-        const aiUsedSecs = aiCurrentClock > 5 ? Math.min(rawAiUsed, Math.max(1, aiCurrentClock - 2)) : 0;
-        if (aiColor === 'w') {
-          state.whiteTime = Math.max(0, state.whiteTime - aiUsedSecs);
-        } else {
-          state.blackTime = Math.max(0, state.blackTime - aiUsedSecs);
-        }
-        const rightBadge = document.getElementById('boardRightAiTimerBadge');
-        if (rightBadge) {
-          const m = Math.floor(aiUsedSecs / 60);
-          const s = aiUsedSecs % 60;
-          rightBadge.textContent = `⏱️ AI Used: ${m > 0 ? m + 'm ' + s + 's' : s + 's'} (0–2m)`;
-        }
-      }
       const oppNameLabel = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'AI';
       if (statusBadge) {
         statusBadge.textContent = `✅ ${oppNameLabel} Played ${data.aiMove.san}`;
@@ -3678,16 +3724,20 @@ async function executeMove(from, to, promotion = 'q') {
     }
 
     syncFromBackendArena(data.game);
+    if (!data.game.isGameOver && !state.noTimer && state.timeControl !== '0|0') {
+      state.timerRunning = true;
+      ensureClockTickerRunning();
+    }
     renderClocks();
 
-    if (state.mode === 'local' && document.getElementById('autoFlipLocal').checked) {
+    if (state.mode === 'local' && document.getElementById('autoFlipLocal')?.checked) {
       state.boardOrientation = state.chess.turn();
     }
 
     renderBoard();
 
     if (data.game.isGameOver) {
-      if (state.clockInterval) clearInterval(state.clockInterval);
+      state.timerRunning = false;
       appendChatSystemMessage(`🏁 Game Over: ${data.game.reason || 'Finished'}`);
       if (data.user && data.token && data.match) {
         if (state.arenaGame?.bottomPlayer) {
@@ -3894,8 +3944,37 @@ function formatClock(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function ensureClockTickerRunning() {
+  if (state.clockInterval) return;
+  state.clockInterval = setInterval(() => {
+    if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
+      return;
+    }
+    if (state.arenaGame?.isGameOver || state.chess.isGameOver()) {
+      return;
+    }
+    if (state.mode === 'online' && state.onlineStatus !== 'playing') return;
+    if (!state.timerRunning) return;
+
+    const activeTurn = state.aiThinking
+      ? state.playerColor === 'w'
+        ? 'b'
+        : 'w'
+      : state.chess.turn();
+
+    if (activeTurn === 'w') {
+      state.whiteTime = Math.max(0, state.whiteTime - 1);
+      renderClocks();
+      if (state.whiteTime === 0) handleTimeout('b');
+    } else {
+      state.blackTime = Math.max(0, state.blackTime - 1);
+      renderClocks();
+      if (state.blackTime === 0) handleTimeout('w');
+    }
+  }, 1000);
+}
+
 function resetAndStartClocks() {
-  if (state.clockInterval) clearInterval(state.clockInterval);
   const topClock = document.getElementById('topClock');
   const bottomClock = document.getElementById('bottomClock');
   const thinkBar = document.getElementById('liveAiThinkBar');
@@ -3927,38 +4006,16 @@ function resetAndStartClocks() {
   const startSec = state.initialSeconds || 600;
   state.whiteTime = startSec;
   state.blackTime = startSec;
+  if (state.arenaGame) {
+    state.arenaGame.isGameOver = false;
+  }
   state.timerRunning = true;
   const startTimerBtn = document.getElementById('startMatchTimerBtn');
   if (startTimerBtn) {
     startTimerBtn.textContent = '⏸️ Pause Timer';
   }
+  ensureClockTickerRunning();
   renderClocks();
-
-  state.clockInterval = setInterval(() => {
-    if (state.noTimer || state.arenaGame?.isGameOver || state.chess.isGameOver()) {
-      clearInterval(state.clockInterval);
-      return;
-    }
-    if (state.mode === 'online' && state.onlineStatus !== 'playing') return;
-
-    // Wait to start ticking the clock until the user clicks "▶️ Start Timer" (or makes a move while not paused)
-    if (!state.timerRunning) return;
-
-    const activeTurn = state.aiThinking
-      ? state.playerColor === 'w'
-        ? 'b'
-        : 'w'
-      : state.chess.turn();
-
-    if (activeTurn === 'w') {
-      state.whiteTime = Math.max(0, state.whiteTime - 1);
-      if (state.whiteTime === 0) handleTimeout('b');
-    } else {
-      state.blackTime = Math.max(0, state.blackTime - 1);
-      if (state.blackTime === 0) handleTimeout('w');
-    }
-    renderClocks();
-  }, 1000);
 }
 
 function renderClocks() {
@@ -4033,7 +4090,8 @@ function renderClocks() {
 }
 
 function handleTimeout(winnerColor) {
-  if (state.clockInterval) clearInterval(state.clockInterval);
+  state.timerRunning = false;
+  state.aiThinking = false;
   const myWinner = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
   const { updatedUser, matchRecord } = recordStaticFideMatchResult(myWinner, 'Time Out');
   if (state.arenaGame) {
@@ -4129,7 +4187,7 @@ function connectSocket() {
 
   socket.on('game_over', (payload) => {
     state.onlineStatus = 'finished';
-    if (state.clockInterval) clearInterval(state.clockInterval);
+    state.timerRunning = false;
     const msg =
       payload.winner === 'draw'
         ? `Match drawn (${payload.reason})`
@@ -6134,7 +6192,7 @@ function initEventListeners() {
     }
 
     if (code === 'WIN' || code === 'CHECKMATE') {
-      if (state.clockInterval) clearInterval(state.clockInterval);
+      state.timerRunning = false;
       const { updatedUser } = recordStaticFideMatchResult('win', 'Super GM Cheat Code [WIN]');
       if (state.arenaGame) {
         state.arenaGame.isGameOver = true;
@@ -6203,7 +6261,7 @@ function initEventListeners() {
     if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
     state.aiThinkAbortId += 1;
     state.aiThinking = false;
-    if (state.clockInterval) clearInterval(state.clockInterval);
+    state.timerRunning = false;
     const { updatedUser, matchRecord } = recordStaticFideMatchResult('draw', 'Mutual Draw (1/2 - 1/2)');
     if (state.arenaGame) {
       state.arenaGame.isGameOver = true;
@@ -6239,7 +6297,7 @@ function initEventListeners() {
         method: 'POST',
         body: JSON.stringify({ gameId: state.arenaGameId || 'arena_static' })
       });
-      if (state.clockInterval) clearInterval(state.clockInterval);
+      state.timerRunning = false;
       if (data.game) {
         syncFromBackendArena(data.game);
       }
