@@ -7405,24 +7405,62 @@ function initEventListeners() {
   let selectedPlayAiElo = 3000;
   let selectedPlayAiColor = 'w';
 
+  function getPlayAiTierLabel(elo) {
+    if (elo >= 3000) return 'Max Stockfish NNUE';
+    if (elo >= 2800) return 'Super GM';
+    if (elo >= 2600) return 'GM (Grandmaster)';
+    if (elo >= 2450) return 'IM (International Master)';
+    if (elo >= 2350) return 'FM (FIDE Master)';
+    if (elo >= 2200) return 'CM (Candidate Master)';
+    if (elo >= 2000) return 'Expert';
+    if (elo >= 1800) return 'Class A';
+    if (elo >= 1600) return 'Tournament';
+    return 'Club';
+  }
+
   function syncPlayAiRateUI(eloVal) {
-    const clamped = Math.max(1000, Math.min(3000, Number(eloVal) || 3000));
+    const clamped = Math.max(1000, Math.min(3000, Math.round(Number(eloVal) || 3000)));
     selectedPlayAiElo = clamped;
+    const tierName = getPlayAiTierLabel(clamped);
     const badgeEl = document.getElementById('playAiSelectedRateBadge');
+    const sliderLabelEl = document.getElementById('playAiSliderValueLabel');
+    const sliderEl = document.getElementById('playAiRatingSlider');
     const selectEl = document.getElementById('playAiRatingSelect');
     const inputEl = document.getElementById('playAiRatingInput');
-    if (badgeEl) badgeEl.textContent = `🤖 AI Rate: ${clamped} FIDE ELO`;
+    if (badgeEl) badgeEl.textContent = `🤖 AI Rate: ${clamped} FIDE (${tierName})`;
+    if (sliderLabelEl) sliderLabelEl.textContent = `${clamped} FIDE (${tierName})`;
+    if (sliderEl) {
+      const sliderVal = Math.max(1400, Math.min(3000, clamped));
+      if (Number(sliderEl.value) !== sliderVal) sliderEl.value = String(sliderVal);
+    }
     if (inputEl && Number(inputEl.value) !== clamped) inputEl.value = String(clamped);
-    if (selectEl && Array.from(selectEl.options).some((o) => Number(o.value) === clamped)) {
-      selectEl.value = String(clamped);
+    if (selectEl) {
+      const hasExact = Array.from(selectEl.options).some((o) => Number(o.value) === clamped);
+      if (hasExact) {
+        selectEl.value = String(clamped);
+      } else {
+        let customOpt = selectEl.querySelector('option[data-custom-elo="true"]');
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.setAttribute('data-custom-elo', 'true');
+          selectEl.appendChild(customOpt);
+        }
+        customOpt.value = String(clamped);
+        customOpt.textContent = `🎯 ${clamped} FIDE — ${tierName} AI`;
+        selectEl.value = String(clamped);
+      }
     }
     document.querySelectorAll('.play-ai-rate-preset-btn').forEach((btn) => {
       const active = Number(btn.dataset.elo) === clamped;
       btn.classList.toggle('active', active);
-      btn.classList.toggle('btn-primary', active);
-      btn.classList.toggle('btn-secondary', !active);
+      btn.style.color = active ? '#fbbf24' : '#94a3b8';
+      btn.style.fontWeight = active ? '900' : '700';
     });
   }
+
+  document.getElementById('playAiRatingSlider')?.addEventListener('input', (e) => {
+    syncPlayAiRateUI(Number(e.target.value) || 3000);
+  });
 
   document.querySelectorAll('.play-ai-rate-preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

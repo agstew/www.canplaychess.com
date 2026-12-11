@@ -21,9 +21,9 @@
   <meta name="description" content="Play rated chess online at www.canplaychess.com against our ELO 3000 Super GM AI engine, challenge live players, watch official FIDE TV tournament broadcasts, and track your FIDE rating." />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261213r" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213r" />
-  <link rel="stylesheet" href="./styles.css?v=20261213r" />
+  <link rel="preload" href="./styles.css?v=20261213s" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261213s" />
+  <link rel="stylesheet" href="./styles.css?v=20261213s" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -2468,21 +2468,27 @@ body:not(.is-admin) .admin-only {
           <span class="online-pill" id="playAiSelectedRateBadge" style="font-size:0.82rem;padding:0.3rem 0.7rem;">🤖 AI Rate: 3000 FIDE ELO</span>
         </div>
 
-        <!-- 1. Choose the Rate of the AI -->
+        <!-- 1. Choose the Rate of the AI (Smooth Continuous Slider for All Ratings in Between) -->
         <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:1rem;margin-bottom:1rem;">
-          <label class="field-label" for="playAiRatingSelect" style="color:#38bdf8;font-weight:800;font-size:0.9rem;margin-bottom:0.5rem;display:block;">⭐ Choose the Rate of the AI (1000 – 3000 FIDE ELO):</label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">
+            <label class="field-label" for="playAiRatingSlider" style="color:#38bdf8;font-weight:800;font-size:0.92rem;margin:0;">⭐ Slide to Any AI Rating (1400 Club – 2450 IM – 3000 Max &amp; All In Between):</label>
+            <strong id="playAiSliderValueLabel" style="color:#fbbf24;font-size:0.95rem;font-weight:900;">3000 FIDE (Max Stockfish NNUE)</strong>
+          </div>
 
-          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.65rem;">
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="1400">1400 (Club)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="1600">1600 (Tournament)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="1800">1800 (Class A)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2000">2000 (Expert)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2200">2200 (CM)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2350">2350 (FM)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2450">2450 (IM)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2600">2600 (GM)</button>
-            <button type="button" class="btn btn-xs btn-secondary play-ai-rate-preset-btn" data-elo="2800">2800 (Super GM)</button>
-            <button type="button" class="btn btn-xs btn-primary play-ai-rate-preset-btn active" data-elo="3000">3000 (Max Stockfish NNUE)</button>
+          <div style="margin-bottom:0.75rem;padding:0.65rem 0.85rem;background:rgba(15,23,42,0.88);border:1.5px solid rgba(251,191,36,0.55);border-radius:8px;">
+            <input type="range" id="playAiRatingSlider" min="1400" max="3000" step="1" value="3000" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:8px;" aria-label="AI Rating Slider from 1400 to 3000 and all ratings in between" />
+            <div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:0.2rem;margin-top:0.5rem;text-align:center;font-size:0.68rem;line-height:1.15;">
+              <span class="play-ai-rate-preset-btn" data-elo="1400" style="cursor:pointer;color:#94a3b8;font-weight:700;">1400<br><small>(Club)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="1600" style="cursor:pointer;color:#94a3b8;font-weight:700;">1600<br><small>(Tournament)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="1800" style="cursor:pointer;color:#94a3b8;font-weight:700;">1800<br><small>(Class A)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2000" style="cursor:pointer;color:#94a3b8;font-weight:700;">2000<br><small>(Expert)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2200" style="cursor:pointer;color:#94a3b8;font-weight:700;">2200<br><small>(CM)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2350" style="cursor:pointer;color:#94a3b8;font-weight:700;">2350<br><small>(FM)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2450" style="cursor:pointer;color:#94a3b8;font-weight:700;">2450<br><small>(IM)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2600" style="cursor:pointer;color:#94a3b8;font-weight:700;">2600<br><small>(GM)</small></span>
+              <span class="play-ai-rate-preset-btn" data-elo="2800" style="cursor:pointer;color:#94a3b8;font-weight:700;">2800<br><small>(Super GM)</small></span>
+              <span class="play-ai-rate-preset-btn active" data-elo="3000" style="cursor:pointer;color:#fbbf24;font-weight:900;">3000<br><small>(Max)</small></span>
+            </div>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 140px;gap:0.6rem;align-items:center;">
@@ -2575,6 +2581,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261213r"></script>
+  <script type="module" src="./app.js?v=20261213s"></script>
 </body>
 </html>
