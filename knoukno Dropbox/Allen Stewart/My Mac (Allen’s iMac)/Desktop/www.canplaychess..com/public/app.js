@@ -3609,8 +3609,9 @@ async function executeMove(from, to, promotion = 'q') {
 
     const statusBadge = document.getElementById('aiThinkStatusBadge');
     const topThinkingBadge = document.getElementById('topAiThinkingBadge');
+    topThinkingBadge?.classList.add('hidden');
 
-    // 2. AI Think Timer (0 - 2 mins / 0s - 120s)
+    // Keep Match Timer running continuously (never stops unless paused)
     if (!state.noTimer && state.timeControl !== '0|0') {
       if (!state.clockInterval) {
         resetAndStartClocks();
@@ -3619,49 +3620,11 @@ async function executeMove(from, to, promotion = 'q') {
       const startBtn = document.getElementById('startMatchTimerBtn');
       if (startBtn) startBtn.textContent = '⏸️ Pause Timer';
     }
+
+    // Brief 300ms visual transition so White's move is seen and AI replies immediately (never stops!)
     if (shouldAiPlaySecond) {
-      const waitSecs =
-        state.aiMoveTimerMode === 'random_0_120'
-          ? Math.floor(Math.random() * 117) + 4
-          : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
-      window.__forceMoveAiNow = false;
-
-      if (topThinkingBadge) {
-        topThinkingBadge.classList.remove('hidden');
-      }
-
-      if (waitSecs === 0) {
-        await new Promise((r) => setTimeout(r, 80));
-      } else {
-        const totalSteps = Math.max(1, Math.round((waitSecs * 1000) / 250));
-        for (let step = 0; step < totalSteps; step++) {
-          if (state.aiThinkAbortId !== myAbortId || window.__forceMoveAiNow || state.aiMoveTimerSeconds === 0) break;
-          const remSecs = Math.max(0, Math.ceil(((totalSteps - step) * 250) / 1000));
-          const m = Math.floor(remSecs / 60);
-          const s = remSecs % 60;
-          const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
-          if (topThinkingBadge) {
-            topThinkingBadge.textContent = `⏳ AI Thinking: ${timeText} (0–2 mins)`;
-            topThinkingBadge.classList.remove('hidden');
-          }
-          if (statusBadge) {
-            statusBadge.textContent = `⏳ AI Thinking (${timeText} / 0–2 mins)...`;
-          }
-          const rightBadge = document.getElementById('boardRightAiTimerBadge');
-          if (rightBadge) {
-            rightBadge.textContent = `⏳ Thinking: ${timeText}`;
-          }
-          showFideGameResultBanner(`⏳ AI Thinking (${timeText} / 0–2 mins) — Click "⚡ Move Now" on the right to move immediately!`);
-          await new Promise((r) => setTimeout(r, 250));
-        }
-      }
-      if (topThinkingBadge) {
-        topThinkingBadge.classList.add('hidden');
-      }
+      await new Promise((r) => setTimeout(r, 300));
       if (state.aiThinkAbortId !== myAbortId) return;
-      if (typeof window.syncAiTimer0To2MinsUI === 'function') {
-        window.syncAiTimer0To2MinsUI();
-      }
     }
 
     const activeThinkSecs = state.noTimer ? 1 : Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
@@ -3684,13 +3647,34 @@ async function executeMove(from, to, promotion = 'q') {
 
     if (data.aiMove) {
       playChessMoveSound(data.aiMove.captured ? 'capture' : 'move');
+      // Deduct AI Timer (0 - 2 mins / 0s - 120s) from the AI's clock so the AI uses 0-2 mins on its timer without stopping gameplay!
+      if (!state.noTimer && state.timeControl !== '0|0') {
+        const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
+        const aiCurrentClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
+        const rawAiUsed =
+          state.aiMoveTimerMode === 'random_0_120'
+            ? Math.floor(Math.random() * 121)
+            : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
+        const aiUsedSecs = aiCurrentClock > 5 ? Math.min(rawAiUsed, Math.max(1, aiCurrentClock - 2)) : 0;
+        if (aiColor === 'w') {
+          state.whiteTime = Math.max(0, state.whiteTime - aiUsedSecs);
+        } else {
+          state.blackTime = Math.max(0, state.blackTime - aiUsedSecs);
+        }
+        const rightBadge = document.getElementById('boardRightAiTimerBadge');
+        if (rightBadge) {
+          const m = Math.floor(aiUsedSecs / 60);
+          const s = aiUsedSecs % 60;
+          rightBadge.textContent = `⏱️ AI Used: ${m > 0 ? m + 'm ' + s + 's' : s + 's'} (0–2m)`;
+        }
+      }
       const oppNameLabel = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'AI';
       if (statusBadge) {
         statusBadge.textContent = `✅ ${oppNameLabel} Played ${data.aiMove.san}`;
       }
       showFideGameResultBanner(`♟︎ You played ${previewMove?.san || from + '-' + to} • ${oppNameLabel} played ${data.aiMove.san} — Your Turn!`);
     } else if (statusBadge) {
-      statusBadge.textContent = `⚡ ${lvlInfo.seconds}s Think • ${lvlInfo.rating} FIDE`;
+      statusBadge.textContent = `⚡ ${lvlInfo.seconds}s • ${lvlInfo.rating} FIDE`;
     }
 
     syncFromBackendArena(data.game);
@@ -3943,10 +3927,10 @@ function resetAndStartClocks() {
   const startSec = state.initialSeconds || 600;
   state.whiteTime = startSec;
   state.blackTime = startSec;
-  state.timerRunning = false;
+  state.timerRunning = true;
   const startTimerBtn = document.getElementById('startMatchTimerBtn');
   if (startTimerBtn) {
-    startTimerBtn.textContent = '▶️ Start Timer';
+    startTimerBtn.textContent = '⏸️ Pause Timer';
   }
   renderClocks();
 
