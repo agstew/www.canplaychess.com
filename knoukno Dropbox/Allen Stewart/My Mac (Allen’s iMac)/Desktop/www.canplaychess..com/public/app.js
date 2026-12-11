@@ -3620,15 +3620,45 @@ async function executeMove(from, to, promotion = 'q') {
 
     const statusBadge = document.getElementById('aiThinkStatusBadge');
 
-    // 2. Brief pause so White's 1st move is clearly seen before Black goes 2nd
+    // 2. AI Think Timer (0 - 2 mins / 0s - 120s)
+    if (!state.noTimer && state.timeControl !== '0|0' && !state.timerRunning) {
+      state.timerRunning = true;
+      const startBtn = document.getElementById('startMatchTimerBtn');
+      if (startBtn) startBtn.textContent = '⏸️ Pause Timer';
+    }
     if (shouldAiPlaySecond) {
       const targetSecs = Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
       const lvl = getAiThinkLevelInfo(targetSecs);
-      if (statusBadge) {
-        statusBadge.textContent = `⏳ Black Thinking (${lvl.rating} FIDE)...`;
+      const waitSecs =
+        state.aiMoveTimerMode === 'random_0_120'
+          ? Math.floor(Math.random() * 121)
+          : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 2)));
+      window.__forceMoveAiNow = false;
+
+      if (waitSecs === 0) {
+        await new Promise((r) => setTimeout(r, 80));
+      } else {
+        const totalSteps = Math.max(1, Math.round((waitSecs * 1000) / 250));
+        for (let step = 0; step < totalSteps; step++) {
+          if (state.aiThinkAbortId !== myAbortId || window.__forceMoveAiNow || state.aiMoveTimerSeconds === 0) break;
+          const remSecs = Math.max(0, Math.ceil(((totalSteps - step) * 250) / 1000));
+          const m = Math.floor(remSecs / 60);
+          const s = remSecs % 60;
+          const timeText = m > 0 ? `${m}m ${s}s` : `${s}s`;
+          if (statusBadge) {
+            statusBadge.textContent = `⏳ AI Thinking (${timeText} / 0–2 mins)...`;
+          }
+          const rightBadge = document.getElementById('boardRightAiTimerBadge');
+          if (rightBadge) {
+            rightBadge.textContent = `⏳ Thinking: ${timeText}`;
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
       }
-      await new Promise((r) => setTimeout(r, 550));
       if (state.aiThinkAbortId !== myAbortId) return;
+      if (typeof window.syncAiTimer0To2MinsUI === 'function') {
+        window.syncAiTimer0To2MinsUI();
+      }
     }
 
     const activeThinkSecs = state.noTimer ? 1 : Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
@@ -7372,8 +7402,15 @@ function initEventListeners() {
     state.noTimer = cleanTc === '0|0';
     state.timeControl = cleanTc;
     const [mins, inc] = cleanTc.split('|');
-    state.initialSeconds = cleanTc === '0|0' ? 0 : Math.max(30, (Number(mins) || 15) * 60);
-    state.incrementSeconds = Math.max(0, Number(inc) || 0);
+    const minsNum = Number.isNaN(Number(mins)) ? 15 : Math.max(0, Number(mins));
+    const incNum = Math.max(0, Number(inc) || 0);
+    state.initialSeconds =
+      cleanTc === '0|0'
+        ? 0
+        : minsNum === 0
+        ? Math.max(5, incNum || 10)
+        : Math.max(5, Math.round(minsNum * 60));
+    state.incrementSeconds = incNum;
     EXTRA_ONLINE_PEOPLE.forEach((p) => {
       p.tc = cleanTc;
       p.tcLabel = targetLabel;
@@ -7695,6 +7732,85 @@ function initEventListeners() {
     showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
   });
 
+  // 🤖 AI Timer (0 - 2 Mins / 0s - 120s) Controls
+  state.aiMoveTimerSeconds = 2;
+  state.aiMoveTimerMode = 'fixed';
+
+  function formatAi0To2MinsLabel(secs, mode) {
+    if (mode === 'random_0_120') return '🎲 0 – 2 mins (Random)';
+    const n = Math.max(0, Math.min(120, Math.round(Number(secs) || 0)));
+    if (n === 0) return '⚡ 0 sec (0 min — Instant)';
+    if (n === 120) return '2 mins (120s Max)';
+    if (n >= 60) {
+      const m = Math.floor(n / 60);
+      const s = n % 60;
+      return s > 0 ? `${m}m ${s}s (${n}s)` : `${m} min (${n}s)`;
+    }
+    return `${n} sec (0 – 2 mins)`;
+  }
+
+  function syncAiTimer0To2MinsUI(newVal) {
+    if (newVal === 'random_0_120') {
+      state.aiMoveTimerMode = 'random_0_120';
+    } else if (newVal !== undefined) {
+      state.aiMoveTimerMode = 'fixed';
+      state.aiMoveTimerSeconds = Math.max(0, Math.min(120, Math.round(Number(newVal) || 0)));
+    }
+    const secs = state.aiMoveTimerSeconds ?? 2;
+    const mode = state.aiMoveTimerMode || 'fixed';
+    const label = formatAi0To2MinsLabel(secs, mode);
+
+    ['playAiThinkTimerBadge', 'boardRightAiTimerBadge'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = label;
+    });
+    ['playAiThinkTimerSlider', 'boardRightAiTimerSlider'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && mode === 'fixed' && Number(el.value) !== secs) {
+        el.value = String(secs);
+      }
+    });
+    ['playAiThinkTimerSelect', 'boardRightAiTimerSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const targetVal = mode === 'random_0_120' ? 'random_0_120' : String(secs);
+      const hasExact = Array.from(sel.options).some((o) => o.value === targetVal);
+      if (hasExact) {
+        sel.value = targetVal;
+      } else {
+        let customOpt = sel.querySelector('option[data-custom-ai-sec="true"]');
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.setAttribute('data-custom-ai-sec', 'true');
+          sel.appendChild(customOpt);
+        }
+        customOpt.value = String(secs);
+        customOpt.textContent = `⏱️ ${label}`;
+        sel.value = String(secs);
+      }
+    });
+  }
+  window.syncAiTimer0To2MinsUI = syncAiTimer0To2MinsUI;
+
+  ['playAiThinkTimerSlider', 'boardRightAiTimerSlider'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', (e) => {
+      syncAiTimer0To2MinsUI(Number(e.target.value));
+    });
+  });
+
+  ['playAiThinkTimerSelect', 'boardRightAiTimerSelect'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      syncAiTimer0To2MinsUI(v === 'random_0_120' ? 'random_0_120' : Number(v));
+    });
+  });
+
+  document.getElementById('moveAiNowBtn')?.addEventListener('click', () => {
+    window.__forceMoveAiNow = true;
+  });
+
+  syncAiTimer0To2MinsUI(2);
+
   const CUSTOM_TIMER_GROUPS = [
     ['boardRightSetCustomTcBtn', 'boardRightCustomMins', 'boardRightCustomInc'],
     ['peopleBoxSetCustomTcBtn', 'peopleBoxCustomMins', 'peopleBoxCustomInc'],
@@ -7704,7 +7820,8 @@ function initEventListeners() {
   ];
 
   function applyCustomTimerFromInputs(minsId, incId) {
-    const mins = Math.max(1, Math.min(180, Number(document.getElementById(minsId)?.value) || 10));
+    const rawMins = Number(document.getElementById(minsId)?.value);
+    const mins = Number.isNaN(rawMins) ? 2 : Math.max(0, Math.min(180, rawMins));
     const inc = Math.max(0, Math.min(180, Number(document.getElementById(incId)?.value) || 0));
     ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'playersPageCustomMins', 'paCustomMins'].forEach((id) => {
       const el = document.getElementById(id);
