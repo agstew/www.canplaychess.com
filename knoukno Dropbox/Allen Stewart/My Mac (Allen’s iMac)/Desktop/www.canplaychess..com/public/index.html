@@ -102,9 +102,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214t" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214t" />
-  <link rel="stylesheet" href="./styles.css?v=20261214t" />
+  <link rel="preload" href="./styles.css?v=20261214u" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214u" />
+  <link rel="stylesheet" href="./styles.css?v=20261214u" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1367,15 +1367,15 @@ body:not(.is-admin) .admin-only {
       <!-- Standalone Chessboard View: Board Deleted/Hidden Until a Person Clicks "♟︎ Start Game" (Opens New #board Page) -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-closed-mode hidden">
         <div id="activeBoardFrame" class="board-frame standalone-board-frame hidden">
-          <!-- Top Match Player Bar (On Top of the Chessboard — AI Name & Timer on the Left) -->
-          <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player">
-            <div class="match-player-info" style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+          <!-- Top Match Player Bar (On Top of the Chessboard — AI Name, Timer & Rating Together on the Left) -->
+          <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player" style="padding:0.4rem 0.55rem;gap:0.4rem;">
+            <div class="match-player-info" style="display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap;">
               <span class="avatar-badge" id="topAvatar">🤖</span>
-              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                <strong id="topPlayerName">Stockfish 16.1 AI</strong>
-                <div class="clock-box" id="topClock">15:00</div>
-                <span class="elo-tag" id="topPlayerElo">3000 FIDE</span>
-                <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.72rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);">⏳ AI Thinking...</span>
+              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.35rem;flex-wrap:nowrap;padding:0.2rem 0.5rem;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.14);border-radius:7px;">
+                <strong id="topPlayerName" style="white-space:nowrap;">Stockfish 16.1 AI</strong>
+                <div class="clock-box" id="topClock" style="padding:0.18rem 0.5rem;font-size:0.92rem;">15:00</div>
+                <span class="elo-tag" id="topPlayerElo" style="white-space:nowrap;">3000 FIDE</span>
+                <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.7rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);white-space:nowrap;">⏳ AI Thinking...</span>
               </div>
               <div class="captured-pieces" id="topCaptured"></div>
             </div>
@@ -1444,14 +1444,14 @@ body:not(.is-admin) .admin-only {
             </div>
           </div>
 
-          <!-- Bottom Match Player Bar (Under the Chessboard — Player Name & Timer on the Left) -->
-          <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player">
-            <div class="match-player-info" style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+          <!-- Bottom Match Player Bar (Under the Chessboard — Client Name, Timer & Rating Together on the Left) -->
+          <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player" style="padding:0.4rem 0.55rem;gap:0.4rem;">
+            <div class="match-player-info" style="display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap;">
               <span class="avatar-badge" id="bottomAvatar">♔</span>
-              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                <strong id="bottomPlayerName">Allen Stewart</strong>
-                <div class="clock-box active-clock" id="bottomClock">15:00</div>
-                <span class="elo-tag" id="bottomPlayerElo">1420 FIDE</span>
+              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.35rem;flex-wrap:nowrap;padding:0.2rem 0.5rem;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);border-radius:7px;">
+                <strong id="bottomPlayerName" style="white-space:nowrap;">Client</strong>
+                <div class="clock-box active-clock" id="bottomClock" style="padding:0.18rem 0.5rem;font-size:0.92rem;">15:00</div>
+                <span class="elo-tag" id="bottomPlayerElo" style="white-space:nowrap;">1420 FIDE</span>
               </div>
               <div class="captured-pieces" id="bottomCaptured"></div>
             </div>
@@ -1463,40 +1463,11 @@ body:not(.is-admin) .admin-only {
 
         <!-- Right Side Next to the Board: Board Right Match Box (1/2 Drawn, Resigned) + 🌐 Play Online People List Box + Ads on the Right -->
         <div class="board-right-side-columns">
-          <!-- Right Side of the Board (Shown on #board): AI & Client Name/Timer/FIDE + Flip + 1/2 Drawn + Resigned -->
-          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Match Controls and Player Clocks">
+          <!-- Right Side of the Board (Shown on #board): Flip + 1/2 Drawn + Resigned -->
+          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Draw and Resign Controls">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
               <strong style="font-size:0.88rem;color:#fff;">♟︎ Match Actions</strong>
               <button type="button" id="boardRightFlipBtn" class="btn btn-xs btn-secondary" style="font-weight:800;" title="Flip Chessboard">🔄 Flip</button>
-            </div>
-
-            <!-- Top Player (AI / Opponent) & Bottom Player (Client) Inside the Box -->
-            <div style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:0.6rem;">
-              <div style="display:flex;flex-direction:column;gap:0.2rem;padding:0.45rem 0.55rem;background:rgba(30,41,59,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
-                  <div style="display:inline-flex;align-items:center;gap:0.35rem;min-width:0;">
-                    <span class="avatar-badge" id="rightSideTopAvatar" style="width:24px;height:24px;font-size:0.82rem;">🤖</span>
-                    <strong id="rightSideTopNameLabel" style="font-size:0.82rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stockfish 16.1 AI</strong>
-                  </div>
-                  <div class="clock-box" id="rightSideTopClock" style="font-size:0.86rem;padding:0.15rem 0.45rem;">15:00</div>
-                </div>
-                <div>
-                  <span class="elo-tag" id="rightSideTopEloLabel" style="font-size:0.68rem;">3000 FIDE</span>
-                </div>
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:0.2rem;padding:0.45rem 0.55rem;background:rgba(30,41,59,0.88);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
-                  <div style="display:inline-flex;align-items:center;gap:0.35rem;min-width:0;">
-                    <span class="avatar-badge" id="rightSideBottomAvatar" style="width:24px;height:24px;font-size:0.82rem;">♔</span>
-                    <strong id="rightSideBottomNameLabel" style="font-size:0.82rem;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ace1</strong>
-                  </div>
-                  <div class="clock-box active-clock" id="rightSideBottomClock" style="font-size:0.86rem;padding:0.15rem 0.45rem;">15:00</div>
-                </div>
-                <div>
-                  <span class="elo-tag" id="rightSideBottomEloLabel" style="font-size:0.68rem;">1420 FIDE</span>
-                </div>
-              </div>
             </div>
 
             <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
@@ -2713,6 +2684,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214t"></script>
+  <script type="module" src="./app.js?v=20261214u"></script>
 </body>
 </html>
