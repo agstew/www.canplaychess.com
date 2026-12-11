@@ -3635,29 +3635,31 @@ async function executeMove(from, to, promotion = 'q') {
       renderClocks();
     }
 
-    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock ticks down live every second while AI thinks
+    // 2. AI Timer (0 - 2 mins / 0s - 120s): AI clock visibly counts down 0-2 mins over a brisk 2.5s think window so gameplay never stalls!
     if (shouldAiPlaySecond) {
       const aiColor = previewMove?.color === 'w' ? 'b' : 'w';
-      const aiCurrentClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
-      const rawWaitSecs =
+      const aiStartClock = aiColor === 'w' ? state.whiteTime : state.blackTime;
+      const rawAiSecs =
         state.aiMoveTimerMode === 'random_0_120'
           ? Math.floor(Math.random() * 120) + 1
           : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
-      const waitSecs =
-        !state.noTimer && aiCurrentClock > 3
-          ? Math.min(rawWaitSecs, Math.max(1, aiCurrentClock - 2))
-          : rawWaitSecs;
+      const targetAiSecsUsed =
+        !state.noTimer && aiStartClock > 4
+          ? Math.min(rawAiSecs, Math.max(1, aiStartClock - 2))
+          : 0;
+      const targetEndClock = Math.max(1, aiStartClock - targetAiSecsUsed);
       window.__forceMoveAiNow = false;
 
       if (topThinkingBadge) {
         topThinkingBadge.classList.remove('hidden');
       }
 
-      if (waitSecs === 0) {
+      if (rawAiSecs === 0) {
         await new Promise((r) => setTimeout(r, 80));
       } else {
-        const totalSteps = Math.max(1, Math.round((waitSecs * 1000) / 250));
-        for (let step = 0; step < totalSteps; step++) {
+        const realWaitMs = Math.min(3000, Math.max(1200, rawAiSecs * 40));
+        const totalSteps = Math.max(4, Math.round(realWaitMs / 200));
+        for (let step = 1; step <= totalSteps; step++) {
           if (
             state.aiThinkAbortId !== myAbortId ||
             window.__forceMoveAiNow ||
@@ -3669,9 +3671,19 @@ async function executeMove(from, to, promotion = 'q') {
           }
           state.timerRunning = true;
           ensureClockTickerRunning();
-          const remSecs = Math.max(0, Math.ceil(((totalSteps - step) * 250) / 1000));
-          const m = Math.floor(remSecs / 60);
-          const s = remSecs % 60;
+          if (!state.noTimer && targetAiSecsUsed > 0) {
+            const frac = step / totalSteps;
+            const newClockVal = Math.max(targetEndClock, Math.round(aiStartClock - targetAiSecsUsed * frac));
+            if (aiColor === 'w') {
+              state.whiteTime = newClockVal;
+            } else {
+              state.blackTime = newClockVal;
+            }
+            renderClocks();
+          }
+          const remAiSecs = Math.max(0, Math.ceil(targetAiSecsUsed * (1 - step / totalSteps)));
+          const m = Math.floor(remAiSecs / 60);
+          const s = remAiSecs % 60;
           const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
           if (topThinkingBadge) {
             topThinkingBadge.textContent = `⏳ AI Thinking: ${timeText} (0–2 mins)`;
@@ -3684,7 +3696,15 @@ async function executeMove(from, to, promotion = 'q') {
           if (rightBadge) {
             rightBadge.textContent = `⏳ Thinking: ${timeText}`;
           }
-          await new Promise((r) => setTimeout(r, 250));
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        if (!state.noTimer && targetAiSecsUsed > 0) {
+          if (aiColor === 'w') {
+            state.whiteTime = targetEndClock;
+          } else {
+            state.blackTime = targetEndClock;
+          }
+          renderClocks();
         }
       }
       topThinkingBadge?.classList.add('hidden');
