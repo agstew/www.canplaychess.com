@@ -102,9 +102,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214k" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214k" />
-  <link rel="stylesheet" href="./styles.css?v=20261214k" />
+  <link rel="preload" href="./styles.css?v=20261214m" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214m" />
+  <link rel="stylesheet" href="./styles.css?v=20261214m" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1324,18 +1324,15 @@ body:not(.is-admin) .admin-only {
       <!-- Standalone Chessboard View: Board Deleted/Hidden Until a Person Clicks "♟︎ Start Game" (Opens New #board Page) -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-closed-mode hidden">
         <div id="activeBoardFrame" class="board-frame standalone-board-frame hidden">
-          <!-- Top Match Player Bar (On Top of the Chessboard) -->
+          <!-- Top Match Player Bar (On Top of the Chessboard — Opponent Name & Timer on the Left) -->
           <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player">
-            <div class="match-player-info">
-              <span class="avatar-badge" id="topAvatar"></span>
-              <div class="match-player-meta">
-                <strong id="topPlayerName"></strong>
+            <div class="match-player-info" style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+              <span class="avatar-badge" id="topAvatar">♚</span>
+              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <strong id="topPlayerName">Opponent</strong>
+                <div class="clock-box" id="topClock">15:00</div>
                 <span class="elo-tag hidden" id="topPlayerElo"></span>
                 <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.72rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);">⏳ AI Thinking...</span>
-                <span class="hidden" id="topPlayerRateBadge" style="display:inline-flex;gap:0.25rem;align-items:center;">
-                  <button type="button" class="btn btn-xs btn-secondary rate-mode-btn" data-rate="casual">Unrated</button>
-                  <button type="button" class="btn btn-xs btn-primary rate-mode-btn active" data-rate="rated">Rated</button>
-                </span>
               </div>
               <div class="captured-pieces" id="topCaptured"></div>
             </div>
@@ -1347,7 +1344,6 @@ body:not(.is-admin) .admin-only {
                 <button type="button" id="boardBiggerBtn" class="board-size-arrow-btn" title="Make Chessboard Bigger (↗️)">↗️ Bigger</button>
               </div>
               <button type="button" id="flipBoardBtn" class="btn btn-xs btn-secondary" title="Flip Chessboard (White / Black)">🔄 Flip</button>
-              <div class="clock-box" id="topClock">15:00</div>
               <button type="button" id="topDeleteBoardBtn" class="btn btn-xs btn-danger" title="Delete / Close Chessboard">🗑️ Delete Board</button>
             </div>
           </div>
@@ -1405,46 +1401,30 @@ body:not(.is-admin) .admin-only {
             </div>
           </div>
 
-          <!-- Bottom Match Player Bar (Under the Chessboard) -->
+          <!-- Bottom Match Player Bar (Under the Chessboard — Player Name & Timer on the Left) -->
           <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player">
-            <div class="match-player-info">
+            <div class="match-player-info" style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
               <span class="avatar-badge" id="bottomAvatar">♔</span>
-              <div class="match-player-meta">
+              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <strong id="bottomPlayerName">Allen Stewart</strong>
+                <div class="clock-box active-clock" id="bottomClock">15:00</div>
                 <span class="elo-tag" id="bottomPlayerElo">1420 FIDE</span>
-                <span id="bottomPlayerRateBadge" style="display:inline-flex;gap:0.25rem;align-items:center;">
-                  <button type="button" class="btn btn-xs btn-secondary rate-mode-btn" data-rate="casual">Unrated</button>
-                  <button type="button" class="btn btn-xs btn-primary rate-mode-btn active" data-rate="rated">Rated</button>
-                </span>
               </div>
               <div class="captured-pieces" id="bottomCaptured"></div>
             </div>
-            <div class="clock-box active-clock" id="bottomClock">15:00</div>
           </div>
 
           <!-- Official FIDE Rated Game Result & Rating Update Banner -->
           <div id="fideGameResultBanner" class="room-status hidden" style="text-align:center;font-weight:700;padding:0.55rem 0.75rem;"></div>
         </div>
 
-        <!-- Right Side Next to the Board: Board Right Match Box (Timer, 1/2 Drawn, Resigned) + 🌐 Play Online People List Box + Ads on the Right -->
+        <!-- Right Side Next to the Board: Board Right Match Box (1/2 Drawn, Resigned) + 🌐 Play Online People List Box + Ads on the Right -->
         <div class="board-right-side-columns">
-          <!-- Right Side of the Board (Shown on #board): Timer + 1/2 Drawn Button + Resigned Button -->
-          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Timer, Draw and Resign Controls">
+          <!-- Right Side of the Board (Shown on #board): 1/2 Drawn Button + Resigned Button -->
+          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Draw and Resign Controls">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
-              <strong style="font-size:0.88rem;color:#fff;">⏱️ Match Timer</strong>
+              <strong style="font-size:0.88rem;color:#fff;">♟︎ Match Actions</strong>
               <button type="button" id="boardRightFlipBtn" class="btn btn-xs btn-secondary" style="font-weight:800;" title="Flip Chessboard">🔄 Flip</button>
-            </div>
-
-            <!-- Live Opponent & Player Timers on the Right Side of the Board -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.55rem;">
-              <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:0.45rem;text-align:center;">
-                <div style="font-size:0.68rem;color:var(--text-muted);" id="rightSideTopNameLabel">Opponent</div>
-                <div class="clock-box" id="rightSideTopClock" style="margin-top:0.2rem;font-size:1.1rem;width:100%;">15:00</div>
-              </div>
-              <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.45);border-radius:8px;padding:0.45rem;text-align:center;">
-                <div style="font-size:0.68rem;color:#fbbf24;" id="rightSideBottomNameLabel">You</div>
-                <div class="clock-box active-clock" id="rightSideBottomClock" style="margin-top:0.2rem;font-size:1.1rem;width:100%;">15:00</div>
-              </div>
             </div>
 
             <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
@@ -2661,6 +2641,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214k"></script>
+  <script type="module" src="./app.js?v=20261214m"></script>
 </body>
 </html>

@@ -4003,10 +4003,10 @@ function updatePlayerBars() {
   bottomElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
   bottomElo.classList.toggle('hidden', isCasual);
 
-  // Keep Top Player Bar opponent blank until a person picks one from Play Online — All People (or starts a game)
+  // Show "Opponent" on Top Player Bar until a specific person/AI is selected
   if (!state.opponentPicked && !state.activeOnlinePerson) {
-    if (topAvatar) topAvatar.textContent = '';
-    topName.textContent = '';
+    if (topAvatar) topAvatar.textContent = state.playerColor === 'b' ? '♔' : '♚';
+    topName.textContent = 'Opponent';
     if (topElo) {
       topElo.textContent = '';
       topElo.classList.add('hidden');
