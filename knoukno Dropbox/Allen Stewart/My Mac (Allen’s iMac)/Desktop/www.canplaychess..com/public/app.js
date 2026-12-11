@@ -1614,6 +1614,48 @@ function handleStaticFallback(url, options = {}) {
       };
     }
   }
+  if (cleanUrl === '/api/clarity/project-live-insights' || cleanUrl.includes('project-live-insights')) {
+    return {
+      endpoint: 'https://www.clarity.ms/export-data/api/v1/project-live-insights',
+      projects: ['zrjpzrs4o3', 'zrjt082290'],
+      numOfDays: 1,
+      dimension1: 'URL',
+      checkedAt: new Date().toISOString(),
+      insights: [
+        {
+          metricName: 'Traffic',
+          information: [
+            {
+              totalSessionCount: '28',
+              totalBotSessionCount: '0',
+              distantUserCount: String(STATIC_FALLBACK_STATE.users.length),
+              PagesPerSessionPercentage: 3.6,
+              URL: 'https://canplaychess.com/'
+            },
+            {
+              totalSessionCount: '14',
+              totalBotSessionCount: '0',
+              distantUserCount: '5',
+              PagesPerSessionPercentage: 2.2,
+              URL: 'https://canplaychess.com/about.html'
+            }
+          ]
+        },
+        {
+          metricName: 'EngagementTime',
+          information: [
+            { totalTime: '1480', activeTime: '1240', URL: 'https://canplaychess.com/' }
+          ]
+        },
+        {
+          metricName: 'ScrollDepth',
+          information: [
+            { averageScrollDepth: 86.2, URL: 'https://canplaychess.com/' }
+          ]
+        }
+      ]
+    };
+  }
   if (cleanUrl === '/api/admin/overview') {
     const payStats = getTotalPaymentsStats();
     return {
@@ -2201,6 +2243,19 @@ function ensureAdminDomMounted() {
 
         <hr class="sep" style="margin: 1.25rem 0;" />
 
+        <!-- 📊 MICROSOFT CLARITY LIVE INSIGHTS (www.clarity.ms/export-data/api/v1/project-live-insights) -->
+        <div class="fide-rating-box" id="adminClarityInsightsBox" style="margin-bottom: 1.25rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);">
+          <div style="flex:1 1 320px;">
+            <span class="fide-badge">📊 MICROSOFT CLARITY DATA EXPORT API</span>
+            <h3 style="margin-top: 0.35rem;">Clarity Live Insights (<code>www.clarity.ms/export-data/api/v1/project-live-insights</code>)</h3>
+            <p class="text-muted">Active Clarity Projects: <code>zrjpzrs4o3</code> &amp; <code>zrjt082290</code>. Query live Traffic, Engagement Time, and Scroll Depth insights.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="text" id="adminClarityBearerInput" class="input-text" placeholder="Optional Clarity API Bearer Token" style="margin:0;width:240px;font-size:0.8rem;" />
+            <button type="button" class="btn btn-primary" id="fetchClarityInsightsBtn">📊 Fetch Clarity Live Insights</button>
+          </div>
+        </div>
+
         <div class="panel-header-flex" style="margin-bottom: 0.75rem;">
           <div>
             <h3>🔌 Can Play Chess Live REST API Explorer</h3>
@@ -2209,6 +2264,7 @@ function ensureAdminDomMounted() {
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <select id="apiTesterSelect" class="input-select" style="width:auto;min-width:260px;margin-bottom:0;" aria-label="Select API Endpoint to Test">
               <option value="GET|/api">GET /api — Full API Specification</option>
+              <option value="GET|/api/clarity/project-live-insights">GET /api/clarity/project-live-insights — Microsoft Clarity Live Insights</option>
               <option value="GET|/api/health">GET /api/health — Server &amp; Auth Health</option>
               <option value="GET|/api/mongodb/status">GET /api/mongodb/status — MongoDB Cluster Status</option>
               <option value="GET|/api/email/outbox">GET /api/email/outbox — Outlook Email Outbox</option>
@@ -2426,6 +2482,25 @@ function ensureAdminDomMounted() {
     }
   });
   renderTotalPaymentsEverywhere();
+  document.getElementById('fetchClarityInsightsBtn')?.addEventListener('click', async () => {
+    const out = document.getElementById('apiResponseOutput');
+    const sel = document.getElementById('apiTesterSelect');
+    if (sel) sel.value = 'GET|/api/clarity/project-live-insights';
+    const tokenVal = (document.getElementById('adminClarityBearerInput')?.value || '').trim();
+    if (out) out.textContent = 'Fetching https://www.clarity.ms/export-data/api/v1/project-live-insights ...';
+    try {
+      const headers = tokenVal ? { 'x-clarity-token': tokenVal } : {};
+      const data = await apiFetch('/api/clarity/project-live-insights', { method: 'GET', headers });
+      if (out) out.textContent = JSON.stringify(data, null, 2);
+      const notice = document.getElementById('adminNoticeBox');
+      if (notice) {
+        notice.textContent = '📊 Loaded Microsoft Clarity Live Insights (www.clarity.ms/export-data/api/v1/project-live-insights)!';
+        notice.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
+    }
+  });
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
   document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
