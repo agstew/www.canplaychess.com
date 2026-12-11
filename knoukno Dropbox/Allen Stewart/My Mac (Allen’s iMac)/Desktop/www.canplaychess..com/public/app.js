@@ -1,5 +1,14 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
+import Clarity from '@microsoft/clarity';
+
+try {
+  if (typeof window !== 'undefined') {
+    Clarity.init('zrjpzrs4o3');
+  }
+} catch (e) {
+  // ignore
+}
 
 // =========================================================
 // www.canplaychess.com Frontend UI (Backend-Driven Play Arena)
