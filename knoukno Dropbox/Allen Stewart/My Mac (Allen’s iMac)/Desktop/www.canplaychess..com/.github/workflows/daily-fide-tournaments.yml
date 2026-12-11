@@ -42,6 +42,24 @@ jobs:
           }
           '
 
+      - name: AI 24h Search Engine Auto-Index (Google Sitemap & Bing IndexNow)
+        run: |
+          curl -s -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{
+              "host": "canplaychess.com",
+              "key": "b8e4c2a9f1d3476589a0b1c2d3e4f5a6",
+              "keyLocation": "https://canplaychess.com/b8e4c2a9f1d3476589a0b1c2d3e4f5a6.txt",
+              "urlList": [
+                "https://canplaychess.com/",
+                "https://canplaychess.com/about.html",
+                "https://canplaychess.com/terms-of-use.html",
+                "https://canplaychess.com/fair-play-policy.html",
+                "https://canplaychess.com/cookie-policy.html"
+              ]
+            }' || true
+          curl -s "https://www.google.com/ping?sitemap=https://canplaychess.com/sitemap.xml" >/dev/null 2>&1 || true
+
       - name: Commit and Push Daily Update
         run: |
           git config user.name "CanPlayChess Daily FIDE Sync"

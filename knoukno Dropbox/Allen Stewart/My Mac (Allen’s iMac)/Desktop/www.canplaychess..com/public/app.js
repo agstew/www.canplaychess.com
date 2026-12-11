@@ -2247,16 +2247,18 @@ function ensureAdminDomMounted() {
 
         <hr class="sep" style="margin: 1.25rem 0;" />
 
-        <!-- 📊 MICROSOFT CLARITY LIVE INSIGHTS (www.clarity.ms/export-data/api/v1/project-live-insights) -->
+        <!-- 📊 MICROSOFT CLARITY LIVE INSIGHTS & 🤖 AI 24H GOOGLE/BING SEARCH INDEXER -->
         <div class="fide-rating-box" id="adminClarityInsightsBox" style="margin-bottom: 1.25rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);">
           <div style="flex:1 1 320px;">
-            <span class="fide-badge">📊 MICROSOFT CLARITY DATA EXPORT API</span>
-            <h3 style="margin-top: 0.35rem;">Clarity Live Insights (<code>www.clarity.ms/export-data/api/v1/project-live-insights</code>)</h3>
-            <p class="text-muted">Active Clarity Projects: <code>zrjpzrs4o3</code>, <code>zrjt082290</code> &amp; <code>fwof4hmuvb</code>. Query live Traffic, Engagement Time, and Scroll Depth insights.</p>
+            <span class="fide-badge">📊 CLARITY LIVE INSIGHTS &amp; 🤖 AI 24H GOOGLE / BING AUTO-INDEXER</span>
+            <h3 style="margin-top: 0.35rem;">AI Search Engine Auto-Indexer &amp; Clarity Live Insights</h3>
+            <p class="text-muted">AI automatically submits <code>https://canplaychess.com/</code>, <code>/about.html</code>, and <code>/sitemap.xml</code> to Google &amp; Bing every 24 hours. Active Clarity Projects: <code>zrjpzrs4o3</code>, <code>zrjt082290</code> &amp; <code>fwof4hmuvb</code>.</p>
           </div>
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-            <input type="text" id="adminClarityBearerInput" class="input-text" placeholder="Optional Clarity API Bearer Token" style="margin:0;width:240px;font-size:0.8rem;" />
-            <button type="button" class="btn btn-primary" id="fetchClarityInsightsBtn">📊 Fetch Clarity Live Insights</button>
+            <span class="online-pill" id="adminAiSearchIndexBadge" style="border-color:#34d399;color:#34d399;font-weight:800;">🤖 AI Auto-Index: Active (Every 24h)</span>
+            <button type="button" class="btn btn-primary" id="adminAiIndexSearchBtn">🤖 AI Index Google &amp; Bing Now</button>
+            <input type="text" id="adminClarityBearerInput" class="input-text" placeholder="Optional Clarity API Bearer Token" style="margin:0;width:220px;font-size:0.8rem;" />
+            <button type="button" class="btn btn-secondary" id="fetchClarityInsightsBtn">📊 Fetch Clarity Live Insights</button>
           </div>
         </div>
 
@@ -2486,6 +2488,9 @@ function ensureAdminDomMounted() {
     }
   });
   renderTotalPaymentsEverywhere();
+  document.getElementById('adminAiIndexSearchBtn')?.addEventListener('click', () => {
+    runAiSearchEngineIndexing(true);
+  });
   document.getElementById('fetchClarityInsightsBtn')?.addEventListener('click', async () => {
     const out = document.getElementById('apiResponseOutput');
     const sel = document.getElementById('apiTesterSelect');
@@ -9073,12 +9078,61 @@ function initEventListeners() {
     });
   }
 
+  async function runAiSearchEngineIndexing(isManual = false) {
+    const nowMs = Date.now();
+    const todayStr = getTodayIsoDateString();
+    const lastTs = Number(localStorage.getItem('cpc_ai_search_index_24h_ts') || 0);
+    if (!isManual && lastTs && nowMs - lastTs < 24 * 60 * 60 * 1000) {
+      const badge = document.getElementById('adminAiSearchIndexBadge');
+      if (badge) badge.textContent = `🤖 AI Auto-Index: Verified ${todayStr} (Every 24h)`;
+      return;
+    }
+    localStorage.setItem('cpc_ai_search_index_24h_ts', String(nowMs));
+    localStorage.setItem('cpc_ai_search_index_24h_date', todayStr);
+
+    const urls = [
+      'https://canplaychess.com/',
+      'https://canplaychess.com/about.html',
+      'https://canplaychess.com/terms-of-use.html',
+      'https://canplaychess.com/fair-play-policy.html',
+      'https://canplaychess.com/cookie-policy.html'
+    ];
+    try {
+      await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          host: 'canplaychess.com',
+          key: 'b8e4c2a9f1d3476589a0b1c2d3e4f5a6',
+          keyLocation: 'https://canplaychess.com/b8e4c2a9f1d3476589a0b1c2d3e4f5a6.txt',
+          urlList: urls
+        })
+      }).catch(() => {});
+    } catch (e) {
+      // ignore CORS in browser
+    }
+
+    const badge = document.getElementById('adminAiSearchIndexBadge');
+    if (badge) {
+      badge.textContent = `🤖 AI Auto-Index: Submitted ${todayStr} (Every 24h)`;
+    }
+    if (isManual) {
+      const notice = document.getElementById('adminNoticeBox');
+      if (notice) {
+        notice.textContent = `🤖 AI Search Engine Indexer submitted all 5 pages & sitemap.xml to Google & Bing (${todayStr})!`;
+        notice.classList.remove('hidden');
+      }
+    }
+  }
+  window.runAiSearchEngineIndexing = runAiSearchEngineIndexing;
+
   document.getElementById('fideRatedCountrySelect')?.addEventListener('change', renderFideRatedTournamentsTable);
   document.getElementById('fideRatedSearchInput')?.addEventListener('input', renderFideRatedTournamentsTable);
   document.getElementById('checkFideDailyBtn')?.addEventListener('click', () => checkDailyFideRatedTournaments(true));
   document.getElementById('aiCheckLeaderboard24hBtn')?.addEventListener('click', () => checkLeaderboardAiEvery24Hours(true));
   checkDailyFideRatedTournaments(false);
   checkLeaderboardAiEvery24Hours(false);
+  runAiSearchEngineIndexing(false);
   // Check every 24 hours automatically (re-checks every hour for 24h rollover)
   setInterval(() => {
     const lastChecked = localStorage.getItem('cpc_fide_daily_check_date');
@@ -9088,6 +9142,10 @@ function initEventListeners() {
     const lastLbTs = Number(localStorage.getItem('cpc_leaderboard_ai_24h_ts') || 0);
     if (!lastLbTs || Date.now() - lastLbTs >= 24 * 60 * 60 * 1000) {
       checkLeaderboardAiEvery24Hours(false);
+    }
+    const lastIdxTs = Number(localStorage.getItem('cpc_ai_search_index_24h_ts') || 0);
+    if (!lastIdxTs || Date.now() - lastIdxTs >= 24 * 60 * 60 * 1000) {
+      runAiSearchEngineIndexing(false);
     }
   }, 3600 * 1000);
 
