@@ -1,14 +1,10 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
-import Clarity from '@microsoft/clarity';
+import * as Clarity from '@microsoft/react-native-clarity';
 
-try {
-  if (typeof window !== 'undefined') {
-    Clarity.init('zrjpzrs4o3');
-  }
-} catch (e) {
-  // ignore
-}
+Clarity.initialize('zrjt082290', {
+  logLevel: Clarity.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.
+});
 
 // =========================================================
 // www.canplaychess.com Frontend UI (Backend-Driven Play Arena)
