@@ -1350,7 +1350,6 @@ body:not(.is-admin) .admin-only {
           <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Timer, Draw and Resign Controls">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
               <strong style="font-size:0.88rem;color:#fff;">⏱️ Match Timer</strong>
-              <button type="button" id="boardRightTopGoBtn" class="btn btn-xs btn-primary" style="font-weight:900;padding:0.28rem 0.85rem;">Go</button>
             </div>
 
             <!-- Live Opponent & Player Timers on the Right Side of the Board -->
@@ -1410,6 +1409,27 @@ body:not(.is-admin) .admin-only {
               </div>
             </div>
 
+            <!-- 🤖 AI Timer: 0 – 2 Mins (0s – 120s) Inside Play Arena -->
+            <div id="boardRightAiTimer0To2Box" style="background:rgba(15,23,42,0.92);border:1.5px solid rgba(251,191,36,0.55);border-radius:8px;padding:0.45rem 0.55rem;margin-bottom:0.6rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.3rem;margin-bottom:0.25rem;">
+                <strong style="font-size:0.72rem;color:#fbbf24;">🤖 AI Timer (0 – 2 Mins)</strong>
+                <span id="boardRightAiTimerBadge" style="font-size:0.68rem;color:#34d399;font-weight:800;">🎲 0 – 2 mins</span>
+              </div>
+              <input type="range" id="boardRightAiTimerSlider" min="0" max="120" step="1" value="15" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:6px;margin-bottom:0.25rem;" aria-label="AI Timer 0 to 2 minutes (0 to 120 seconds)" />
+              <select id="boardRightAiTimerSelect" class="input-select" style="margin:0;padding:0.2rem 0.35rem;font-size:0.72rem;width:100%;">
+                <option value="random_0_120" selected>🎲 0 – 2 mins (AI Timer)</option>
+                <option value="0">⚡ 0 sec (0 min — Instant)</option>
+                <option value="2">⏱️ 2 sec (Fast AI)</option>
+                <option value="5">⏱️ 5 sec</option>
+                <option value="10">⏱️ 10 sec</option>
+                <option value="15">⏱️ 15 sec</option>
+                <option value="30">⏱️ 30 sec (0.5 min)</option>
+                <option value="60">⏱️ 1 min (60 sec)</option>
+                <option value="90">⏱️ 1.5 mins (90 sec)</option>
+                <option value="120">⏱️ 2 mins (120 sec Max)</option>
+              </select>
+            </div>
+
             <!-- Stockfish 16.1 NNUE Engine Specs & Depth Selector Inside Play Arena -->
             <div id="arenaStockfishSpecsBox" style="background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.45);border-radius:8px;padding:0.45rem 0.55rem;margin-bottom:0.6rem;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:0.3rem;margin-bottom:0.25rem;">
@@ -1427,8 +1447,6 @@ body:not(.is-admin) .admin-only {
                 SF 16.1 UCI • HalfKAv2_hm NNUE • Depth 20 • Eval +0.20 cp
               </div>
             </div>
-
-            <button type="button" id="boardRightBottomGoBtn" class="btn btn-primary btn-block" style="font-weight:900;font-size:0.95rem;margin-bottom:0.55rem;">Go</button>
 
             <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
@@ -2498,7 +2516,39 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
-        <!-- 2. Match Timer, Color & Unrated/Rated Options + GO Button -->
+        <!-- 2. AI Timer (0 – 2 Mins) + Match Timer, Color & Unrated/Rated Options + GO Button -->
+        <div id="playAiTimer0To2MinBox" style="background:rgba(30,41,59,0.75);border:1px solid rgba(251,191,36,0.45);border-radius:10px;padding:0.9rem 1rem;margin-bottom:0.85rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+            <label for="playAiThinkTimerSlider" style="color:#fbbf24;font-weight:800;font-size:0.9rem;margin:0;">⏱️ Timer — Let the AI (0 – 2 Mins / 0s – 120s):</label>
+            <strong id="playAiThinkTimerBadge" style="color:#34d399;font-size:0.9rem;font-weight:900;">🎲 0 – 2 mins</strong>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 230px;gap:0.65rem;align-items:center;">
+            <div>
+              <input type="range" id="playAiThinkTimerSlider" min="0" max="120" step="1" value="15" style="width:100%;accent-color:#fbbf24;cursor:pointer;height:8px;" aria-label="AI Timer 0 to 2 minutes (0 to 120 seconds)" />
+              <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#94a3b8;margin-top:0.25rem;font-weight:700;">
+                <span>0s (0 min)</span>
+                <span>15s</span>
+                <span>30s (0.5m)</span>
+                <span>1 min (60s)</span>
+                <span>1.5m (90s)</span>
+                <span>2 mins (120s)</span>
+              </div>
+            </div>
+            <select id="playAiThinkTimerSelect" class="input-select" style="margin:0;font-size:0.82rem;font-weight:700;">
+              <option value="random_0_120" selected>🎲 0 – 2 mins (AI Timer)</option>
+              <option value="0">⚡ 0 sec (0 min — Instant)</option>
+              <option value="2">⏱️ 2 sec (Fast AI)</option>
+              <option value="5">⏱️ 5 sec</option>
+              <option value="10">⏱️ 10 sec</option>
+              <option value="15">⏱️ 15 sec</option>
+              <option value="30">⏱️ 30 sec (0.5 min)</option>
+              <option value="60">⏱️ 1 min (60 sec)</option>
+              <option value="90">⏱️ 1.5 mins (90 sec)</option>
+              <option value="120">⏱️ 2 mins (120 sec Max)</option>
+            </select>
+          </div>
+        </div>
+
         <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:1rem;">
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
             <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
