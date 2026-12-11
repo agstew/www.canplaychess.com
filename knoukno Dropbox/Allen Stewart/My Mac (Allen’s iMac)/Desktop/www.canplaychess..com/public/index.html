@@ -102,9 +102,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214k" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214k" />
-  <link rel="stylesheet" href="./styles.css?v=20261214k" />
+  <link rel="preload" href="./styles.css?v=20261214l" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261214l" />
+  <link rel="stylesheet" href="./styles.css?v=20261214l" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1436,7 +1436,7 @@ body:not(.is-admin) .admin-only {
             </div>
 
             <!-- Live Opponent & Player Timers on the Right Side of the Board -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.45rem;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.55rem;">
               <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:0.45rem;text-align:center;">
                 <div style="font-size:0.68rem;color:var(--text-muted);" id="rightSideTopNameLabel">Opponent</div>
                 <div class="clock-box" id="rightSideTopClock" style="margin-top:0.2rem;font-size:1.1rem;width:100%;">15:00</div>
@@ -1445,12 +1445,6 @@ body:not(.is-admin) .admin-only {
                 <div style="font-size:0.68rem;color:#fbbf24;" id="rightSideBottomNameLabel">You</div>
                 <div class="clock-box active-clock" id="rightSideBottomClock" style="margin-top:0.2rem;font-size:1.1rem;width:100%;">15:00</div>
               </div>
-            </div>
-
-            <!-- Unrated | Rated Two Buttons Inside Right-Side Match Box -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;margin-bottom:0.55rem;" role="group" aria-label="Unrated or Rated Mode">
-              <button type="button" id="boardRightUnratedBtn" class="btn btn-sm btn-secondary rate-mode-btn" data-rate="casual" style="font-weight:800;">Unrated</button>
-              <button type="button" id="boardRightRatedBtn" class="btn btn-sm btn-primary rate-mode-btn active" data-rate="rated" style="font-weight:800;">Rated</button>
             </div>
 
             <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
@@ -2667,6 +2661,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214k"></script>
+  <script type="module" src="./app.js?v=20261214l"></script>
 </body>
 </html>
