@@ -6222,49 +6222,14 @@ function initEventListeners() {
     if (!state.soundMuted) playChessMoveSound('move');
   });
 
-  async function handleFlipChessboard() {
-    const prevWhite = state.whiteTime;
-    const prevBlack = state.blackTime;
+  function handleFlipChessboard() {
     state.boardOrientation = state.boardOrientation === 'w' ? 'b' : 'w';
-    state.playerColor = state.boardOrientation;
-    if (state.arenaGame) {
-      state.arenaGame.playerColor = state.playerColor;
-    }
-    const colorSel = document.getElementById('playerColorSelect');
-    if (colorSel) colorSel.value = state.playerColor;
-    // Keep your clock on your color and AI's clock on AI's color
-    state.whiteTime = prevBlack;
-    state.blackTime = prevWhite;
     updatePlayerBars();
     renderBoard();
     renderClocks();
-    if (!state.chess.isGameOver() && state.chess.turn() !== state.playerColor) {
-      showFideGameResultBanner(
-        `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Stockfish 16.1 AI is making its move...`
-      );
-      state.timerGoClicked = true;
-      state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
-      ensureClockTickerRunning();
-      renderClocks();
-      await new Promise((r) => setTimeout(r, 350));
-      const aiBest = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
-      if (aiBest && state.chess.turn() !== state.playerColor) {
-        const aiMoved = state.chess.move({ from: aiBest.from, to: aiBest.to, promotion: aiBest.promotion || 'q' });
-        if (aiMoved) {
-          STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
-          state.lastMove = { from: aiMoved.from, to: aiMoved.to };
-          playChessMoveSound(state.chess.inCheck() ? 'check' : aiMoved.captured ? 'capture' : 'move');
-          renderBoard();
-          renderClocks();
-          const oppName = state.activeOnlinePerson?.name || 'Stockfish 16.1 AI';
-          showFideGameResultBanner(`♟︎ ${oppName} played ${aiMoved.san} — Your Turn!`);
-        }
-      }
-    } else {
-      showFideGameResultBanner(
-        `🔄 Board Flipped — You are playing ${state.playerColor === 'w' ? '⚪ White' : '⚫ Black'}! Your Turn to move!`
-      );
-    }
+    showFideGameResultBanner(
+      `🔄 Board Flipped (${state.boardOrientation === 'w' ? '⚪ White at Bottom' : '⚫ Black at Bottom'}) — Your Turn to move your pieces!`
+    );
   }
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
@@ -7898,7 +7863,7 @@ function initEventListeners() {
     resetAndStartClocks();
   });
 
-  function handlePlayOnlineGoClick() {
+  async function handlePlayOnlineGoClick() {
     const selEl = document.getElementById('peopleBoxTimerSelect') || document.getElementById('playersPageTimerSelect');
     let tc = selEl?.value || currentOnlinePageTc || state.timeControl || '15|10';
     if (tc === 'custom') {
@@ -7909,9 +7874,10 @@ function initEventListeners() {
     applySelectedTimeControlEverywhere(tc);
 
     const currentUser = AppState.user || state.user;
-    const playerName = currentUser?.username || 'Player';
+    const playerName = currentUser?.username || 'Allen Stewart';
     const playerElo = Math.max(1000, Math.min(3000, Number(currentUser?.rating) || 1400));
     const chosenCol = currentOnlinePageColor || '⚪ White';
+    const chosenColorCode = chosenCol.includes('Black') ? 'b' : chosenCol.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
     const isCasual = state.rateMode === 'casual';
     const tcLabel = formatTcLabel(tc);
     const statusLabel = `${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
@@ -7940,6 +7906,33 @@ function initEventListeners() {
     }
     savePlayerFriendsToStorage();
     renderOnlinePeopleDirectory();
+
+    // Immediately go to the chessboard and start searching for a player!
+    state.playerColor = chosenColorCode;
+    state.boardOrientation = chosenColorCode;
+    const colorSel = document.getElementById('playerColorSelect');
+    if (colorSel) colorSel.value = chosenColorCode;
+
+    navigateTo('board');
+    showBoardAfterPlayerMatched(true);
+    showFideGameResultBanner(`🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'})...`);
+
+    if (state.socket && state.socket.connected) {
+      state.socket.emit('find_match', { timeControl: tc, rateMode: state.rateMode });
+    }
+
+    await startNewBackendArenaGame({ forceNew: true });
+    state.playerColor = chosenColorCode;
+    state.boardOrientation = chosenColorCode;
+    state.timerGoClicked = true;
+    state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
+    ensureClockTickerRunning();
+    updatePlayerBars();
+    renderBoard();
+    renderClocks();
+    showFideGameResultBanner(
+      `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — Board Ready! Move your ${chosenColorCode === 'w' ? '⚪ White' : '⚫ Black'} pieces or play vs Stockfish 16.1 AI while searching!`
+    );
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
