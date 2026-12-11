@@ -28,6 +28,16 @@ export function initialize(projectId = 'zrjt082290', config = { logLevel: LogLev
   }
 }
 
+if (typeof window !== 'undefined') {
+  window.ClarityPlugin = {
+    LogLevel,
+    initialize: (projectId, successCb, errorCb, config) => {
+      initialize(projectId || 'zrjt082290', config || { logLevel: LogLevel.None });
+      if (typeof successCb === 'function') successCb(true);
+    }
+  };
+}
+
 export default {
   LogLevel,
   initialize
