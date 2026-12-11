@@ -1196,8 +1196,14 @@ function handleStaticFallback(url, options = {}) {
       }
     }
 
-    // Do not move automatically on game start — wait for the player to move first!
+    // When player chooses Black (pColor === 'b'), have White (AI) make the 1st move immediately so Black can move right away!
     let openingAiMove = null;
+    if (pColor === 'b' && c.turn() === 'w' && gameMode !== 'local') {
+      const firstBest = computeStaticEngineMove(c, body.aiThinkSeconds || state.aiThinkSeconds || 3) || c.moves({ verbose: true })[0];
+      if (firstBest) {
+        openingAiMove = c.move({ from: firstBest.from, to: firstBest.to, promotion: firstBest.promotion || 'q' });
+      }
+    }
 
     const [minsPart, incPart] = String(tc).split('|');
     const initialSeconds = Math.max(30, (Number(minsPart) || 15) * 60);
@@ -3312,7 +3318,11 @@ async function startNewBackendArenaGame(options = {}) {
   state.aiThinkSeconds = Number(document.getElementById('aiThinkTimeSelect')?.value) || state.aiThinkSeconds || 3;
   const lvlInfo = getAiThinkLevelInfo(state.aiThinkSeconds);
   state.aiDifficulty = lvlInfo.difficulty;
-  const prefColor = state.mode === 'ai' ? (document.getElementById('playerColorSelect')?.value || 'w') : 'w';
+  const prefColor =
+    options.playerColor ||
+    state.playerColor ||
+    document.getElementById('playerColorSelect')?.value ||
+    'w';
 
   // Ensure all live board controls are visible
   document.getElementById('flipBoardBtn')?.classList.remove('hidden');
@@ -3476,7 +3486,19 @@ function renderBoard() {
         }
 
         // 2. Select & start potential Drag-and-Drop if this square has a friendly piece
-        const clickedPiece = state.chess.get(sqName);
+        let clickedPiece = state.chess.get(sqName);
+        if (clickedPiece && clickedPiece.color === 'b' && state.playerColor === 'b' && state.chess.turn() === 'w' && !state.chess.isGameOver()) {
+          // Safety net: if player is Black and clicks a Black piece while it's still White's turn, have White play immediately first
+          const autoWhite = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+          if (autoWhite) {
+            const wMoved = state.chess.move({ from: autoWhite.from, to: autoWhite.to, promotion: autoWhite.promotion || 'q' });
+            if (wMoved) {
+              STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
+              state.lastMove = { from: wMoved.from, to: wMoved.to };
+              clickedPiece = state.chess.get(sqName);
+            }
+          }
+        }
         if (clickedPiece && clickedPiece.color === state.chess.turn()) {
           state.selectedSquare = sqName;
           state.legalMovesFromSelected = getLegalMovesForSquare(sqName);
@@ -4096,13 +4118,13 @@ function updatePlayerBars() {
   });
   if (!topName || !bottomName) return;
 
-  const myName = state.user ? state.user.username : 'You (Guest)';
-  const myElo = state.user ? state.user.rating : 1400;
+  const myName = (state.user && state.user.username) || (AppState.user && AppState.user.username) || 'Ace1';
+  const myElo = (state.user && state.user.rating) || (AppState.user && AppState.user.rating) || 1420;
 
   bottomAvatar.textContent = state.playerColor === 'b' ? '♚' : '♔';
   bottomName.textContent = myName;
-  bottomElo.textContent = isCasual ? 'Unrated' : `${myElo} FIDE`;
-  bottomElo.classList.toggle('hidden', isCasual);
+  bottomElo.textContent = isCasual ? `${myElo} FIDE (Unrated)` : `${myElo} FIDE`;
+  bottomElo.classList.remove('hidden');
 
   // Show "Stockfish 16.1 AI" on Top Player Bar by default until a specific person/AI is selected
   if (!state.opponentPicked && !state.activeOnlinePerson) {
@@ -4112,14 +4134,14 @@ function updatePlayerBars() {
     if (topAvatar) topAvatar.textContent = '🤖';
     topName.textContent = 'Stockfish 16.1 AI';
     if (topElo) {
-      topElo.textContent = isCasual ? 'Unrated' : `${aiEloVal} FIDE`;
-      topElo.classList.toggle('hidden', isCasual);
+      topElo.textContent = isCasual ? `${aiEloVal} FIDE (Unrated)` : `${aiEloVal} FIDE`;
+      topElo.classList.remove('hidden');
     }
     syncRightSideMatchPlayerCards();
     return;
   }
 
-  if (topElo) topElo.classList.toggle('hidden', isCasual);
+  if (topElo) topElo.classList.remove('hidden');
   if (topRateBadge) {
     topRateBadge.classList.remove('hidden');
   }
@@ -4130,7 +4152,7 @@ function updatePlayerBars() {
       String(state.activeOnlinePerson.name || '').includes('Stockfish');
     if (topAvatar) topAvatar.textContent = isAiOpp ? '🤖' : state.playerColor === 'b' ? '♔' : '♚';
     topName.textContent = state.activeOnlinePerson.name;
-    if (topElo) topElo.textContent = isCasual ? 'Unrated' : `${state.activeOnlinePerson.rating || 3000} FIDE`;
+    if (topElo) topElo.textContent = isCasual ? `${state.activeOnlinePerson.rating || 3000} FIDE (Unrated)` : `${state.activeOnlinePerson.rating || 3000} FIDE`;
     syncRightSideMatchPlayerCards();
     return;
   }
@@ -4142,13 +4164,13 @@ function updatePlayerBars() {
 
     topAvatar.textContent = topData.avatar;
     topName.textContent = topData.name;
-    topElo.textContent = isCasual ? 'Unrated' : `${topData.rating} FIDE`;
-    topElo.classList.toggle('hidden', isCasual);
+    topElo.textContent = isCasual ? `${topData.rating} FIDE (Unrated)` : `${topData.rating} FIDE`;
+    topElo.classList.remove('hidden');
 
     bottomAvatar.textContent = bottomData.avatar;
-    bottomName.textContent = bottomData.name;
-    bottomElo.textContent = isCasual ? 'Unrated' : `${bottomData.rating} FIDE`;
-    bottomElo.classList.toggle('hidden', isCasual);
+    bottomName.textContent = bottomData.name || myName;
+    bottomElo.textContent = isCasual ? `${bottomData.rating || myElo} FIDE (Unrated)` : `${bottomData.rating || myElo} FIDE`;
+    bottomElo.classList.remove('hidden');
     syncRightSideMatchPlayerCards();
     return;
   }
@@ -8032,30 +8054,33 @@ function initEventListeners() {
     renderOnlinePeopleDirectory();
 
     // Go straight to the chessboard and start the search for a player
+    state.mode = 'ai';
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
     const colorSel = document.getElementById('playerColorSelect');
     if (colorSel) colorSel.value = chosenColorCode;
 
-    navigateTo('board');
-    showBoardAfterPlayerMatched(true);
-    showFideGameResultBanner(`🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'})...`);
-
     if (state.socket && state.socket.connected) {
       state.socket.emit('find_match', { timeControl: tc, rateMode: state.rateMode });
     }
 
-    await startNewBackendArenaGame({ forceNew: true });
+    await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
     state.timerGoClicked = true;
     state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
     ensureClockTickerRunning();
+    showBoardAfterPlayerMatched(true);
     updatePlayerBars();
     renderBoard();
     renderClocks();
+    const lastHist = state.chess.history();
+    const openingNote =
+      chosenColorCode === 'b' && lastHist.length > 0
+        ? `Stockfish 16.1 AI (⚪ White) played ${lastHist[lastHist.length - 1]} — Your Turn! Move your ⚫ Black pieces!`
+        : `Board Ready! Move your ${chosenColorCode === 'w' ? '⚪ White' : '⚫ Black'} pieces or play vs Stockfish 16.1 AI while searching!`;
     showFideGameResultBanner(
-      `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — Board Ready! Move your ${chosenColorCode === 'w' ? '⚪ White' : '⚫ Black'} pieces or play vs Stockfish 16.1 AI while searching!`
+      `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — ${openingNote}`
     );
   }
 
@@ -8191,8 +8216,8 @@ function initEventListeners() {
     state.activeOnlinePerson = { name: aiTitle, rating: aiElo, tc };
     state.playerColor = chosenColor;
     state.boardOrientation = chosenColor;
-    navigateTo('board');
-    await startNewBackendArenaGame({ forceNew: true });
+    await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColor });
+    showBoardAfterPlayerMatched(true);
     if (state.arenaGame) {
       state.arenaGame.topPlayer = { avatar: '🤖', name: aiTitle, rating: aiElo };
       state.arenaGame.bottomPlayer = {
