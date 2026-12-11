@@ -3285,12 +3285,7 @@ function renderBoard() {
       sqDiv.addEventListener('pointerdown', (e) => {
         if (e.button && e.button !== 0) return;
         e.preventDefault();
-        if (!canHumanMoveNow()) return;
-
-        if (state.aiThinking) {
-          state.aiThinkAbortId += 1;
-          state.aiThinking = false;
-        }
+        if (!canHumanMoveNow() || state.aiThinking) return;
 
         // 1. Click-to-Move: if a piece is already selected and this square is a legal destination, move immediately!
         if (state.selectedSquare && state.selectedSquare !== sqName) {
@@ -3493,13 +3488,7 @@ function getLegalMovesForSquare(sqName) {
 }
 
 function onSquareClick(sqName) {
-  if (!canHumanMoveNow()) return;
-
-  // If the user manually clicks a piece while AI think timer is counting down, cancel the AI countdown so the user can move Black 2nd directly
-  if (state.aiThinking) {
-    state.aiThinkAbortId += 1;
-    state.aiThinking = false;
-  }
+  if (!canHumanMoveNow() || state.aiThinking) return;
 
   const matchingMoves = state.legalMovesFromSelected.filter((m) => m.to === sqName);
   if (state.selectedSquare && matchingMoves.length > 0) {
@@ -3619,21 +3608,27 @@ async function executeMove(from, to, promotion = 'q') {
     renderClocks();
 
     const statusBadge = document.getElementById('aiThinkStatusBadge');
+    const topThinkingBadge = document.getElementById('topAiThinkingBadge');
 
     // 2. AI Think Timer (0 - 2 mins / 0s - 120s)
-    if (!state.noTimer && state.timeControl !== '0|0' && !state.timerRunning) {
+    if (!state.noTimer && state.timeControl !== '0|0') {
+      if (!state.clockInterval) {
+        resetAndStartClocks();
+      }
       state.timerRunning = true;
       const startBtn = document.getElementById('startMatchTimerBtn');
       if (startBtn) startBtn.textContent = '⏸️ Pause Timer';
     }
     if (shouldAiPlaySecond) {
-      const targetSecs = Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
-      const lvl = getAiThinkLevelInfo(targetSecs);
       const waitSecs =
         state.aiMoveTimerMode === 'random_0_120'
-          ? Math.floor(Math.random() * 121)
-          : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 2)));
+          ? Math.floor(Math.random() * 117) + 4
+          : Math.max(0, Math.min(120, Number(state.aiMoveTimerSeconds !== undefined ? state.aiMoveTimerSeconds : 15)));
       window.__forceMoveAiNow = false;
+
+      if (topThinkingBadge) {
+        topThinkingBadge.classList.remove('hidden');
+      }
 
       if (waitSecs === 0) {
         await new Promise((r) => setTimeout(r, 80));
@@ -3644,7 +3639,11 @@ async function executeMove(from, to, promotion = 'q') {
           const remSecs = Math.max(0, Math.ceil(((totalSteps - step) * 250) / 1000));
           const m = Math.floor(remSecs / 60);
           const s = remSecs % 60;
-          const timeText = m > 0 ? `${m}m ${s}s` : `${s}s`;
+          const timeText = m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+          if (topThinkingBadge) {
+            topThinkingBadge.textContent = `⏳ AI Thinking: ${timeText} (0–2 mins)`;
+            topThinkingBadge.classList.remove('hidden');
+          }
           if (statusBadge) {
             statusBadge.textContent = `⏳ AI Thinking (${timeText} / 0–2 mins)...`;
           }
@@ -3652,8 +3651,12 @@ async function executeMove(from, to, promotion = 'q') {
           if (rightBadge) {
             rightBadge.textContent = `⏳ Thinking: ${timeText}`;
           }
+          showFideGameResultBanner(`⏳ AI Thinking (${timeText} / 0–2 mins) — Click "⚡ Move Now" on the right to move immediately!`);
           await new Promise((r) => setTimeout(r, 250));
         }
+      }
+      if (topThinkingBadge) {
+        topThinkingBadge.classList.add('hidden');
       }
       if (state.aiThinkAbortId !== myAbortId) return;
       if (typeof window.syncAiTimer0To2MinsUI === 'function') {
@@ -7733,8 +7736,8 @@ function initEventListeners() {
   });
 
   // 🤖 AI Timer (0 - 2 Mins / 0s - 120s) Controls
-  state.aiMoveTimerSeconds = 2;
-  state.aiMoveTimerMode = 'fixed';
+  state.aiMoveTimerSeconds = 15;
+  state.aiMoveTimerMode = 'random_0_120';
 
   function formatAi0To2MinsLabel(secs, mode) {
     if (mode === 'random_0_120') return '🎲 0 – 2 mins (Random)';
@@ -7809,7 +7812,7 @@ function initEventListeners() {
     window.__forceMoveAiNow = true;
   });
 
-  syncAiTimer0To2MinsUI(2);
+  syncAiTimer0To2MinsUI('random_0_120');
 
   const CUSTOM_TIMER_GROUPS = [
     ['boardRightSetCustomTcBtn', 'boardRightCustomMins', 'boardRightCustomInc'],
