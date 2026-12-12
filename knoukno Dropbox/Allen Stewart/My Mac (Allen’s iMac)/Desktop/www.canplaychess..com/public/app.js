@@ -2952,7 +2952,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216t#${item.route}`,
+            href: `?v=20261216u#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,

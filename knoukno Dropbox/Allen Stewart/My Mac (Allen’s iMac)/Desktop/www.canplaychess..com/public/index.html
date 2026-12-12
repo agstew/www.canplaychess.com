@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216t';
+      var LATEST_VER = '20261216u';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216t" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216t" />
-  <link rel="stylesheet" href="./styles.css?v=20261216t" />
+  <link rel="preload" href="./styles.css?v=20261216u" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216u" />
+  <link rel="stylesheet" href="./styles.css?v=20261216u" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -228,12 +228,8 @@ body:not(.is-admin) .admin-only {
   padding: 0.35rem 1rem !important;
 }
 .board-standalone-view.board-page-mode #boardLeftPlayersBox,
-#boardLeftPlayersBox,
-#searchPlayerBlinkIcon,
-.cpc-four-color-blink-icon,
-.cpc-color-dot {
+#boardLeftPlayersBox {
   display: none !important;
-  animation: none !important;
 }
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
@@ -945,10 +941,19 @@ body:not(.is-admin) .admin-only {
         </div>
 
         <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(56,189,248,0.45);border-radius:10px;padding:1rem;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.55rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.55rem;flex-wrap:wrap;margin-bottom:0.55rem;">
             <div>
               <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
               <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.45rem;">
+              <span class="cpc-four-color-blink-icon" title="Spinning &amp; Blinking Red, Blue, Yellow, Green Icon"></span>
+              <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
+                <span class="cpc-color-dot red"></span>
+                <span class="cpc-color-dot blue"></span>
+                <span class="cpc-color-dot yellow"></span>
+                <span class="cpc-color-dot green"></span>
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
@@ -1751,10 +1756,19 @@ body:not(.is-admin) .admin-only {
 
           <!-- Box Next to the Board on the Right Side: Play Online Timer, Color, Rate & Go Controls -->
           <aside id="boardRightPeopleBox" class="panel board-right-people-box" aria-label="Play Online Controls Box">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.55rem;flex-wrap:wrap;margin-bottom:0.55rem;">
               <div>
                 <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
                 <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.45rem;">
+                <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Spinning &amp; Blinking Red, Blue, Yellow, Green Icon"></span>
+                <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
+                  <span class="cpc-color-dot red"></span>
+                  <span class="cpc-color-dot blue"></span>
+                  <span class="cpc-color-dot yellow"></span>
+                  <span class="cpc-color-dot green"></span>
+                </div>
               </div>
             </div>
 
@@ -2875,6 +2889,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216t"></script>
+  <script type="module" src="./app.js?v=20261216u"></script>
 </body>
 </html>
