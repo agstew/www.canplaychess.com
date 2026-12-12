@@ -2749,6 +2749,9 @@ function navigateTo(viewName, updateHash = true) {
     if (typeof window.syncCopyCodeButtonsUI === 'function') {
       window.syncCopyCodeButtonsUI();
     }
+    if (typeof window.syncPlayerAdminCasualUI === 'function') {
+      window.syncPlayerAdminCasualUI();
+    }
     if (typeof window.renderOnlinePeopleDirectory === 'function') {
       window.renderOnlinePeopleDirectory();
     }
@@ -2901,7 +2904,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261215s#${item.route}`,
+            href: `?v=20261215t#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7436,6 +7439,56 @@ function initEventListeners() {
     });
   });
 
+  function syncPlayerAdminCasualUI() {
+    const isCasual = state.rateMode === 'casual';
+    const paHeaderBadge = document.getElementById('paRateModeStatusBadge');
+    const paCardBadge = document.getElementById('paCasualCardBadge');
+    const paHeaderBtn = document.getElementById('paHeaderCasualBtn');
+    const paCardBtn = document.getElementById('paCasualToggleBtn');
+    const aiRateBadge = document.getElementById('aiSearchRateModeBadge');
+    const matchedMeta = document.getElementById('aiSearchMatchedPlayerMeta');
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const minElo = Math.max(100, myElo - 100);
+    const maxElo = Math.min(3000, myElo + 150);
+    const rangeLabel = document.getElementById('aiSearchRangeLabel');
+    if (rangeLabel) {
+      rangeLabel.textContent = `${minElo} – ${maxElo} ELO`;
+    }
+
+    if (paHeaderBadge) {
+      paHeaderBadge.textContent = isCasual
+        ? '☕ Mode: Casual (Click "Casual" Again to Use Rating)'
+        : '🏛️ Mode: Rated (All Games Use Rating)';
+      paHeaderBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
+      paHeaderBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
+    }
+    if (paCardBadge) {
+      paCardBadge.textContent = isCasual
+        ? '☕ All Games: Casual (Click "Casual" Again for Rated)'
+        : '🏛️ All Games: Rated';
+      paCardBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
+      paCardBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
+    }
+    [paHeaderBtn, paCardBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.textContent = 'Casual';
+      btn.classList.toggle('btn-warning', isCasual);
+      btn.classList.toggle('btn-primary', !isCasual);
+    });
+    if (aiRateBadge) {
+      aiRateBadge.textContent = isCasual ? '☕ Casual' : '🏛️ Rated';
+      aiRateBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
+      aiRateBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
+    }
+    if (matchedMeta) {
+      matchedMeta.textContent = isCasual
+        ? `☕ Casual Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`
+        : `🏛️ Rated Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`;
+      matchedMeta.style.color = isCasual ? '#fbbf24' : '#34d399';
+    }
+  }
+  window.syncPlayerAdminCasualUI = syncPlayerAdminCasualUI;
+
   function setGameRateMode(mode) {
     const cleanMode = mode === 'casual' || mode === 'unrated' ? 'casual' : 'rated';
     state.rateMode = cleanMode;
@@ -7447,13 +7500,121 @@ function initEventListeners() {
     });
     const rateSelect = document.getElementById('gameRateSelect');
     if (rateSelect) rateSelect.value = cleanMode;
+    syncPlayerAdminCasualUI();
     updatePlayerBars();
     showFideGameResultBanner(
       cleanMode === 'casual'
-        ? '⚪ Match Mode set to Unrated (No ELO Rating Change)'
-        : '🏛️ Match Mode set to Rated (Official FIDE ELO Rated Match)'
+        ? '☕ Casual Mode Active — Click "Casual" in Player Admin again so all games use rating!'
+        : '🏛️ Rated Mode Active — All games use rating (until "Casual" is clicked in Player Admin)!'
     );
   }
+
+  function togglePlayerAdminCasualBtn() {
+    const nextMode = state.rateMode === 'casual' ? 'rated' : 'casual';
+    setGameRateMode(nextMode);
+    const paNotice = document.getElementById('playerAdminStatusNotice');
+    if (paNotice) {
+      paNotice.textContent =
+        nextMode === 'casual'
+          ? '☕ "Casual" clicked: Games are now Casual (Unrated). Click "Casual" again so all games use rating!'
+          : '🏛️ "Casual" clicked again: All games now use rating (Rated) until you click "Casual" again!';
+      paNotice.classList.remove('hidden');
+    }
+  }
+  window.togglePlayerAdminCasualBtn = togglePlayerAdminCasualBtn;
+
+  const AI_SEARCH_CANDIDATE_POOL = [
+    { name: 'Steelyman1', offset: -14 },
+    { name: 'Djadja11', offset: 38 },
+    { name: 'dandoc', offset: 40 },
+    { name: 'Alex_Rapid', offset: 100 },
+    { name: 'ClubTactician', offset: -85 },
+    { name: 'KnightRider_99', offset: -50 },
+    { name: 'FideChallenger', offset: 135 },
+    { name: 'Grandmaster_Prep', offset: 150 },
+    { name: 'TempoPlayer_1', offset: -100 },
+    { name: 'BishopPair_Pro', offset: 75 }
+  ];
+  let aiSearchCandidateIdx = 0;
+
+  async function runAiSearchForPlayerWithinRatingRange(startMatch = true) {
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const minElo = Math.max(100, myElo - 100);
+    const maxElo = Math.min(3000, myElo + 150);
+
+    const rangeLabel = document.getElementById('aiSearchRangeLabel');
+    const matchedNameEl = document.getElementById('aiSearchMatchedPlayerName');
+    const matchedMetaEl = document.getElementById('aiSearchMatchedPlayerMeta');
+    const searchBtn = document.getElementById('aiSearchPlayerBtn');
+    if (rangeLabel) {
+      rangeLabel.textContent = `${minElo} – ${maxElo} ELO`;
+    }
+    if (searchBtn) {
+      searchBtn.textContent = '🔍 AI Searching (-100 / +150)...';
+    }
+
+    // Gather candidates from Open Seeks + Online People within [myElo - 100, myElo + 150]
+    const pool = [];
+    (STATIC_FALLBACK_STATE.challenges || []).forEach((ch) => {
+      const r = Number(ch.rating) || 1400;
+      if (r >= minElo && r <= maxElo && ch.username) {
+        pool.push({ name: ch.username, rating: r });
+      }
+    });
+    AI_SEARCH_CANDIDATE_POOL.forEach((cand) => {
+      const r = Math.max(minElo, Math.min(maxElo, myElo + cand.offset));
+      if (!pool.some((p) => p.name.toLowerCase() === cand.name.toLowerCase())) {
+        pool.push({ name: cand.name, rating: r });
+      }
+    });
+
+    const picked = pool[aiSearchCandidateIdx % pool.length] || { name: 'Steelyman1', rating: Math.max(minElo, Math.min(maxElo, myElo - 14)) };
+    aiSearchCandidateIdx += 1;
+
+    state.activeOnlinePerson = {
+      name: picked.name,
+      rating: picked.rating,
+      tc: state.timeControl || '15|10'
+    };
+    state.opponentPicked = true;
+    if (state.arenaGame) {
+      state.arenaGame.topPlayer = {
+        avatar: state.playerColor === 'b' ? '♔' : '♚',
+        name: picked.name,
+        rating: picked.rating
+      };
+    }
+
+    const isCasual = state.rateMode === 'casual';
+    if (matchedNameEl) {
+      matchedNameEl.textContent = `${picked.name} (${picked.rating} ELO)`;
+    }
+    if (matchedMetaEl) {
+      matchedMetaEl.textContent = isCasual
+        ? `☕ Casual Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`
+        : `🏛️ Rated Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`;
+      matchedMetaEl.style.color = isCasual ? '#fbbf24' : '#34d399';
+    }
+    if (searchBtn) {
+      searchBtn.textContent = '🔍 Search for Player';
+    }
+    syncPlayerAdminCasualUI();
+    updatePlayerBars();
+
+    if (startMatch) {
+      await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
+      showFideGameResultBanner(
+        `🤖 AI Found Player: ${picked.name} (${picked.rating} ELO • within ${minElo}–${maxElo} [-100/+150]) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} Match!`
+      );
+    }
+    return picked;
+  }
+  window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
+
+  document.getElementById('aiSearchPlayerBtn')?.addEventListener('click', () => {
+    runAiSearchForPlayerWithinRatingRange(true);
+  });
+  syncPlayerAdminCasualUI();
 
   document.querySelectorAll('.rate-mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -8200,6 +8361,7 @@ function initEventListeners() {
     }
 
     navigateTo('board');
+    const matchedOpp = await runAiSearchForPlayerWithinRatingRange(false);
     await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
@@ -8215,8 +8377,9 @@ function initEventListeners() {
     renderBoard();
     renderClocks();
     if (chosenColorCode !== 'b') {
+      const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
       showFideGameResultBanner(
-        `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — You are ⚪ White: move your White pieces first!`
+        `🤖 AI Matched Player: ${matchedOpp.name} (${matchedOpp.rating} ELO • within ${myElo - 100}–${myElo + 150}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} — Move your ⚪ White pieces first!`
       );
     }
   }
