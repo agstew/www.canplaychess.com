@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216z';
+      var LATEST_VER = '20261212notice';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -557,6 +557,11 @@ body:not(.is-admin) .admin-only {
       </div>
     </div>
   </header>
+
+  <div id="siteRepairNotice" role="status" aria-live="polite" style="position:sticky;top:0.65rem;z-index:1000;margin:0.75rem auto 0;max-width:1200px;width:calc(100% - 2rem);border:1.5px solid rgba(251,191,36,0.8);border-radius:12px;background:linear-gradient(135deg, rgba(120,53,15,0.96), rgba(146,64,14,0.96));box-shadow:0 8px 24px rgba(0,0,0,0.35);padding:0.75rem 3.25rem 0.75rem 1rem;color:#fff7ed;text-align:center;font-weight:800;">
+    <strong>Don't Worry!</strong> We are still open. We're doing repairs.
+    <button type="button" aria-label="Dismiss notice" onclick="document.getElementById('siteRepairNotice').remove()" style="position:absolute;right:0.7rem;top:50%;transform:translateY(-50%);border:0;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;width:2rem;height:2rem;font-size:1.1rem;line-height:1;cursor:pointer;">&times;</button>
+  </div>
 
   <main id="app-root" class="container">
     <div id="authenticatedApp" class="hidden" hidden></div>
