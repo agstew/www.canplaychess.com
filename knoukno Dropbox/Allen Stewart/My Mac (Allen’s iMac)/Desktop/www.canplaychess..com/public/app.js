@@ -9261,16 +9261,12 @@ function initEventListeners() {
       'https://canplaychess.com/cookie-policy.html'
     ];
     try {
-      await fetch('https://api.indexnow.org/indexnow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify({
-          host: 'canplaychess.com',
-          key: 'b8e4c2a9f1d3476589a0b1c2d3e4f5a6',
-          keyLocation: 'https://canplaychess.com/b8e4c2a9f1d3476589a0b1c2d3e4f5a6.txt',
-          urlList: urls
-        })
-      }).catch(() => {});
+      if (isManual) {
+        await fetch('https://api.indexnow.org/indexnow?url=' + encodeURIComponent(urls[0]) + '&key=b8e4c2a9f1d3476589a0b1c2d3e4f5a6', {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(() => {});
+      }
     } catch (e) {
       // ignore CORS in browser
     }
