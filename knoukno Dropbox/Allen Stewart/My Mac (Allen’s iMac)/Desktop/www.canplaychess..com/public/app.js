@@ -1820,6 +1820,7 @@ function showBoardAfterPlayerMatched(matched = true) {
       }
       if (boardFrame) {
         boardFrame.classList.remove('hidden');
+        boardFrame.style.removeProperty('display');
         boardFrame.style.gridColumn = '2';
         boardFrame.style.gridRow = '1';
         boardFrame.style.justifySelf = 'start';
@@ -1869,6 +1870,7 @@ function showBoardAfterPlayerMatched(matched = true) {
       }
       if (boardFrame) {
         boardFrame.classList.add('hidden');
+        boardFrame.style.setProperty('display', 'none', 'important');
         boardFrame.style.gridColumn = '';
         boardFrame.style.gridRow = '';
       }
@@ -2644,6 +2646,9 @@ const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', '
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
+  if (viewName === 'board') {
+    viewName = 'arena';
+  }
   if (viewName === 'online') {
     viewName = 'players';
   }
@@ -2901,7 +2906,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216g#${item.route}`,
+            href: `?v=20261216h#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -8397,7 +8402,7 @@ function initEventListeners() {
       state.socket.emit('find_match', { timeControl: tc, rateMode: state.rateMode });
     }
 
-    navigateTo('board');
+    navigateTo('arena');
     const matchedOpp = await runAiSearchForPlayerWithinRatingRange(false);
     await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
     state.playerColor = chosenColorCode;
@@ -8553,7 +8558,7 @@ function initEventListeners() {
     state.activeOnlinePerson = { name: aiTitle, rating: aiElo, tc };
     state.playerColor = chosenColor;
     state.boardOrientation = chosenColor;
-    navigateTo('board');
+    navigateTo('arena');
     await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColor });
     showBoardAfterPlayerMatched(true);
     if (state.arenaGame) {

@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216g';
+      var LATEST_VER = '20261216h';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -140,9 +140,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261216g" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216g" />
-  <link rel="stylesheet" href="./styles.css?v=20261216g" />
+  <link rel="preload" href="./styles.css?v=20261216h" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216h" />
+  <link rel="stylesheet" href="./styles.css?v=20261216h" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -396,16 +396,18 @@ body:not(.is-admin) .admin-only {
       var boardWrapper = document.getElementById('activeBoardWrapper');
       var boardFrame = document.getElementById('activeBoardFrame');
       var leftBox = document.getElementById('boardLeftPlayersBox');
-      var showBoard = route === 'arena' || route === 'board' || route === 'players' || route === 'play-ai';
-      if (boardWrapper && (targetView === 'arena' || route === 'play-ai')) {
-        boardWrapper.classList.remove('hidden', 'board-closed-mode');
-        boardWrapper.classList.add('board-page-mode');
+      var showBoard = route === 'arena' || route === 'board';
+      if (boardWrapper) {
+        boardWrapper.classList.toggle('board-page-mode', showBoard);
+        boardWrapper.classList.toggle('board-closed-mode', !showBoard);
       }
-      if (boardFrame && (targetView === 'arena' || route === 'play-ai')) {
-        boardFrame.classList.remove('hidden');
+      if (boardFrame) {
+        boardFrame.classList.toggle('hidden', !showBoard);
+        boardFrame.style.display = showBoard ? '' : 'none';
       }
-      if (leftBox && (targetView === 'arena' || route === 'play-ai')) {
-        leftBox.classList.remove('hidden');
+      if (leftBox) {
+        leftBox.classList.toggle('hidden', !showBoard);
+        leftBox.style.display = showBoard ? 'flex' : 'none';
       }
       document.querySelectorAll('[data-route]').forEach(function(b) {
         var match = b.getAttribute('data-route') === route || (route === 'board' && b.getAttribute('data-route') === 'arena');
@@ -2856,6 +2858,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261216g"></script>
+  <script type="module" src="./app.js?v=20261216h"></script>
 </body>
 </html>
