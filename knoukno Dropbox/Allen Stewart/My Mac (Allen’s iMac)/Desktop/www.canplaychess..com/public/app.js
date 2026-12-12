@@ -3347,13 +3347,20 @@ function applyGameReviewStep(targetStepIdx) {
 
 function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
   const topThinkingBadge = document.getElementById('topAiThinkingBadge');
-  let rem = 10;
+  const fullSecs = state.initialSeconds || 900;
+  let rem = 5;
+  // Not part of the match timer: keep match timer stopped at full time during the 5-second stop
+  state.timerRunning = false;
+  state.whiteTime = fullSecs;
+  state.blackTime = fullSecs;
+  renderClocks();
+
   if (topThinkingBadge) {
     topThinkingBadge.textContent = `⏳ AI (White) moves in ${rem}s`;
     topThinkingBadge.classList.remove('hidden');
   }
   showFideGameResultBanner(
-    `⏳ ${oppTitle} (⚪ White) waiting 10s before 1st move (${rem}s)... You can also move any piece now!`
+    `⏳ ${oppTitle} (⚪ White) stopping for 5s before 1st move (${rem}s — not part of match timer)...`
   );
 
   const iv = setInterval(() => {
@@ -3367,6 +3374,12 @@ function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
       topThinkingBadge?.classList.add('hidden');
       return;
     }
+    // Keep match timer untouched during the 5-second stop
+    state.timerRunning = false;
+    state.whiteTime = fullSecs;
+    state.blackTime = fullSecs;
+    renderClocks();
+
     rem -= 1;
     if (rem > 0) {
       if (topThinkingBadge) {
@@ -3374,7 +3387,7 @@ function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
         topThinkingBadge.classList.remove('hidden');
       }
       showFideGameResultBanner(
-        `⏳ ${oppTitle} (⚪ White) waiting 10s before 1st move (${rem}s)... You can also move any piece now!`
+        `⏳ ${oppTitle} (⚪ White) stopping for 5s before 1st move (${rem}s — not part of match timer)...`
       );
       return;
     }
@@ -3399,11 +3412,16 @@ function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
           state.arenaGame.history = state.chess.history();
           state.arenaGame.lastMove = state.lastMove;
         }
+        state.whiteTime = fullSecs;
+        state.blackTime = fullSecs;
+        state.timerGoClicked = true;
+        state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
+        ensureClockTickerRunning();
         playChessMoveSound('move');
         renderBoard();
         renderClocks();
         showFideGameResultBanner(
-          `♟︎ ${oppTitle} (⚪ White) waited 10s and played ${wMove.san} — Your Turn! Move your ⚫ Black pieces!`
+          `♟︎ ${oppTitle} (⚪ White) played ${wMove.san} — Your Turn! Move your ⚫ Black pieces!`
         );
       }
     }
@@ -8164,9 +8182,13 @@ function initEventListeners() {
     await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
-    state.timerGoClicked = true;
-    state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
-    ensureClockTickerRunning();
+    if (chosenColorCode !== 'b') {
+      state.timerGoClicked = true;
+      state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
+      ensureClockTickerRunning();
+    } else {
+      state.timerRunning = false;
+    }
     showBoardAfterPlayerMatched(true);
     updatePlayerBars();
     renderBoard();
@@ -8324,11 +8346,14 @@ function initEventListeners() {
       updatePlayerBars();
       renderBoard();
     }
-    state.timerGoClicked = true;
-    state.timerRunning = true;
-    resetAndStartClocks();
     if (chosenColor !== 'b') {
+      state.timerGoClicked = true;
+      state.timerRunning = true;
+      resetAndStartClocks();
       showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'}) — You are ⚪ White: move your White pieces first!`);
+    } else {
+      state.timerRunning = false;
+      renderClocks();
     }
   });
 
