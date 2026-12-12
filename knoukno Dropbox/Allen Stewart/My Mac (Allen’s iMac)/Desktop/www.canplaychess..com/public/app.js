@@ -1787,7 +1787,7 @@ function showBoardAfterPlayerMatched(matched = true) {
   const boardFrame = document.getElementById('activeBoardFrame');
   const leftPlayersBox = document.getElementById('boardLeftPlayersBox');
   const peopleBox = document.getElementById('boardRightPeopleBox');
-  const isPlayersTab = AppState.currentView === 'players';
+  const isPlayersTab = AppState.currentView === 'players' || AppState.currentView === 'play-ai';
   if (hubSection) hubSection.classList.add('hidden');
   if (setupGrid) setupGrid.classList.add('hidden');
   if (leftPlayersBox) {

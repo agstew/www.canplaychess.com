@@ -118,9 +118,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215m" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215m" />
-  <link rel="stylesheet" href="./styles.css?v=20261215m" />
+  <link rel="preload" href="./styles.css?v=20261215n" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215n" />
+  <link rel="stylesheet" href="./styles.css?v=20261215n" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -2656,16 +2656,20 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
-        <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:1rem;">
+        <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(56,189,248,0.45);border-radius:10px;padding:1rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.55rem;">
+            <div>
+              <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
+              <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
+            </div>
+          </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
             <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
               <label for="playAiTimerSelect" style="font-size:0.8rem;font-weight:700;color:#94a3b8;margin:0;">⏱️ Timer:</label>
               <select id="playAiTimerSelect" class="input-select online-page-tc-select" style="margin:0;width:auto;min-width:170px;padding:0.32rem 0.55rem;font-size:0.82rem;">
-                <optgroup label="🚀 0 – 2 Mins (Bullet)">
-                  <option value="0|5">🚀 0 | 5 (0 min + 5s)</option>
+                <optgroup label="🚀 Bullet">
                   <option value="1|0">🚀 1 min (Bullet)</option>
                   <option value="1|1">🚀 1 | 1 (Bullet)</option>
-                  <option value="2|0">🚀 2 mins (Bullet)</option>
                   <option value="2|1">🚀 2 | 1 (Bullet)</option>
                 </optgroup>
                 <optgroup label="⚡ Blitz">
@@ -2686,8 +2690,8 @@ body:not(.is-admin) .admin-only {
                 </optgroup>
               </select>
               <div id="playAiCustomTcRow" style="display:inline-flex;gap:0.25rem;align-items:center;">
-                <input type="number" id="playAiCustomMins" class="input-text" min="0" max="180" value="2" placeholder="Mins" title="Custom Minutes (0–180)" style="margin:0;width:58px;padding:0.26rem 0.4rem;font-size:0.78rem;" />
-                <input type="number" id="playAiCustomInc" class="input-text" min="0" max="180" value="0" placeholder="+Sec" title="Custom Increment Seconds" style="margin:0;width:54px;padding:0.26rem 0.4rem;font-size:0.78rem;" />
+                <input type="number" id="playAiCustomMins" class="input-text" min="1" max="180" value="10" placeholder="Mins" title="Custom Minutes" style="margin:0;width:58px;padding:0.26rem 0.4rem;font-size:0.78rem;" />
+                <input type="number" id="playAiCustomInc" class="input-text" min="0" max="180" value="5" placeholder="+Sec" title="Custom Increment Seconds" style="margin:0;width:54px;padding:0.26rem 0.4rem;font-size:0.78rem;" />
                 <button type="button" id="playAiSetCustomTcBtn" class="btn btn-xs btn-primary">⚙️ Custom</button>
               </div>
 
@@ -2747,6 +2751,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215m"></script>
+  <script type="module" src="./app.js?v=20261215n"></script>
 </body>
 </html>
