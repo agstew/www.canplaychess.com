@@ -3345,6 +3345,71 @@ function applyGameReviewStep(targetStepIdx) {
   renderBoard();
 }
 
+function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
+  const topThinkingBadge = document.getElementById('topAiThinkingBadge');
+  let rem = 10;
+  if (topThinkingBadge) {
+    topThinkingBadge.textContent = `⏳ AI (White) moves in ${rem}s`;
+    topThinkingBadge.classList.remove('hidden');
+  }
+  showFideGameResultBanner(
+    `⏳ ${oppTitle} (⚪ White) waiting 10s before 1st move (${rem}s)... You can also move any piece now!`
+  );
+
+  const iv = setInterval(() => {
+    if (
+      state.aiThinkAbortId !== abortId ||
+      state.chess.history().length > 0 ||
+      state.chess.isGameOver() ||
+      state.arenaGame?.isGameOver
+    ) {
+      clearInterval(iv);
+      topThinkingBadge?.classList.add('hidden');
+      return;
+    }
+    rem -= 1;
+    if (rem > 0) {
+      if (topThinkingBadge) {
+        topThinkingBadge.textContent = `⏳ AI (White) moves in ${rem}s`;
+        topThinkingBadge.classList.remove('hidden');
+      }
+      showFideGameResultBanner(
+        `⏳ ${oppTitle} (⚪ White) waiting 10s before 1st move (${rem}s)... You can also move any piece now!`
+      );
+      return;
+    }
+    clearInterval(iv);
+    topThinkingBadge?.classList.add('hidden');
+    if (state.aiThinkAbortId !== abortId || state.chess.history().length > 0 || state.chess.isGameOver()) {
+      return;
+    }
+    const whiteBest =
+      computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+    if (whiteBest) {
+      const wMove = state.chess.move({
+        from: whiteBest.from,
+        to: whiteBest.to,
+        promotion: whiteBest.promotion || 'q'
+      });
+      if (wMove) {
+        STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
+        state.lastMove = { from: wMove.from, to: wMove.to };
+        if (state.arenaGame) {
+          state.arenaGame.fen = state.chess.fen();
+          state.arenaGame.history = state.chess.history();
+          state.arenaGame.lastMove = state.lastMove;
+        }
+        playChessMoveSound('move');
+        renderBoard();
+        renderClocks();
+        showFideGameResultBanner(
+          `♟︎ ${oppTitle} (⚪ White) waited 10s and played ${wMove.san} — Your Turn! Move your ⚫ Black pieces!`
+        );
+      }
+    }
+  }, 1000);
+}
+
 async function startNewBackendArenaGame(options = {}) {
   const forceNew = Boolean(options && options.forceNew);
   if (AppState.currentView !== 'board' && AppState.currentView !== 'arena') {
@@ -3421,7 +3486,12 @@ async function startNewBackendArenaGame(options = {}) {
     resetAndStartClocks();
     renderBoard();
     const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
-    showFideGameResultBanner(`♟︎ Match Ready vs ${oppTitle} (${state.timeControl || '15|10'}) — Click or drag any piece to move first!`);
+    if (prefColor === 'b' && state.chess.turn() === 'w' && state.mode !== 'local') {
+      const myStartAbortId = state.aiThinkAbortId;
+      scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, myStartAbortId);
+    } else {
+      showFideGameResultBanner(`♟︎ Match Ready vs ${oppTitle} (${state.timeControl || '15|10'}) — You are ⚪ White: click or drag any White piece to move first!`);
+    }
   } catch (err) {
     state.aiThinking = false;
     appendChatSystemMessage(`Error starting Arena game: ${err.message}`);
@@ -8101,14 +8171,11 @@ function initEventListeners() {
     updatePlayerBars();
     renderBoard();
     renderClocks();
-    const lastHist = state.chess.history();
-    const openingNote =
-      chosenColorCode === 'b' && lastHist.length > 0
-        ? `Stockfish 16.1 AI (⚪ White) played ${lastHist[lastHist.length - 1]} — Your Turn! Move your ⚫ Black pieces!`
-        : `Board Ready! Move your ${chosenColorCode === 'w' ? '⚪ White' : '⚫ Black'} pieces or play vs Stockfish 16.1 AI while searching!`;
-    showFideGameResultBanner(
-      `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — ${openingNote}`
-    );
+    if (chosenColorCode !== 'b') {
+      showFideGameResultBanner(
+        `🔍 Searching for a player (${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}) — You are ⚪ White: move your White pieces first!`
+      );
+    }
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
@@ -8260,7 +8327,9 @@ function initEventListeners() {
     state.timerGoClicked = true;
     state.timerRunning = true;
     resetAndStartClocks();
-    showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'})!`);
+    if (chosenColor !== 'b') {
+      showFideGameResultBanner(`🤖 Match Started vs ${aiTitle} (${state.rateMode === 'casual' ? 'Unrated' : aiElo + ' FIDE'}) — You are ⚪ White: move your White pieces first!`);
+    }
   });
 
   // 🤖 AI Timer (0 - 2 Mins / 0s - 120s) Controls
