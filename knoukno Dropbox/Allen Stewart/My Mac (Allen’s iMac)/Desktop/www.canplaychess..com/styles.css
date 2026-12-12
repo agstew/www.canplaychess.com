@@ -801,8 +801,8 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-frame.standalone-board-frame {
-  max-width: min(100%, calc(var(--board-custom-size, 560px) + 56px));
-  width: calc(var(--board-custom-size, 560px) + 56px);
+  max-width: min(100%, calc(var(--board-custom-size, 720px) + 56px));
+  width: calc(var(--board-custom-size, 720px) + 56px);
   min-width: 0;
   margin: 0 auto;
   padding: 8px;
@@ -1203,7 +1203,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   justify-content: center;
   gap: 6px;
   width: 100%;
-  max-width: min(100%, calc(var(--board-custom-size, 560px) + 38px));
+  max-width: min(100%, calc(var(--board-custom-size, 720px) + 38px));
   margin: 0 auto;
 }
 
@@ -1274,12 +1274,12 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .board-square-wrap {
   position: relative;
-  width: var(--board-custom-size, 560px);
-  height: var(--board-custom-size, 560px);
-  min-width: var(--board-custom-size, 560px);
-  min-height: var(--board-custom-size, 560px);
-  max-width: var(--board-custom-size, 560px);
-  max-height: var(--board-custom-size, 560px);
+  width: var(--board-custom-size, 720px);
+  height: var(--board-custom-size, 720px);
+  min-width: var(--board-custom-size, 720px);
+  min-height: var(--board-custom-size, 720px);
+  max-width: var(--board-custom-size, 720px);
+  max-height: var(--board-custom-size, 720px);
   flex-shrink: 0;
   margin: 0 auto;
   aspect-ratio: 1 / 1;

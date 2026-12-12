@@ -1901,9 +1901,9 @@ function showBoardAfterPlayerMatched(matched = true) {
   }
   if (matched) {
     if (typeof window.applyCustomBoardSize === 'function') {
-      const rawPx = Number(localStorage.getItem('canplaychess_board_size')) || 560;
-      const savedPx = rawPx <= 360 ? 560 : rawPx;
-      window.applyCustomBoardSize(Math.max(240, Math.min(640, savedPx)));
+      const rawPx = Number(localStorage.getItem('canplaychess_board_size')) || 720;
+      const savedPx = rawPx < 720 ? 720 : rawPx;
+      window.applyCustomBoardSize(Math.max(360, Math.min(840, savedPx)));
     }
     updatePlayerBars();
     renderBoard();
@@ -2910,7 +2910,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216m#${item.route}`,
+            href: `?v=20261216n#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -6520,10 +6520,10 @@ function initEventListeners() {
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
 
-  // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 560px, Range 240px to 640px)
-  const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 560;
-  const upgradedSavedSize = rawSavedSize <= 360 ? 560 : rawSavedSize;
-  let currentBoardSizePx = Math.max(240, Math.min(640, upgradedSavedSize > 640 ? 560 : upgradedSavedSize));
+  // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 720px, Range 360px to 840px)
+  const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 720;
+  const upgradedSavedSize = rawSavedSize < 720 ? 720 : rawSavedSize;
+  let currentBoardSizePx = Math.max(360, Math.min(840, upgradedSavedSize > 840 ? 720 : upgradedSavedSize));
 
   function syncBoardSizeBadge() {
     const wrap = document.getElementById('boardSquareWrap') || document.querySelector('.board-square-wrap');
@@ -6537,7 +6537,7 @@ function initEventListeners() {
   }
 
   function applyCustomBoardSize(newSizePx) {
-    const clamped = Math.max(240, Math.min(640, Math.round(Number(newSizePx) || 560)));
+    const clamped = Math.max(360, Math.min(840, Math.round(Number(newSizePx) || 720)));
     currentBoardSizePx = clamped;
     try {
       localStorage.setItem('canplaychess_board_size', String(clamped));
@@ -6592,7 +6592,7 @@ function initEventListeners() {
     resizeHandle.hidden = true;
     resizeHandle.style.display = 'none';
   }
-  applyCustomBoardSize(currentBoardSizePx || 560);
+  applyCustomBoardSize(currentBoardSizePx || 720);
 
   document.getElementById('backMoveBtn')?.addEventListener('click', () => {
     const curIdx = typeof state.reviewStepIdx === 'number' ? state.reviewStepIdx : 0;
