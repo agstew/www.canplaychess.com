@@ -3,17 +3,17 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import * as Clarity from '@microsoft/react-native-clarity';
 
 Clarity.initialize('zrjt082290', {
-  logLevel: Clarity.LogLevel.Verbose, // Set "LogLevel.Verbose" value while testing to debug initialization issues.
+  logLevel: Clarity.LogLevel.None,
 });
 Clarity.initialize('fwof4hmuvb', {
-  logLevel: Clarity.LogLevel.Verbose,
+  logLevel: Clarity.LogLevel.None,
 });
 
 var ClarityPlugin = (typeof window !== 'undefined' && window.ClarityPlugin) || Clarity;
 var success = function(message) {};
 var failure = function(message) {};
 let clarityConfig = {
-  logLevel: ClarityPlugin.LogLevel.Verbose, // Set "LogLevel.Verbose" value while testing to debug initialization issues.
+  logLevel: ClarityPlugin.LogLevel.None,
   allowMeteredNetworkUsage: true
 };
 
@@ -2904,7 +2904,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261215v#${item.route}`,
+            href: `?v=20261215w#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7523,6 +7523,25 @@ function initEventListeners() {
   }
   window.togglePlayerAdminCasualBtn = togglePlayerAdminCasualBtn;
 
+  // 🌐 Play Online People Directory Box & List (Registered, Wants a Game, Played a Match)
+  let currentPeopleFilter = 'all';
+  let currentOnlinePageTc = '15|10';
+  let currentOnlinePageColor = '⚪ White';
+  let currentOnlinePageRating = 'all';
+  const personColorOverrides = new Map();
+  const personTcOverrides = new Map();
+  const personRatingOverrides = new Map();
+  const deletedOnlinePeople = new Set();
+  const RATING_CYCLES = [1400, 1550, 1750, 1950, 2200, 2400, 2600, 2800, 3000];
+  const EXTRA_ONLINE_PEOPLE = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cpc_player_friends_list') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+      return [];
+    }
+  })();
+
   const AI_SEARCH_CANDIDATE_POOL = [
     { name: 'Steelyman1', offset: -14 },
     { name: 'Djadja11', offset: 38 },
@@ -7752,25 +7771,6 @@ function initEventListeners() {
     navigateTo('players');
     renderOnlinePeopleDirectory();
   });
-
-  // 🌐 Play Online People Directory Box & List (Registered, Wants a Game, Played a Match)
-  let currentPeopleFilter = 'all';
-  let currentOnlinePageTc = '15|10';
-  let currentOnlinePageColor = '⚪ White';
-  let currentOnlinePageRating = 'all';
-  const personColorOverrides = new Map();
-  const personTcOverrides = new Map();
-  const personRatingOverrides = new Map();
-  const deletedOnlinePeople = new Set();
-  const RATING_CYCLES = [1400, 1550, 1750, 1950, 2200, 2400, 2600, 2800, 3000];
-  const EXTRA_ONLINE_PEOPLE = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('cpc_player_friends_list') || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch (e) {
-      return [];
-    }
-  })();
 
   async function saveStateToMongoDB(reasonLabel = 'Auto Sync', showNotice = false) {
     const activeFriends = EXTRA_ONLINE_PEOPLE.filter(

@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261215v';
+      var LATEST_VER = '20261215w';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -133,9 +133,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215v" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215v" />
-  <link rel="stylesheet" href="./styles.css?v=20261215v" />
+  <link rel="preload" href="./styles.css?v=20261215w" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215w" />
+  <link rel="stylesheet" href="./styles.css?v=20261215w" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1566,10 +1566,6 @@ body:not(.is-admin) .admin-only {
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
         <!-- On the Left Side of the Chessboard in the Center: AI Search for Player & Everybody List (-100 to +150 Rating) -->
         <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="AI Search for Player and Everybody List" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:265px;align-self:center;margin:auto 0;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;">
-            <strong style="font-size:0.88rem;color:#fbbf24;">🤖 AI Choose a Person</strong>
-            <span class="online-pill" id="aiSearchRateModeBadge" style="font-size:0.68rem;font-weight:800;border:1.5px solid #34d399;color:#34d399;">🏛️ Rated</span>
-          </div>
           <button type="button" id="aiSearchPlayerBtn" class="btn btn-xs btn-primary btn-block" style="font-weight:800;padding:0.38rem 0.5rem;">🔍 Search for Player</button>
 
           <!-- Everybody List Inside Left Box: Shows Rating & AI Choice of the Person -->
@@ -2803,6 +2799,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215v"></script>
+  <script type="module" src="./app.js?v=20261215w"></script>
 </body>
 </html>
