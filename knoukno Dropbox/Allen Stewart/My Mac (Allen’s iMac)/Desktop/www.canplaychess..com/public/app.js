@@ -1900,10 +1900,8 @@ function showBoardAfterPlayerMatched(matched = true) {
     boardFrame.classList.toggle('hidden', !matched);
   }
   if (matched) {
-    if (typeof window.applyCustomBoardSize === 'function') {
-      const rawPx = Number(localStorage.getItem('canplaychess_board_size')) || 720;
-      const savedPx = rawPx < 720 ? 720 : rawPx;
-      window.applyCustomBoardSize(Math.max(360, Math.min(840, savedPx)));
+    if (typeof window.applyResponsiveBoardSize === 'function') {
+      window.applyResponsiveBoardSize();
     }
     updatePlayerBars();
     renderBoard();
@@ -2910,7 +2908,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216n#${item.route}`,
+            href: `?v=20261216o#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -6520,10 +6518,16 @@ function initEventListeners() {
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
 
-  // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 720px, Range 360px to 840px)
-  const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 720;
-  const upgradedSavedSize = rawSavedSize < 720 ? 720 : rawSavedSize;
-  let currentBoardSizePx = Math.max(360, Math.min(840, upgradedSavedSize > 840 ? 720 : upgradedSavedSize));
+  // Responsive Chessboard Size — Automatically scales bigger when the browser screen / View gets bigger!
+  function computeViewportBoardSize() {
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    const availW = vw > 1100 ? vw - 590 : vw - 80;
+    const availH = vh - 120;
+    return Math.max(460, Math.min(1100, Math.round(Math.min(availW, availH))));
+  }
+
+  let currentBoardSizePx = computeViewportBoardSize();
 
   function syncBoardSizeBadge() {
     const wrap = document.getElementById('boardSquareWrap') || document.querySelector('.board-square-wrap');
@@ -6537,13 +6541,9 @@ function initEventListeners() {
   }
 
   function applyCustomBoardSize(newSizePx) {
-    const clamped = Math.max(360, Math.min(840, Math.round(Number(newSizePx) || 720)));
+    const clamped = Math.max(360, Math.min(1100, Math.round(Number(newSizePx) || computeViewportBoardSize())));
     currentBoardSizePx = clamped;
-    try {
-      localStorage.setItem('canplaychess_board_size', String(clamped));
-    } catch (e) {
-      // ignore
-    }
+    document.documentElement.style.setProperty('--board-custom-size', `${clamped}px`);
     const frame = document.getElementById('activeBoardFrame');
     const wrap = document.getElementById('boardSquareWrap') || document.querySelector('.board-square-wrap');
     const row = document.querySelector('.board-with-eval-row');
@@ -6572,8 +6572,23 @@ function initEventListeners() {
       badge.textContent = `${clamped}px`;
     }
   }
+
+  function applyResponsiveBoardSize() {
+    applyCustomBoardSize(computeViewportBoardSize());
+  }
   window.applyCustomBoardSize = applyCustomBoardSize;
+  window.applyResponsiveBoardSize = applyResponsiveBoardSize;
   window.syncBoardSizeBadge = syncBoardSizeBadge;
+
+  window.addEventListener('resize', () => {
+    applyResponsiveBoardSize();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    setTimeout(applyResponsiveBoardSize, 50);
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    setTimeout(applyResponsiveBoardSize, 50);
+  });
 
   document.getElementById('boardSmallerBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -6592,7 +6607,7 @@ function initEventListeners() {
     resizeHandle.hidden = true;
     resizeHandle.style.display = 'none';
   }
-  applyCustomBoardSize(currentBoardSizePx || 720);
+  applyResponsiveBoardSize();
 
   document.getElementById('backMoveBtn')?.addEventListener('click', () => {
     const curIdx = typeof state.reviewStepIdx === 'number' ? state.reviewStepIdx : 0;
