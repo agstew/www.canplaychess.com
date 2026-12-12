@@ -715,12 +715,7 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode #boardLeftPlayersBox {
-  display: flex !important;
-  grid-column: 1 !important;
-  justify-self: end !important;
-  align-self: center !important;
-  width: 245px !important;
-  margin: auto 0 !important;
+  display: none !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {

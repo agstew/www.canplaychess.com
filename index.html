@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216s';
+      var LATEST_VER = '20261216t';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -22,17 +22,9 @@
           window.location.replace(url.toString());
           return;
         }
-        if (url.searchParams.get('v') !== LATEST_VER) {
-          var lastReloaded = '';
-          try { lastReloaded = sessionStorage.getItem('cpc_ver_reloaded') || ''; } catch (err) {}
+        if (url.searchParams.get('v') !== LATEST_VER && window.history && window.history.replaceState) {
           url.searchParams.set('v', LATEST_VER);
-          if (lastReloaded !== LATEST_VER) {
-            try { sessionStorage.setItem('cpc_ver_reloaded', LATEST_VER); } catch (err) {}
-            window.location.replace(url.toString());
-            return;
-          } else if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', url.toString());
-          }
+          window.history.replaceState(null, '', url.toString());
         }
       } catch (e) {}
       var origAdd = window.addEventListener;
@@ -143,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216s" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216s" />
-  <link rel="stylesheet" href="./styles.css?v=20261216s" />
+  <link rel="preload" href="./styles.css?v=20261216t" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216t" />
+  <link rel="stylesheet" href="./styles.css?v=20261216t" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -235,13 +227,13 @@ body:not(.is-admin) .admin-only {
   margin: 0 auto !important;
   padding: 0.35rem 1rem !important;
 }
-.board-standalone-view.board-page-mode #boardLeftPlayersBox {
-  display: flex !important;
-  grid-column: 1 !important;
-  justify-self: end !important;
-  align-self: center !important;
-  width: auto !important;
-  margin: auto 0 !important;
+.board-standalone-view.board-page-mode #boardLeftPlayersBox,
+#boardLeftPlayersBox,
+#searchPlayerBlinkIcon,
+.cpc-four-color-blink-icon,
+.cpc-color-dot {
+  display: none !important;
+  animation: none !important;
 }
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
@@ -433,8 +425,8 @@ body:not(.is-admin) .admin-only {
         boardFrame.style.display = showBoard ? '' : 'none';
       }
       if (leftBox) {
-        leftBox.classList.toggle('hidden', !showBoard);
-        leftBox.style.display = showBoard ? 'flex' : 'none';
+        leftBox.classList.add('hidden');
+        leftBox.style.display = 'none';
       }
       document.querySelectorAll('[data-route]').forEach(function(b) {
         var match = b.getAttribute('data-route') === route || (route === 'board' && b.getAttribute('data-route') === 'arena');
@@ -1675,19 +1667,7 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: Spinning & Blinking Red, Blue, Yellow, Green Icon -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Searching Indicator" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:0.65rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:auto;align-self:center;margin:auto 0;">
-          <div style="display:flex;align-items:center;justify-content:center;gap:0.55rem;">
-            <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Spinning &amp; Blinking Red, Blue, Yellow, Green Icon"></span>
-            <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
-              <span class="cpc-color-dot red"></span>
-              <span class="cpc-color-dot blue"></span>
-              <span class="cpc-color-dot yellow"></span>
-              <span class="cpc-color-dot green"></span>
-            </div>
-          </div>
-
-          <!-- Hidden internal state elements preserved -->
+        <aside id="boardLeftPlayersBox" class="hidden" hidden style="display:none !important;">
           <div class="hidden" hidden style="display:none !important;">
             <span id="topAvatar">🤖</span>
             <strong id="topPlayerName">Stockfish 16.1 AI</strong>
@@ -2895,6 +2875,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216s"></script>
+  <script type="module" src="./app.js?v=20261216t"></script>
 </body>
 </html>
