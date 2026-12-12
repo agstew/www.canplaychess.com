@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    (function() {
+      var origAdd = window.addEventListener;
+      if (origAdd) {
+        window.addEventListener = function(type, listener, options) {
+          if (type === 'unload') type = 'pagehide';
+          return origAdd.call(this, type, listener, options);
+        };
+      }
+    })();
+  </script>
   <script type="importmap">
   {
     "imports": {
