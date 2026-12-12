@@ -2901,7 +2901,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216f#${item.route}`,
+            href: `?v=20261216g#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7559,6 +7559,10 @@ function initEventListeners() {
   window.renderEveryoneMatchmakingLists = renderEveryoneMatchmakingLists;
 
   async function runAiSearchForPlayerWithinRatingRange(startMatch = true) {
+    const leftBox = document.getElementById('boardLeftPlayersBox');
+    if (leftBox) {
+      leftBox.classList.remove('cpc-search-stopped');
+    }
     const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
     const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
     const minElo = Math.max(100, myElo - 100);
@@ -7566,7 +7570,7 @@ function initEventListeners() {
 
     const searchBtn = document.getElementById('aiSearchPlayerBtn');
     if (searchBtn) {
-      searchBtn.textContent = 'Searching for a Player...';
+      searchBtn.textContent = 'Search for a Player';
     }
 
     // Record this person who clicked "Search for a Player" into the list
@@ -7640,8 +7644,31 @@ function initEventListeners() {
   }
   window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
 
+  function stopAiSearchForPlayer() {
+    const leftBox = document.getElementById('boardLeftPlayersBox');
+    if (leftBox) {
+      leftBox.classList.add('cpc-search-stopped');
+    }
+    const searchBtn = document.getElementById('aiSearchPlayerBtn');
+    if (searchBtn) {
+      searchBtn.textContent = 'Search for a Player';
+    }
+    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim().toLowerCase();
+    const list = getClickedSearchPlayersList().filter(
+      (p) => String(p?.name || '').trim().toLowerCase() !== myName
+    );
+    saveClickedSearchPlayersList(list);
+    if (state.socket && state.socket.connected) {
+      state.socket.emit('cancel_match');
+    }
+  }
+  window.stopAiSearchForPlayer = stopAiSearchForPlayer;
+
   document.getElementById('aiSearchPlayerBtn')?.addEventListener('click', () => {
     runAiSearchForPlayerWithinRatingRange(true);
+  });
+  document.getElementById('aiStopSearchPlayerBtn')?.addEventListener('click', () => {
+    stopAiSearchForPlayer();
   });
   syncPlayerAdminCasualUI();
   renderEveryoneMatchmakingLists();
