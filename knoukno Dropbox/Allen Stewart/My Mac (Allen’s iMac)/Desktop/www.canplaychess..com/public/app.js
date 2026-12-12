@@ -1866,7 +1866,7 @@ function showBoardAfterPlayerMatched(matched = true) {
         leftPlayersBox.style.gridRow = '1';
         leftPlayersBox.style.justifySelf = 'end';
         leftPlayersBox.style.alignSelf = 'center';
-        leftPlayersBox.style.width = '245px';
+        leftPlayersBox.style.width = 'auto';
         leftPlayersBox.style.margin = 'auto 0';
       }
       if (boardFrame) {
@@ -2958,7 +2958,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216r#${item.route}`,
+            href: `?v=20261216s#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -6609,9 +6609,9 @@ function initEventListeners() {
     const badge = document.getElementById('boardSizeBadge');
     if (frame) {
       frame.style.setProperty('--board-custom-size', `${clamped}px`);
-      frame.style.width = `${clamped + 56}px`;
-      frame.style.minWidth = `${clamped + 56}px`;
-      frame.style.maxWidth = `${clamped + 56}px`;
+      frame.style.width = `${clamped + 16}px`;
+      frame.style.minWidth = `${clamped + 16}px`;
+      frame.style.maxWidth = `${clamped + 16}px`;
     }
     if (wrap) {
       wrap.style.setProperty('--board-custom-size', `${clamped}px`);
@@ -6624,8 +6624,8 @@ function initEventListeners() {
     }
     if (row) {
       row.style.setProperty('--board-custom-size', `${clamped}px`);
-      row.style.width = `${clamped + 38}px`;
-      row.style.maxWidth = `${clamped + 38}px`;
+      row.style.width = `${clamped}px`;
+      row.style.maxWidth = `${clamped}px`;
     }
     if (badge) {
       badge.textContent = `${clamped}px`;

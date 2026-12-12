@@ -801,8 +801,8 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-frame.standalone-board-frame {
-  max-width: min(100%, calc(var(--board-custom-size, 720px) + 56px));
-  width: calc(var(--board-custom-size, 720px) + 56px);
+  max-width: min(100%, calc(var(--board-custom-size, 720px) + 16px));
+  width: calc(var(--board-custom-size, 720px) + 16px);
   min-width: 0;
   margin: 0 auto;
   padding: 8px;
@@ -1201,9 +1201,9 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  gap: 6px;
+  gap: 0;
   width: 100%;
-  max-width: min(100%, calc(var(--board-custom-size, 720px) + 38px));
+  max-width: min(100%, var(--board-custom-size, 720px));
   margin: 0 auto;
 }
 

@@ -6,13 +6,14 @@
     "imports": {
       "@microsoft/react-native-clarity": "./vendor/react-native-clarity.js",
       "@microsoft/clarity": "./vendor/react-native-clarity.js",
+      "@popperjs/core": "https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/esm/index.js",
       "bootstrap.esm.min.js": "https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.esm.min.js"
     }
   }
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216r';
+      var LATEST_VER = '20261216s';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -142,9 +143,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216r" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216r" />
-  <link rel="stylesheet" href="./styles.css?v=20261216r" />
+  <link rel="preload" href="./styles.css?v=20261216s" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216s" />
+  <link rel="stylesheet" href="./styles.css?v=20261216s" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -239,22 +240,22 @@ body:not(.is-admin) .admin-only {
   grid-column: 1 !important;
   justify-self: end !important;
   align-self: center !important;
-  width: 245px !important;
+  width: auto !important;
   margin: auto 0 !important;
 }
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
 }
 :root {
-  --board-custom-size: clamp(480px, min(calc(100vw - 600px), calc(100vh - 125px)), 1100px);
+  --board-custom-size: clamp(480px, min(calc(100vw - 520px), calc(100vh - 120px)), 1100px);
 }
 .board-standalone-view.board-page-mode #activeBoardFrame {
   grid-column: 2 !important;
   justify-self: center !important;
   align-self: center !important;
   margin: 0 auto !important;
-  width: calc(var(--board-custom-size) + 56px) !important;
-  max-width: calc(var(--board-custom-size) + 56px) !important;
+  width: calc(var(--board-custom-size) + 16px) !important;
+  max-width: calc(var(--board-custom-size) + 16px) !important;
 }
 #boardSquareWrap {
   width: var(--board-custom-size) !important;
@@ -1672,10 +1673,10 @@ body:not(.is-admin) .admin-only {
         </aside>
       </div>
 
-      <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena, Play Online & Play AI -->
+      <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button, "X" Stop Button & Spinning/Blinking Red, Blue, Yellow, Green Icon -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.65rem;padding:0.85rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:245px;align-self:center;margin:auto 0;">
+        <!-- On the Left Side of the Chessboard in the Center: Spinning & Blinking Red, Blue, Yellow, Green Icon -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Searching Indicator" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:0.65rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:auto;align-self:center;margin:auto 0;">
           <div style="display:flex;align-items:center;justify-content:center;gap:0.55rem;">
             <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Spinning &amp; Blinking Red, Blue, Yellow, Green Icon"></span>
             <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
@@ -1684,13 +1685,6 @@ body:not(.is-admin) .admin-only {
               <span class="cpc-color-dot yellow"></span>
               <span class="cpc-color-dot green"></span>
             </div>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:0.4rem;width:100%;">
-            <button type="button" id="aiSearchPlayerBtn" class="btn btn-sm btn-primary" style="flex:1;font-weight:800;padding:0.5rem 0.6rem;display:flex;align-items:center;justify-content:center;gap:0.35rem;" onclick="if(window.runAiSearchForPlayerWithinRatingRange){window.runAiSearchForPlayerWithinRatingRange(true);}">
-              <span>Search for a Player</span>
-            </button>
-            <button type="button" id="aiStopSearchPlayerBtn" class="btn btn-sm btn-danger" title="Stop Search" aria-label="Stop Search" style="font-weight:900;padding:0.5rem 0.68rem;min-width:36px;background:#ef4444;border-color:#f87171;color:#ffffff;line-height:1;" onclick="if(window.stopAiSearchForPlayer){window.stopAiSearchForPlayer();}">X</button>
           </div>
 
           <!-- Hidden internal state elements preserved -->
@@ -1711,15 +1705,6 @@ body:not(.is-admin) .admin-only {
 
         <div id="activeBoardFrame" class="board-frame standalone-board-frame">
           <div class="board-with-eval-row">
-            <!-- Live Vertical Evaluation Bar (+1.4 / -0.8) Next to Chessboard -->
-            <div id="liveEvalBar" class="live-eval-bar" aria-label="Live Chess Engine Evaluation Bar (+1.4 / -0.8)" title="Live Vertical Evaluation Bar (+1.4 / -0.8)">
-              <span id="liveEvalTopScoreText" class="live-eval-top-score">-0.8</span>
-              <div id="liveEvalBlackFill" class="live-eval-black-fill" style="height:42%;"></div>
-              <div class="live-eval-mid-tick"></div>
-              <div id="liveEvalWhiteFill" class="live-eval-white-fill" style="height:58%;"></div>
-              <span id="liveEvalScoreText" class="live-eval-score">+1.4</span>
-            </div>
-
             <div class="board-square-wrap" id="boardSquareWrap">
               <div id="chessboard" class="chessboard theme-emerald" role="grid" aria-label="Chessboard"></div>
               <!-- Corner Resize Arrow (Drag or Click to make Board Bigger or Smaller) -->
@@ -2910,6 +2895,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216r"></script>
+  <script type="module" src="./app.js?v=20261216s"></script>
 </body>
 </html>
