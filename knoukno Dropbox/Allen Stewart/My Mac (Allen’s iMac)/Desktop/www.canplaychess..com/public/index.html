@@ -118,9 +118,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215d" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215d" />
-  <link rel="stylesheet" href="./styles.css?v=20261215d" />
+  <link rel="preload" href="./styles.css?v=20261215e" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215e" />
+  <link rel="stylesheet" href="./styles.css?v=20261215e" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -197,14 +197,14 @@ body:not(.is-admin) .admin-only {
 }
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: 250px auto 215px 250px !important;
-  justify-content: center !important;
+  grid-template-columns: 250px auto 215px 1fr !important;
+  justify-content: start !important;
   align-items: center !important;
   column-gap: 0.9rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.5rem !important;
+  padding: 0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px) !important;
 }
 .board-standalone-view.board-page-mode #boardLeftPlayersBox {
   display: flex !important;
@@ -229,15 +229,14 @@ body:not(.is-admin) .admin-only {
   grid-column: 3 !important;
   align-self: center !important;
   width: 215px !important;
-  margin: 0 !important;
+  margin: auto 0 !important;
 }
 .board-standalone-view.board-page-mode #adBannerBar {
   grid-column: 4 !important;
-  justify-self: start !important;
+  justify-self: end !important;
   align-self: center !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  width: 250px !important;
+  margin: auto 0 auto auto !important;
+  width: 255px !important;
   position: static !important;
 }
   </style>
@@ -2803,6 +2802,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215d"></script>
+  <script type="module" src="./app.js?v=20261215e"></script>
 </body>
 </html>

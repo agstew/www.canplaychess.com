@@ -1806,13 +1806,13 @@ function showBoardAfterPlayerMatched(matched) {
     const matchBox = document.getElementById('boardRightMatchControlsBox');
     if (matched) {
       boardWrapper.style.display = 'grid';
-      boardWrapper.style.gridTemplateColumns = '250px auto 215px 250px';
-      boardWrapper.style.justifyContent = 'center';
+      boardWrapper.style.gridTemplateColumns = '250px auto 215px 1fr';
+      boardWrapper.style.justifyContent = 'start';
       boardWrapper.style.alignItems = 'center';
       boardWrapper.style.columnGap = '0.9rem';
       boardWrapper.style.maxWidth = '100%';
       boardWrapper.style.width = '100%';
-      boardWrapper.style.padding = '0.25rem 0.5rem';
+      boardWrapper.style.padding = '0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px)';
       if (leftPlayersBox) {
         leftPlayersBox.style.display = 'flex';
         leftPlayersBox.style.gridColumn = '1';
@@ -1837,11 +1837,10 @@ function showBoardAfterPlayerMatched(matched) {
       }
       if (adBar) {
         adBar.style.gridColumn = '4';
-        adBar.style.justifySelf = 'start';
+        adBar.style.justifySelf = 'end';
         adBar.style.alignSelf = 'center';
-        adBar.style.marginLeft = '0';
-        adBar.style.marginRight = '0';
-        adBar.style.width = '250px';
+        adBar.style.margin = 'auto 0 auto auto';
+        adBar.style.width = '255px';
         adBar.style.position = 'static';
       }
     } else {
