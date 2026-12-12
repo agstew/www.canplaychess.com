@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216b';
+      var LATEST_VER = '20261216c';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -20,10 +20,9 @@
           window.location.replace(url.toString());
           return;
         }
-        if (url.searchParams.get('v') && url.searchParams.get('v') !== LATEST_VER) {
+        if (url.searchParams.get('v') !== LATEST_VER && window.history && window.history.replaceState) {
           url.searchParams.set('v', LATEST_VER);
-          window.location.replace(url.toString());
-          return;
+          window.history.replaceState(null, '', url.toString());
         }
       } catch (e) {}
       var origAdd = window.addEventListener;
@@ -133,9 +132,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261216b" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216b" />
-  <link rel="stylesheet" href="./styles.css?v=20261216b" />
+  <link rel="preload" href="./styles.css?v=20261216c" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216c" />
+  <link rel="stylesheet" href="./styles.css?v=20261216c" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -255,50 +254,79 @@ body:not(.is-admin) .admin-only {
   position: static !important;
 }
 
+@keyframes cpcSpinFourColors {
+  0% {
+    transform: rotate(0deg) scale(1);
+    box-shadow: 0 0 14px #ef4444, 0 0 24px rgba(239, 68, 68, 0.8);
+  }
+  25% {
+    transform: rotate(90deg) scale(1.08);
+    box-shadow: 0 0 14px #3b82f6, 0 0 24px rgba(59, 130, 246, 0.8);
+  }
+  50% {
+    transform: rotate(180deg) scale(1);
+    box-shadow: 0 0 14px #eab308, 0 0 24px rgba(234, 179, 8, 0.8);
+  }
+  75% {
+    transform: rotate(270deg) scale(1.08);
+    box-shadow: 0 0 14px #22c55e, 0 0 24px rgba(34, 197, 94, 0.8);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    box-shadow: 0 0 14px #ef4444, 0 0 24px rgba(239, 68, 68, 0.8);
+  }
+}
+
 @keyframes cpcBlinkFourColors {
   0%, 24% {
-    background: #ef4444;
-    border-color: #fca5a5;
-    box-shadow: 0 0 14px #ef4444, 0 0 26px rgba(239, 68, 68, 0.75);
-    color: #ffffff;
+    border-color: #ef4444;
+    filter: drop-shadow(0 0 8px #ef4444);
   }
   25%, 49% {
-    background: #3b82f6;
-    border-color: #93c5fd;
-    box-shadow: 0 0 14px #3b82f6, 0 0 26px rgba(59, 130, 246, 0.75);
-    color: #ffffff;
+    border-color: #3b82f6;
+    filter: drop-shadow(0 0 8px #3b82f6);
   }
   50%, 74% {
-    background: #eab308;
-    border-color: #fde047;
-    box-shadow: 0 0 14px #eab308, 0 0 26px rgba(234, 179, 8, 0.75);
-    color: #0f172a;
+    border-color: #eab308;
+    filter: drop-shadow(0 0 8px #eab308);
   }
   75%, 100% {
-    background: #22c55e;
-    border-color: #86efac;
-    box-shadow: 0 0 14px #22c55e, 0 0 26px rgba(34, 197, 94, 0.75);
-    color: #ffffff;
+    border-color: #22c55e;
+    filter: drop-shadow(0 0 8px #22c55e);
   }
 }
 
 @keyframes cpcDotBlink {
-  0%, 100% { opacity: 1; transform: scale(1.18); }
-  50% { opacity: 0.28; transform: scale(0.85); }
+  0%, 100% { opacity: 1; transform: scale(1.2); }
+  50% { opacity: 0.25; transform: scale(0.82); }
 }
 
 .cpc-four-color-blink-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
-  font-size: 1.05rem;
-  font-weight: 900;
-  animation: cpcBlinkFourColors 1.6s infinite steps(1, end);
+  background: conic-gradient(
+    #ef4444 0deg 90deg,
+    #3b82f6 90deg 180deg,
+    #eab308 180deg 270deg,
+    #22c55e 270deg 360deg
+  );
+  border: 2.5px solid #ffffff;
+  animation: cpcSpinFourColors 1.1s linear infinite, cpcBlinkFourColors 1.1s steps(1, end) infinite;
   flex-shrink: 0;
+  position: relative;
+}
+
+.cpc-four-color-blink-icon::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 2px solid #ffffff;
 }
 
 .cpc-color-dot {
@@ -307,10 +335,10 @@ body:not(.is-admin) .admin-only {
   height: 11px;
   border-radius: 50%;
 }
-.cpc-color-dot.red { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: cpcDotBlink 1.2s infinite 0s; }
-.cpc-color-dot.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; animation: cpcDotBlink 1.2s infinite 0.3s; }
-.cpc-color-dot.yellow { background: #eab308; box-shadow: 0 0 8px #eab308; animation: cpcDotBlink 1.2s infinite 0.6s; }
-.cpc-color-dot.green { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: cpcDotBlink 1.2s infinite 0.9s; }
+.cpc-color-dot.red { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: cpcDotBlink 1s infinite 0s; }
+.cpc-color-dot.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; animation: cpcDotBlink 1s infinite 0.25s; }
+.cpc-color-dot.yellow { background: #eab308; box-shadow: 0 0 8px #eab308; animation: cpcDotBlink 1s infinite 0.5s; }
+.cpc-color-dot.green { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: cpcDotBlink 1s infinite 0.75s; }
   </style>
   <script>
     window.togglePasswordVisibility = function(inputId, btnEl) {
@@ -1601,10 +1629,10 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena, Play Online & Play AI -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button with Blinking Red, Blue, Yellow, Green Icon -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.6rem;padding:0.85rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:235px;align-self:center;margin:auto 0;">
-          <div style="display:flex;align-items:center;justify-content:center;gap:0.45rem;">
-            <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Searching Icon (Blinks Red, Blue, Yellow, Green)">♟︎</span>
+        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button with Spinning & Blinking Red, Blue, Yellow, Green Icon -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.65rem;padding:0.85rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:235px;align-self:center;margin:auto 0;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:0.55rem;">
+            <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Spinning &amp; Blinking Red, Blue, Yellow, Green Icon"></span>
             <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
               <span class="cpc-color-dot red"></span>
               <span class="cpc-color-dot blue"></span>
@@ -2813,6 +2841,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261216b"></script>
+  <script type="module" src="./app.js?v=20261216c"></script>
 </body>
 </html>
