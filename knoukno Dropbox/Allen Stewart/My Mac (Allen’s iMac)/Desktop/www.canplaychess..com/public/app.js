@@ -2908,7 +2908,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216o#${item.route}`,
+            href: `?v=20261216p#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7670,14 +7670,21 @@ function initEventListeners() {
   window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
 
   function stopAiSearchForPlayer() {
-    const leftBox = document.getElementById('boardLeftPlayersBox');
-    if (leftBox) {
-      leftBox.classList.add('cpc-search-stopped');
+    // 1. Stop AI thinking, countdowns, and clocks
+    state.aiThinkAbortId = (state.aiThinkAbortId || 0) + 1;
+    state.aiThinking = false;
+    if (state.aiThinkTimerInterval) {
+      clearInterval(state.aiThinkTimerInterval);
+      state.aiThinkTimerInterval = null;
     }
-    const searchBtn = document.getElementById('aiSearchPlayerBtn');
-    if (searchBtn) {
-      searchBtn.textContent = 'Search for a Player';
+    state.timerRunning = false;
+    state.timerGoClicked = false;
+    if (state.clockInterval) {
+      clearInterval(state.clockInterval);
+      state.clockInterval = null;
     }
+
+    // 2. Remove player from search list and cancel socket matchmaking
     const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim().toLowerCase();
     const list = getClickedSearchPlayersList().filter(
       (p) => String(p?.name || '').trim().toLowerCase() !== myName
@@ -7686,6 +7693,40 @@ function initEventListeners() {
     if (state.socket && state.socket.connected) {
       state.socket.emit('cancel_match');
     }
+
+    // 3. Delete/reset everything about the board & active game
+    state.arenaGame = null;
+    state.arenaGameId = null;
+    state.activeOnlinePerson = null;
+    state.opponentPicked = false;
+    state.selectedSquare = null;
+    state.legalMovesForSelected = [];
+    state.lastMove = null;
+    state.chess.reset();
+    STATIC_FALLBACK_STATE.arenaChess.reset();
+
+    const chessEl = document.getElementById('chessboard');
+    if (chessEl) {
+      chessEl.innerHTML = '';
+    }
+    const boardFrame = document.getElementById('activeBoardFrame');
+    const leftBox = document.getElementById('boardLeftPlayersBox');
+    const matchBox = document.getElementById('boardRightMatchControlsBox');
+    if (boardFrame) {
+      boardFrame.classList.add('hidden');
+      boardFrame.style.setProperty('display', 'none', 'important');
+    }
+    if (leftBox) {
+      leftBox.classList.add('hidden', 'cpc-search-stopped');
+      leftBox.style.setProperty('display', 'none', 'important');
+    }
+    if (matchBox) {
+      matchBox.classList.add('hidden');
+      matchBox.style.setProperty('display', 'none', 'important');
+    }
+
+    showBoardAfterPlayerMatched(false);
+    navigateTo('players');
   }
   window.stopAiSearchForPlayer = stopAiSearchForPlayer;
 
