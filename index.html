@@ -118,9 +118,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215p" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215p" />
-  <link rel="stylesheet" href="./styles.css?v=20261215p" />
+  <link rel="preload" href="./styles.css?v=20261215q" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215q" />
+  <link rel="stylesheet" href="./styles.css?v=20261215q" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -278,16 +278,17 @@ body:not(.is-admin) .admin-only {
       var boardWrapper = document.getElementById('activeBoardWrapper');
       var boardFrame = document.getElementById('activeBoardFrame');
       var leftBox = document.getElementById('boardLeftPlayersBox');
-      var showBoard = route === 'arena' || route === 'board' || route === 'players' || route === 'play-ai';
-      if (boardWrapper && (targetView === 'arena' || route === 'play-ai')) {
-        boardWrapper.classList.remove('hidden', 'board-closed-mode');
-        boardWrapper.classList.add('board-page-mode');
+      var showBoard = route === 'arena' || route === 'board';
+      if (boardWrapper && targetView === 'arena') {
+        boardWrapper.classList.remove('hidden');
+        boardWrapper.classList.toggle('board-closed-mode', !showBoard);
+        boardWrapper.classList.toggle('board-page-mode', showBoard);
       }
-      if (boardFrame && (targetView === 'arena' || route === 'play-ai')) {
-        boardFrame.classList.remove('hidden');
+      if (boardFrame && targetView === 'arena') {
+        boardFrame.classList.toggle('hidden', !showBoard);
       }
-      if (leftBox && (targetView === 'arena' || route === 'play-ai')) {
-        leftBox.classList.remove('hidden');
+      if (leftBox && targetView === 'arena') {
+        leftBox.classList.toggle('hidden', !showBoard);
       }
       document.querySelectorAll('[data-route]').forEach(function(b) {
         var match = b.getAttribute('data-route') === route || (route === 'board' && b.getAttribute('data-route') === 'arena');
@@ -2750,6 +2751,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215p"></script>
+  <script type="module" src="./app.js?v=20261215q"></script>
 </body>
 </html>
