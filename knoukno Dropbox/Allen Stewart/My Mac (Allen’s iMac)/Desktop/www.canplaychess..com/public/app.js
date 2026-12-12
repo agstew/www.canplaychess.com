@@ -2905,7 +2905,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261215z#${item.route}`,
+            href: `?v=20261216a#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7594,7 +7594,9 @@ function initEventListeners() {
     const leftBody = document.getElementById('aiLeftPeopleListBody');
     const leftWrap = document.getElementById('aiLeftPeopleListWrap');
     if (leftWrap) {
-      leftWrap.style.display = everyone.length > 0 ? 'block' : 'none';
+      leftWrap.classList.add('hidden');
+      leftWrap.hidden = true;
+      leftWrap.style.setProperty('display', 'none', 'important');
     }
     if (leftBody) {
       if (everyone.length === 0) {

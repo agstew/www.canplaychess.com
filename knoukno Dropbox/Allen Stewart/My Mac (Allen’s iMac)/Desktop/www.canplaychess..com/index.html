@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261215z';
+      var LATEST_VER = '20261216a';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -133,9 +133,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215z" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215z" />
-  <link rel="stylesheet" href="./styles.css?v=20261215z" />
+  <link rel="preload" href="./styles.css?v=20261216a" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216a" />
+  <link rel="stylesheet" href="./styles.css?v=20261216a" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1548,8 +1548,8 @@ body:not(.is-admin) .admin-only {
         <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:255px;align-self:center;margin:auto 0;">
           <button type="button" id="aiSearchPlayerBtn" class="btn btn-sm btn-primary btn-block" style="font-weight:800;padding:0.48rem 0.65rem;">Search for a Player</button>
 
-          <!-- List of People Who Clicked "Search for a Player" (Matched by AI Following Rule: -100 to +150 Rating) -->
-          <div id="aiLeftPeopleListWrap" class="table-responsive" style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
+          <!-- Hidden List of People Who Clicked "Search for a Player" (Matched by AI Following Rule: -100 to +150 Rating) -->
+          <div id="aiLeftPeopleListWrap" class="table-responsive hidden" hidden style="display:none !important;">
             <table class="data-table compact-table" style="margin:0;font-size:0.72rem;">
               <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
                 <tr>
@@ -2758,6 +2758,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215z"></script>
+  <script type="module" src="./app.js?v=20261216a"></script>
 </body>
 </html>
