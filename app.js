@@ -7125,11 +7125,6 @@ function initEventListeners() {
     showAuthForm('register');
     document.getElementById('regUsername')?.focus();
   });
-  document.getElementById('landingOpenLoginBtn')?.addEventListener('click', () => {
-    showAuthForm('login');
-    document.getElementById('loginIdentifier')?.focus();
-  });
-
   document.getElementById('openLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
   document.getElementById('openRegisterBtn')?.addEventListener('click', () => showAuthForm('register'));
   document.getElementById('homeNavSignInBtn')?.addEventListener('click', () => {
