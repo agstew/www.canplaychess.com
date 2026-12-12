@@ -1780,138 +1780,94 @@ function showFideGameResultBanner(text) {
   }
 }
 
-function showBoardAfterPlayerMatched(matched) {
+function showBoardAfterPlayerMatched(matched = true) {
   const hubSection = document.getElementById('knouknonetHubSection');
   const setupGrid = document.getElementById('arenaSetupGrid');
   const boardWrapper = document.getElementById('activeBoardWrapper');
   const boardFrame = document.getElementById('activeBoardFrame');
   const leftPlayersBox = document.getElementById('boardLeftPlayersBox');
+  const peopleBox = document.getElementById('boardRightPeopleBox');
+  const isPlayersTab = AppState.currentView === 'players';
   if (hubSection) hubSection.classList.add('hidden');
   if (setupGrid) setupGrid.classList.add('hidden');
   if (leftPlayersBox) {
-    leftPlayersBox.classList.toggle('hidden', !matched);
+    leftPlayersBox.classList.remove('hidden');
   }
   if (boardWrapper) {
-    boardWrapper.classList.remove('hidden');
-    boardWrapper.classList.toggle('board-closed-mode', !matched);
-    boardWrapper.classList.toggle('board-page-mode', Boolean(matched));
+    boardWrapper.classList.remove('hidden', 'board-closed-mode');
+    boardWrapper.classList.add('board-page-mode');
     const rightCols = boardWrapper.querySelector('.board-right-side-columns');
     const adBar = document.getElementById('adBannerBar');
     const matchBox = document.getElementById('boardRightMatchControlsBox');
-    if (matched) {
-      boardWrapper.style.display = 'grid';
-      boardWrapper.style.gridTemplateColumns = '250px auto 215px 1fr';
-      boardWrapper.style.justifyContent = 'start';
-      boardWrapper.style.alignItems = 'center';
-      boardWrapper.style.columnGap = '0.9rem';
-      boardWrapper.style.maxWidth = '100%';
-      boardWrapper.style.width = '100%';
-      boardWrapper.style.padding = '0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px)';
-      if (leftPlayersBox) {
-        leftPlayersBox.style.display = 'flex';
-        leftPlayersBox.style.gridColumn = '1';
-        leftPlayersBox.style.alignSelf = 'center';
-        leftPlayersBox.style.width = '250px';
-        leftPlayersBox.style.margin = 'auto 0';
+    boardWrapper.style.display = 'grid';
+    boardWrapper.style.gridTemplateColumns = '250px auto 215px 1fr';
+    boardWrapper.style.justifyContent = 'start';
+    boardWrapper.style.alignItems = 'center';
+    boardWrapper.style.columnGap = '0.9rem';
+    boardWrapper.style.rowGap = '0.75rem';
+    boardWrapper.style.maxWidth = '100%';
+    boardWrapper.style.width = '100%';
+    boardWrapper.style.padding = '0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px)';
+    if (peopleBox) {
+      if (isPlayersTab) {
+        peopleBox.classList.remove('hidden');
+        peopleBox.style.setProperty('display', 'block', 'important');
+        peopleBox.style.gridColumn = '1 / -1';
+        peopleBox.style.gridRow = '1';
+        peopleBox.style.marginBottom = '0.35rem';
+      } else {
+        peopleBox.style.setProperty('display', 'none', 'important');
       }
-      if (boardFrame) {
-        boardFrame.style.gridColumn = '2';
-        boardFrame.style.justifySelf = 'start';
-        boardFrame.style.alignSelf = 'center';
-        boardFrame.style.margin = '0';
-      }
-      if (rightCols) {
-        rightCols.style.display = 'contents';
-      }
-      if (matchBox) {
-        matchBox.style.gridColumn = '3';
-        matchBox.style.alignSelf = 'center';
-        matchBox.style.margin = 'auto 0';
-        matchBox.style.width = '215px';
-      }
-      if (adBar) {
-        adBar.style.gridColumn = '4';
-        adBar.style.justifySelf = 'end';
-        adBar.style.alignSelf = 'center';
-        adBar.style.margin = 'auto 0 auto auto';
-        adBar.style.width = '255px';
-        adBar.style.position = 'static';
-      }
-    } else {
-      boardWrapper.style.display = '';
-      boardWrapper.style.gridTemplateColumns = '';
-      boardWrapper.style.alignItems = '';
-      boardWrapper.style.columnGap = '';
-      boardWrapper.style.maxWidth = '';
-      boardWrapper.style.width = '';
-      boardWrapper.style.padding = '';
-      if (leftPlayersBox) {
-        leftPlayersBox.style.display = '';
-        leftPlayersBox.style.gridColumn = '';
-        leftPlayersBox.style.alignSelf = '';
-      }
-      if (boardFrame) {
-        boardFrame.style.gridColumn = '';
-        boardFrame.style.justifySelf = '';
-        boardFrame.style.alignSelf = '';
-        boardFrame.style.margin = '';
-      }
-      if (rightCols) {
-        rightCols.style.display = '';
-      }
-      if (matchBox) {
-        matchBox.style.gridColumn = '';
-        matchBox.style.alignSelf = '';
-        matchBox.style.width = '';
-      }
-      if (adBar) {
-        adBar.style.gridColumn = '';
-        adBar.style.justifySelf = '';
-        adBar.style.alignSelf = '';
-        adBar.style.marginLeft = '';
-        adBar.style.marginRight = '';
-        adBar.style.width = '';
-        adBar.style.position = '';
-      }
+    }
+    const boardRow = isPlayersTab ? '2' : '1';
+    if (leftPlayersBox) {
+      leftPlayersBox.style.display = 'flex';
+      leftPlayersBox.style.gridColumn = '1';
+      leftPlayersBox.style.gridRow = boardRow;
+      leftPlayersBox.style.alignSelf = 'center';
+      leftPlayersBox.style.width = '250px';
+      leftPlayersBox.style.margin = 'auto 0';
+    }
+    if (boardFrame) {
+      boardFrame.classList.remove('hidden');
+      boardFrame.style.gridColumn = '2';
+      boardFrame.style.gridRow = boardRow;
+      boardFrame.style.justifySelf = 'start';
+      boardFrame.style.alignSelf = 'center';
+      boardFrame.style.margin = '0';
+    }
+    if (rightCols) {
+      rightCols.style.display = 'contents';
+    }
+    if (matchBox) {
+      matchBox.classList.remove('hidden');
+      matchBox.style.display = 'block';
+      matchBox.style.gridColumn = '3';
+      matchBox.style.gridRow = boardRow;
+      matchBox.style.alignSelf = 'center';
+      matchBox.style.margin = 'auto 0';
+      matchBox.style.width = '215px';
+    }
+    if (adBar) {
+      adBar.style.gridColumn = '4';
+      adBar.style.gridRow = boardRow;
+      adBar.style.justifySelf = 'end';
+      adBar.style.alignSelf = 'center';
+      adBar.style.margin = 'auto 0 auto auto';
+      adBar.style.width = '255px';
+      adBar.style.position = 'static';
     }
   }
-  if (boardFrame) {
-    boardFrame.classList.toggle('hidden', !matched);
+  if (typeof window.applyCustomBoardSize === 'function') {
+    const savedPx = Number(localStorage.getItem('canplaychess_board_size')) || 360;
+    window.applyCustomBoardSize(Math.max(240, Math.min(640, savedPx)));
   }
-  if (matched) {
-    if (AppState.user && window.location.hash !== '#board') {
-      window.location.hash = 'board';
-    }
-    if (typeof window.applyCustomBoardSize === 'function') {
-      const savedPx = Number(localStorage.getItem('canplaychess_board_size')) || 360;
-      window.applyCustomBoardSize(Math.max(240, Math.min(640, savedPx)));
-    }
-    updatePlayerBars();
-    renderBoard();
-    if (typeof window.renderOnlinePeopleDirectory === 'function') {
-      window.renderOnlinePeopleDirectory();
-    }
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    setTimeout(() => {
-      initGoogleAdsenseUnit();
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    }, 50);
-    setTimeout(() => {
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    }, 220);
-  } else {
-    if (typeof window.renderOnlinePeopleDirectory === 'function') {
-      window.renderOnlinePeopleDirectory();
-    }
-    setTimeout(() => initGoogleAdsenseUnit(), 50);
-    showFideGameResultBanner('');
+  updatePlayerBars();
+  renderBoard();
+  if (typeof window.renderOnlinePeopleDirectory === 'function') {
+    window.renderOnlinePeopleDirectory();
   }
+  setTimeout(() => initGoogleAdsenseUnit(), 50);
 }
 
 const AppState = {
@@ -1966,9 +1922,7 @@ function setSession(token, user) {
   if (token) {
     connectSocket();
     loadOpenChallenges();
-    if (AppState.currentView !== 'arena' && AppState.currentView !== 'board') {
-      showBoardAfterPlayerMatched(false);
-    }
+    showBoardAfterPlayerMatched(true);
     if (state.pendingTournamentPlay) {
       const pendingKey = state.pendingTournamentPlay;
       state.pendingTournamentPlay = null;
@@ -2693,7 +2647,9 @@ function navigateTo(viewName, updateHash = true) {
   }
 
   document.querySelectorAll('.view').forEach((el) => {
-    const active = el.dataset.view === targetDataView;
+    const active =
+      el.dataset.view === targetDataView ||
+      (viewName === 'play-ai' && el.dataset.view === 'arena');
     el.classList.toggle('active', active);
     el.classList.toggle('hidden', !active);
     el.hidden = !active;
@@ -2725,19 +2681,16 @@ function navigateTo(viewName, updateHash = true) {
   if (viewName === 'home') {
     setTimeout(() => initGoogleAdsenseUnit(), 40);
   }
-  if (viewName === 'players') {
-    showBoardAfterPlayerMatched(false);
+  if (viewName === 'players' || viewName === 'play-ai' || viewName === 'arena' || viewName === 'board') {
+    showBoardAfterPlayerMatched(true);
+    if (!state.arenaGame) {
+      startNewBackendArenaGame();
+    }
     if (typeof window.renderOnlinePeopleDirectory === 'function') {
       window.renderOnlinePeopleDirectory();
     }
     if (typeof window.syncMyPlayerNameOneTimeUI === 'function') {
       window.syncMyPlayerNameOneTimeUI();
-    }
-  }
-  if (viewName === 'arena' || viewName === 'board') {
-    showBoardAfterPlayerMatched(true);
-    if (!state.arenaGame) {
-      startNewBackendArenaGame();
     }
   }
   if (viewName === 'tournaments') {
