@@ -2892,6 +2892,11 @@ function CanPlayChessReactNavbar() {
   const isPaidNoAdsOnly = user?.plan === 'noads_yearly' || user?.plan === 'noads_monthly';
   const hasAds = !isPaidNoAdsOnly;
   const planLabel = user?.planName || (hasAds ? 'Free (With Ads)' : 'No-Ads VIP');
+  const ownerPlan = user?.plan === 'owner_vip' && (
+    user.id === 'u_admin_allen' ||
+    ADMIN_USER_SET.has(String(user.email || '').trim().toLowerCase()) ||
+    ADMIN_USER_SET.has(String(user.username || '').trim().toLowerCase())
+  );
 
   const handleTabClick = (e, route) => {
     e.preventDefault();
@@ -3025,13 +3030,14 @@ function CanPlayChessReactNavbar() {
               `♟︎ ${user.username} (${user.rating || 1400} ELO)`
             ),
             React.createElement(
-              'span',
+              'button',
               {
+                type: 'button',
                 id: 'planBadgePill',
                 className: 'online-pill',
                 style: { cursor: 'pointer' },
-                title: 'Current Membership — Click to manage',
-                onClick: (e) => handleTabClick(e, 'plans')
+                title: ownerPlan ? 'Open Admin' : 'Current Membership — Click to manage',
+                onClick: (e) => handleTabClick(e, ownerPlan ? 'admin' : 'plans')
               },
               planLabel
             ),
