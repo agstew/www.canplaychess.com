@@ -1839,10 +1839,11 @@ function showBoardAfterPlayerMatched(matched = true) {
       }
       if (matchBox) {
         matchBox.classList.remove('hidden');
-        matchBox.style.display = 'block';
+        matchBox.style.display = 'flex';
+        matchBox.style.flexDirection = 'column';
         matchBox.style.alignSelf = 'center';
         matchBox.style.margin = 'auto 0';
-        matchBox.style.width = '215px';
+        matchBox.style.width = 'auto';
       }
       if (adBar) {
         adBar.style.alignSelf = 'center';
@@ -2909,7 +2910,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216l#${item.route}`,
+            href: `?v=20261216m#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,

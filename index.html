@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216l';
+      var LATEST_VER = '20261216m';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -141,9 +141,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216l" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216l" />
-  <link rel="stylesheet" href="./styles.css?v=20261216l" />
+  <link rel="preload" href="./styles.css?v=20261216m" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216m" />
+  <link rel="stylesheet" href="./styles.css?v=20261216m" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -262,7 +262,7 @@ body:not(.is-admin) .admin-only {
 }
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
   align-self: center !important;
-  width: 215px !important;
+  width: auto !important;
   margin: auto 0 !important;
   flex-shrink: 0 !important;
 }
@@ -1750,27 +1750,11 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
-        <!-- Right Side Next to the Board: Board Right Match Box (1/2 Drawn, Resigned) + 🌐 Play Online People List Box + Ads on the Right -->
+        <!-- Right Side Next to the Board: 1/2 and 🏳️ Stacked Vertically + Ads on the Right -->
         <div class="board-right-side-columns">
-          <!-- Right Side of the Board in the Center (Shown on #board): Flip + 1/2 Drawn + Resigned -->
-          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Board Draw and Resign Controls" style="align-self:center;margin:auto 0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.55rem;">
-              <strong style="font-size:0.88rem;color:#fff;">♟︎ Match Actions</strong>
-              <button type="button" id="boardRightFlipBtn" class="btn btn-xs btn-secondary" style="font-weight:800;" title="Flip Chessboard">🔄 Flip</button>
-            </div>
-
-            <!-- "1/2" Inside a Drawn Button & Button Inside Resigned -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
-              <button type="button" id="boardRightDrawBtn" class="btn btn-secondary" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.2rem;padding:0.6rem 0.4rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.9);">
-                <span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;background:rgba(56,189,248,0.22);border:1px solid rgba(56,189,248,0.6);color:#38bdf8;font-weight:800;font-size:0.92rem;">1/2</span>
-                <span style="font-size:0.78rem;font-weight:700;color:#f8fafc;">Drawn</span>
-              </button>
-
-              <button type="button" id="resignBtn" class="btn btn-danger" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.2rem;padding:0.6rem 0.4rem;border:1.5px solid rgba(239,68,68,0.6);background:rgba(127,29,29,0.35);">
-                <span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:6px;background:rgba(239,68,68,0.28);border:1px solid rgba(239,68,68,0.65);color:#fca5a5;font-weight:800;font-size:0.92rem;">🏳️</span>
-                <span style="font-size:0.78rem;font-weight:700;color:#fca5a5;">Resigned</span>
-              </button>
-            </div>
+          <aside id="boardRightMatchControlsBox" class="panel board-right-match-box" aria-label="Draw and Resign Controls" style="align-self:center;margin:auto 0;padding:0.55rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;width:auto;">
+            <button type="button" id="boardRightDrawBtn" class="btn btn-secondary" title="Draw (1/2)" aria-label="Draw (1/2)" style="display:flex;align-items:center;justify-content:center;width:64px;height:44px;padding:0.4rem;border:1.5px solid rgba(56,189,248,0.65);background:rgba(15,23,42,0.95);color:#38bdf8;font-weight:900;font-size:1rem;border-radius:8px;">1/2</button>
+            <button type="button" id="resignBtn" class="btn btn-danger" title="Resign" aria-label="Resign" style="display:flex;align-items:center;justify-content:center;width:64px;height:44px;padding:0.4rem;border:1.5px solid rgba(239,68,68,0.65);background:rgba(127,29,29,0.45);color:#fca5a5;font-weight:900;font-size:1.15rem;border-radius:8px;">🏳️</button>
           </aside>
 
           <!-- Box Next to the Board on the Right Side: Play Online Timer, Color, Rate & Go Controls -->
@@ -2873,6 +2857,6 @@ body:not(.is-admin) .admin-only {
 
   <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"></script>
-  <script type="module" src="./app.js?v=20261216l"></script>
+  <script type="module" src="./app.js?v=20261216m"></script>
 </body>
 </html>
