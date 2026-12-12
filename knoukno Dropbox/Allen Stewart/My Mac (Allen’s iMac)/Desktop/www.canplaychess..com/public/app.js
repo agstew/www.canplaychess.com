@@ -2961,7 +2961,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216x#${item.route}`,
+            href: `?v=20261216y#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7591,6 +7591,7 @@ function initEventListeners() {
         : '🏛️ Rated Mode Active — All games use rating (until "Casual" is clicked in Player Admin)!'
     );
   }
+  window.setGameRateMode = setGameRateMode;
 
   function togglePlayerAdminCasualBtn() {
     const nextMode = state.rateMode === 'casual' ? 'rated' : 'casual';
