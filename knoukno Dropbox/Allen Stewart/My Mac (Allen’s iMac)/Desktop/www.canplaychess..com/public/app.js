@@ -1860,8 +1860,16 @@ function showBoardAfterPlayerMatched(matched = true) {
         peopleBox.style.setProperty('display', 'none', 'important');
       }
       if (leftPlayersBox) {
-        leftPlayersBox.classList.add('hidden');
-        leftPlayersBox.style.setProperty('display', 'none', 'important');
+        leftPlayersBox.classList.remove('hidden');
+        leftPlayersBox.hidden = false;
+        leftPlayersBox.style.removeProperty('display');
+        leftPlayersBox.style.display = 'flex';
+        leftPlayersBox.style.gridColumn = '1';
+        leftPlayersBox.style.gridRow = '1';
+        leftPlayersBox.style.justifySelf = 'end';
+        leftPlayersBox.style.alignSelf = 'center';
+        leftPlayersBox.style.width = 'auto';
+        leftPlayersBox.style.margin = 'auto 0';
       }
       if (boardFrame) {
         boardFrame.classList.remove('hidden');
@@ -2952,7 +2960,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216u#${item.route}`,
+            href: `?v=20261216v#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
