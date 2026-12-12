@@ -118,9 +118,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215g" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215g" />
-  <link rel="stylesheet" href="./styles.css?v=20261215g" />
+  <link rel="preload" href="./styles.css?v=20261215h" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215h" />
+  <link rel="stylesheet" href="./styles.css?v=20261215h" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -1518,41 +1518,17 @@ body:not(.is-admin) .admin-only {
             </div>
           </aside>
 
-          <!-- Box Next to the Board on the Right Side: All People List (15 + 10 • 10 min • 30 min) -->
-          <aside id="boardRightPeopleBox" class="panel board-right-people-box" aria-label="Play Online People List Box">
+          <!-- Box Next to the Board on the Right Side: Play Online Timer, Color, Rate & Go Controls -->
+          <aside id="boardRightPeopleBox" class="panel board-right-people-box" aria-label="Play Online Controls Box">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
               <div>
-                <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online — All People</h3>
+                <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
                 <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
-              </div>
-              <div style="display:flex;align-items:center;gap:0.35rem;">
-                <span class="online-pill" style="font-size:0.68rem;">👥 <span id="boardCountAllPeople">0</span> Players</span>
-                <button type="button" id="refreshOnlinePeopleBtn" class="btn btn-xs btn-secondary" title="Refresh All People List">🔄 Refresh</button>
               </div>
             </div>
 
-            <!-- Add Player to List Form (#boardAddPersonForm) -->
-            <form id="boardAddPersonForm" style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;margin-bottom:0.45rem;padding:0.38rem 0.5rem;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.28);border-radius:8px;">
-              <input type="text" id="boardAddPersonName" class="input-text" placeholder="+ Add Player Name to List" maxlength="32" required style="margin:0;flex:1 1 130px;min-width:110px;padding:0.24rem 0.45rem;font-size:0.74rem;" />
-              <input type="number" id="boardAddPersonElo" class="input-text" min="1000" max="3000" value="1420" title="Player FIDE ELO" style="margin:0;width:68px;padding:0.24rem 0.35rem;font-size:0.74rem;" />
-              <select id="boardAddPersonTc" class="input-select" style="margin:0;width:auto;padding:0.24rem 0.4rem;font-size:0.74rem;">
-                <option value="15|10" selected>⏱️ 15 + 10</option>
-                <option value="10|0">⏱️ 10 min</option>
-                <option value="30|0">⏱️ 30 min</option>
-                <option value="5|0">⚡ 5 min</option>
-                <option value="3|0">⚡ 3 min</option>
-                <option value="1|0">🚀 1 min</option>
-              </select>
-              <select id="boardAddPersonColor" class="input-select" style="margin:0;width:auto;padding:0.24rem 0.4rem;font-size:0.74rem;">
-                <option value="⚪ White" selected>⚪ White</option>
-                <option value="⚫ Black">⚫ Black</option>
-                <option value="🌓 Random">🌓 Random</option>
-              </select>
-              <button type="submit" class="btn btn-xs btn-primary" style="font-weight:800;">+ Add to List</button>
-            </form>
-
             <!-- Time Control Drop Box & Color Selector Row -->
-            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;margin-bottom:0.45rem;">
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
               <label for="peopleBoxTimerSelect" style="font-size:0.72rem;font-weight:700;color:#94a3b8;margin:0;">⏱️ Timer:</label>
               <select id="peopleBoxTimerSelect" class="input-select online-page-tc-select" style="margin:0;width:auto;min-width:170px;padding:0.28rem 0.55rem;font-size:0.78rem;">
                 <optgroup label="🚀 Bullet">
@@ -1588,30 +1564,6 @@ body:not(.is-admin) .admin-only {
               <button type="button" class="btn btn-xs btn-secondary rate-mode-btn" data-rate="casual">Unrated</button>
               <button type="button" class="btn btn-xs btn-primary rate-mode-btn active" data-rate="rated">Rated</button>
               <button type="button" id="peopleBoxGoBtn" class="btn btn-xs btn-primary" style="font-weight:800;padding:0.28rem 0.75rem;">Go</button>
-            </div>
-
-            <!-- Filter Tabs & Search Input -->
-            <div style="display:flex;gap:0.3rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-              <button type="button" class="btn btn-xs btn-primary online-people-filter-btn active" data-filter="all">🌐 All</button>
-              <button type="button" class="btn btn-xs btn-secondary online-people-filter-btn" data-filter="wants_game">🟢 Wants Game</button>
-              <button type="button" class="btn btn-xs btn-secondary online-people-filter-btn" data-filter="registered">✅ Registered</button>
-              <button type="button" class="btn btn-xs btn-secondary online-people-filter-btn" data-filter="played">♟︎ Played</button>
-            </div>
-            <input type="text" id="boardPeopleSearchInput" class="input-text" placeholder="🔍 Search player name, rating, or timer..." style="margin-bottom:0.45rem;padding:0.32rem 0.55rem;font-size:0.76rem;" />
-
-            <!-- Scrollable List of All People Inside the Box Next to the Board -->
-            <div class="table-responsive" style="max-height:360px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-radius:8px;">
-              <table class="data-table compact-table" style="margin:0;font-size:0.75rem;">
-                <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                  <tr>
-                    <th>Player</th>
-                    <th>ELO</th>
-                    <th>Color</th>
-                    <th>Play</th>
-                  </tr>
-                </thead>
-                <tbody id="boardOnlinePeopleListBody"></tbody>
-              </table>
             </div>
           </aside>
 
@@ -2802,6 +2754,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215g"></script>
+  <script type="module" src="./app.js?v=20261215h"></script>
 </body>
 </html>
