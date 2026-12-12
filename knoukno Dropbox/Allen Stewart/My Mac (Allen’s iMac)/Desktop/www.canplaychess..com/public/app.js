@@ -3480,7 +3480,17 @@ async function startNewBackendArenaGame(options = {}) {
   }
 
   try {
-    state.aiThinking = true;
+    state.aiThinking = false;
+    if (forceNew) {
+      state.chess.reset();
+      STATIC_FALLBACK_STATE.arenaChess.reset();
+      state.lastMove = null;
+      state.selectedSquare = null;
+      state.legalMovesFromSelected = [];
+    }
+    state.playerColor = prefColor;
+    state.boardOrientation = prefColor;
+    renderBoard();
     const data = await apiFetch('/api/arena/start', {
       method: 'POST',
       body: JSON.stringify({
@@ -3494,15 +3504,21 @@ async function startNewBackendArenaGame(options = {}) {
       })
     });
     state.aiThinking = false;
-    syncFromBackendArena(data.game);
-    state.playerColor = data.game.playerColor;
-    state.boardOrientation = data.game.playerColor;
-    state.initialSeconds = data.game.initialSeconds || state.initialSeconds;
-    state.incrementSeconds = data.game.incrementSeconds || 0;
-    setAiThinkTimerLevel(state.aiThinkSeconds);
-    updatePlayerBars();
-    resetAndStartClocks();
-    renderBoard();
+    if (state.chess.history().length === 0) {
+      syncFromBackendArena(data.game);
+      state.playerColor = data.game.playerColor;
+      state.boardOrientation = data.game.playerColor;
+      state.initialSeconds = data.game.initialSeconds || state.initialSeconds;
+      state.incrementSeconds = data.game.incrementSeconds || 0;
+      setAiThinkTimerLevel(state.aiThinkSeconds);
+      updatePlayerBars();
+      resetAndStartClocks();
+      renderBoard();
+    } else {
+      state.arenaGame = data.game;
+      state.arenaGameId = data.game.gameId;
+      updatePlayerBars();
+    }
     const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
     if (prefColor === 'b' && state.chess.turn() === 'w' && state.mode !== 'local') {
       const myStartAbortId = state.aiThinkAbortId;
