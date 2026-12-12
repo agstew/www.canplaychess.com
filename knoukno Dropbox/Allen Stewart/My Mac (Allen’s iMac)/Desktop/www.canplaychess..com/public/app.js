@@ -2984,16 +2984,16 @@ function updateAuthUI() {
       tabBtnAdmin.hidden = !adminAllowed;
     }
 
-    // Switch active view from home to target view (or Play Online) when entering logged-in app
+    // Switch active view from home to target view (or Play Arena) when entering logged-in app
     const currentHashView = window.location.hash.replace('#', '');
     const targetInitialView =
       VALID_VIEW_NAMES.has(currentHashView) && currentHashView !== 'home' && currentHashView !== 'auth'
         ? currentHashView
-        : 'players';
+        : 'arena';
     if (authGateScreen && authGateScreen.classList.contains('active')) {
       navigateTo(targetInitialView);
     } else if (!adminAllowed && tabAdminPanel && tabAdminPanel.classList.contains('active')) {
-      navigateTo('players');
+      navigateTo('arena');
     }
 
     guestActions?.classList.add('hidden');
@@ -3065,9 +3065,16 @@ function updateAuthUI() {
     historyTableWrapper?.classList.remove('hidden');
   } else {
     applyAuthUI(null);
-    navigateTo('home');
-    document.getElementById('homeAuthCard')?.classList.remove('hidden');
-    document.querySelector('.home-hero')?.classList.add('with-auth-open');
+    const currentHashView = window.location.hash.replace('#', '');
+    const guestTargetView =
+      VALID_VIEW_NAMES.has(currentHashView) && currentHashView !== ''
+        ? currentHashView
+        : 'home';
+    navigateTo(guestTargetView, false);
+    if (guestTargetView === 'home' || guestTargetView === 'auth') {
+      document.getElementById('homeAuthCard')?.classList.remove('hidden');
+      document.querySelector('.home-hero')?.classList.add('with-auth-open');
+    }
 
     if (tabBtnAdmin) {
       tabBtnAdmin.classList.add('hidden');
