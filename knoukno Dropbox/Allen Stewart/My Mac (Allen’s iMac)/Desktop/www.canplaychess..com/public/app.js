@@ -1791,12 +1791,8 @@ function showBoardAfterPlayerMatched(matched) {
   const setupGrid = document.getElementById('arenaSetupGrid');
   const boardWrapper = document.getElementById('activeBoardWrapper');
   const boardFrame = document.getElementById('activeBoardFrame');
-  const leftPlayersBox = document.getElementById('boardLeftPlayersBox');
   if (hubSection) hubSection.classList.add('hidden');
   if (setupGrid) setupGrid.classList.add('hidden');
-  if (leftPlayersBox) {
-    leftPlayersBox.classList.toggle('hidden', !matched);
-  }
   if (boardWrapper) {
     boardWrapper.classList.remove('hidden');
     boardWrapper.classList.toggle('board-closed-mode', !matched);
@@ -1806,20 +1802,14 @@ function showBoardAfterPlayerMatched(matched) {
     const matchBox = document.getElementById('boardRightMatchControlsBox');
     if (matched) {
       boardWrapper.style.display = 'grid';
-      boardWrapper.style.gridTemplateColumns = '235px auto 215px 250px';
+      boardWrapper.style.gridTemplateColumns = 'auto 225px 250px';
       boardWrapper.style.justifyContent = 'center';
-      boardWrapper.style.columnGap = '0.9rem';
+      boardWrapper.style.columnGap = '1rem';
       boardWrapper.style.maxWidth = '100%';
       boardWrapper.style.width = '100%';
       boardWrapper.style.padding = '0.25rem 0.5rem';
-      if (leftPlayersBox) {
-        leftPlayersBox.style.display = 'flex';
-        leftPlayersBox.style.gridColumn = '1';
-        leftPlayersBox.style.alignSelf = 'start';
-        leftPlayersBox.style.width = '235px';
-      }
       if (boardFrame) {
-        boardFrame.style.gridColumn = '2';
+        boardFrame.style.gridColumn = '1';
         boardFrame.style.justifySelf = 'start';
         boardFrame.style.margin = '0';
       }
@@ -1827,12 +1817,12 @@ function showBoardAfterPlayerMatched(matched) {
         rightCols.style.display = 'contents';
       }
       if (matchBox) {
-        matchBox.style.gridColumn = '3';
+        matchBox.style.gridColumn = '2';
         matchBox.style.alignSelf = 'start';
-        matchBox.style.width = '215px';
+        matchBox.style.width = '225px';
       }
       if (adBar) {
-        adBar.style.gridColumn = '4';
+        adBar.style.gridColumn = '3';
         adBar.style.justifySelf = 'start';
         adBar.style.alignSelf = 'start';
         adBar.style.marginLeft = '0';
@@ -1847,10 +1837,6 @@ function showBoardAfterPlayerMatched(matched) {
       boardWrapper.style.maxWidth = '';
       boardWrapper.style.width = '';
       boardWrapper.style.padding = '';
-      if (leftPlayersBox) {
-        leftPlayersBox.style.display = '';
-        leftPlayersBox.style.gridColumn = '';
-      }
       if (boardFrame) {
         boardFrame.style.gridColumn = '';
         boardFrame.style.justifySelf = '';
