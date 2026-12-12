@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216v';
+      var LATEST_VER = '20261216w';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216v" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216v" />
-  <link rel="stylesheet" href="./styles.css?v=20261216v" />
+  <link rel="preload" href="./styles.css?v=20261216w" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216w" />
+  <link rel="stylesheet" href="./styles.css?v=20261216w" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1804,6 +1804,7 @@ body:not(.is-admin) .admin-only {
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="⚫ Black">⚫ Black</button>
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="🌓 Random">🌓 Random</button>
               <button type="button" id="peopleBoxGoBtn" class="btn btn-xs btn-primary" style="font-weight:800;padding:0.28rem 0.75rem;">Go</button>
+              <button type="button" id="aiStopSearchPlayerBtn" class="btn btn-xs btn-danger" title="Stop &amp; Delete Board" aria-label="Stop &amp; Delete Board" style="font-weight:900;padding:0.28rem 0.65rem;background:#ef4444;border-color:#f87171;color:#ffffff;" onclick="if(window.stopAiSearchForPlayer){window.stopAiSearchForPlayer();}">X</button>
             </div>
           </aside>
 
@@ -2886,6 +2887,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216v"></script>
+  <script type="module" src="./app.js?v=20261216w"></script>
 </body>
 </html>
