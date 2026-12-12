@@ -1768,15 +1768,12 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
-function showFideGameResultBanner(text) {
+function showFideGameResultBanner() {
   const banner = document.getElementById('fideGameResultBanner');
-  if (!banner) return;
-  if (!text) {
+  if (banner) {
     banner.textContent = '';
     banner.classList.add('hidden');
-  } else {
-    banner.textContent = text;
-    banner.classList.remove('hidden');
+    banner.style.setProperty('display', 'none', 'important');
   }
 }
 
@@ -2904,7 +2901,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216e#${item.route}`,
+            href: `?v=20261216f#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -3529,8 +3526,6 @@ async function startNewBackendArenaGame(options = {}) {
     if (prefColor === 'b' && state.chess.turn() === 'w' && state.mode !== 'local') {
       const myStartAbortId = state.aiThinkAbortId;
       scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, myStartAbortId);
-    } else {
-      showFideGameResultBanner(`♟︎ Match Ready vs ${oppTitle} (${state.timeControl || '15|10'}) — You are ⚪ White: click or drag any White piece to move first!`);
     }
   } catch (err) {
     state.aiThinking = false;
