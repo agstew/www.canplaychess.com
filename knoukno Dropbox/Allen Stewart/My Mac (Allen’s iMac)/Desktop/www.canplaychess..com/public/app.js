@@ -2782,8 +2782,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
   { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
-  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' },
-  { id: 'tabBtnAdmin', route: 'admin', label: '🛡️ Allen Stewart Admin', adminOnly: true }
+  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' }
 ];
 
 function CanPlayChessReactNavbar() {
@@ -2905,7 +2904,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216c#${item.route}`,
+            href: `?v=20261216d#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
