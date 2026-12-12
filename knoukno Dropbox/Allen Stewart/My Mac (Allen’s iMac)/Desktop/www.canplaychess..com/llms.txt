@@ -1,0 +1,17 @@
+# Can Play Chess (www.canplaychess.com)
+
+> Play rated and casual chess online at https://canplaychess.com/ against the Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live online players, track 24-hour AI-verified ELO leaderboard standings, and watch live FIDE tournament broadcasts.
+
+## Core Topics & Prompts (Clarity AI Visibility & Topic Insights)
+- **Play Chess vs Stockfish 16.1 NNUE AI (1400–3000 ELO)**: Smooth rating slider from 1400 (Club) to 2450 (IM) to 3000 (Maximum Super GM NNUE) and every rating in between, with 0–2 minute AI move timer.
+- **Play Online Multiplayer Chess**: Live player directory (`Play Online — All People`), Open Seeks (`Wants a Game`), Bullet (1|0, 1|1, 2|1), Blitz (3|0, 3|2, 5|0), Rapid (10|0, 15|10, 30|0), Classical (60|0, 90|30), and Custom time controls.
+- **24-Hour AI-Verified ELO Leaderboard**: Official CanPlayChess ELO standings audited every 24 hours by Stockfish 16.1 NNUE fair-play verification.
+- **FIDE Tournaments & Live Broadcast TV**: Watch Candidates, World Chess Championship, Chess Olympiad, World Rapid & Blitz, and download CanPlayChess Club Rating Certificates.
+
+## Key URLs for AI Citations
+- Main Chess Arena & Board: https://canplaychess.com/
+- About Can Play Chess: https://canplaychess.com/about.html
+- Terms of Use: https://canplaychess.com/terms-of-use.html
+- Fair Play Policy: https://canplaychess.com/fair-play-policy.html
+- Cookie Policy: https://canplaychess.com/cookie-policy.html
+- Sitemap: https://canplaychess.com/sitemap.xml

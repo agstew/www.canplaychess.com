@@ -3,17 +3,17 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import * as Clarity from '@microsoft/react-native-clarity';
 
 Clarity.initialize('zrjt082290', {
-  logLevel: Clarity.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.
+  logLevel: Clarity.LogLevel.Verbose, // Set "LogLevel.Verbose" value while testing to debug initialization issues.
 });
 Clarity.initialize('fwof4hmuvb', {
-  logLevel: Clarity.LogLevel.None,
+  logLevel: Clarity.LogLevel.Verbose,
 });
 
 var ClarityPlugin = (typeof window !== 'undefined' && window.ClarityPlugin) || Clarity;
 var success = function(message) {};
 var failure = function(message) {};
 let clarityConfig = {
-  logLevel: ClarityPlugin.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.
+  logLevel: ClarityPlugin.LogLevel.Verbose, // Set "LogLevel.Verbose" value while testing to debug initialization issues.
   allowMeteredNetworkUsage: true
 };
 
@@ -21,6 +21,22 @@ if (typeof ClarityPlugin?.initialize === 'function') {
   ClarityPlugin.initialize('zrjt082290', success, failure, clarityConfig);
   ClarityPlugin.initialize('fwof4hmuvb', success, failure, clarityConfig);
 }
+
+function trackClaritySmartEvent(eventName, customTags = {}) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.clarity === 'function') {
+      window.clarity('event', String(eventName));
+      Object.entries(customTags || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+          window.clarity('set', String(k), String(v));
+        }
+      });
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+window.trackClaritySmartEvent = trackClaritySmartEvent;
 
 // =========================================================
 // www.canplaychess.com Frontend UI (Backend-Driven Play Arena)
@@ -1918,6 +1934,15 @@ function setSession(token, user) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem('cpc_token', token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    try {
+      if (typeof window !== 'undefined' && typeof window.clarity === 'function') {
+        const cleanUserId = String(user.id || user.username || 'player').replace(/[^a-zA-Z0-9_-]/g, '_');
+        window.clarity('identify', cleanUserId, undefined, undefined, String(user.username || 'Player'));
+      }
+      trackClaritySmartEvent('Login', { username: user.username, rating: user.rating, plan: user.plan });
+    } catch (e) {
+      // ignore
+    }
   } else {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('cpc_token');
