@@ -9,6 +9,21 @@
           if (type === 'unload') type = 'pagehide';
           return origAdd.call(this, type, listener, options);
         };
+        origAdd.call(window, 'error', function(e) {
+          var msg = String((e && e.message) || '');
+          var file = String((e && e.filename) || '');
+          if (msg.indexOf('Extension context invalidated') !== -1 || file.indexOf('Grammarly') !== -1 || file.indexOf('AAA-initAssistant') !== -1) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        }, true);
+        origAdd.call(window, 'unhandledrejection', function(e) {
+          var reason = String((e && e.reason && (e.reason.message || e.reason.stack || e.reason)) || '');
+          if (reason.indexOf('Extension context invalidated') !== -1 || reason.indexOf('Grammarly') !== -1 || reason.indexOf('AAA-initAssistant') !== -1 || reason.indexOf('envOverride') !== -1) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        }, true);
       }
     })();
   </script>
