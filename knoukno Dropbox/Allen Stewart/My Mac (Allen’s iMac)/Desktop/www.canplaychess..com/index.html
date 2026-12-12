@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216w';
+      var LATEST_VER = '20261216x';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216w" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216w" />
-  <link rel="stylesheet" href="./styles.css?v=20261216w" />
+  <link rel="preload" href="./styles.css?v=20261216x" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216x" />
+  <link rel="stylesheet" href="./styles.css?v=20261216x" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1667,8 +1667,8 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in Play Arena (#arena): 4-Color Spinning & Blinking Icon (Red, Blue, Yellow, Green) -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Play Arena 4-Color Indicator" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:0.65rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:auto;align-self:center;margin:auto 0;">
+        <!-- On the Left Side of the Chessboard in Play Arena (#arena): 4-Color Spinning & Blinking Icon (Red, Blue, Yellow, Green) + "X" Button -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Play Arena 4-Color Indicator and Stop Button" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:auto;align-self:center;margin:auto 0;">
           <div style="display:flex;align-items:center;justify-content:center;gap:0.55rem;">
             <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Red, Blue, Yellow, Green Icon"></span>
             <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
@@ -1677,6 +1677,7 @@ body:not(.is-admin) .admin-only {
               <span class="cpc-color-dot yellow"></span>
               <span class="cpc-color-dot green"></span>
             </div>
+            <button type="button" id="aiStopSearchPlayerBtn" class="btn btn-sm btn-danger" title="Stop &amp; Delete Board" aria-label="Stop &amp; Delete Board" style="font-weight:900;padding:0.42rem 0.68rem;min-width:36px;background:#ef4444;border-color:#f87171;color:#ffffff;line-height:1;" onclick="if(window.stopAiSearchForPlayer){window.stopAiSearchForPlayer();}">X</button>
           </div>
 
           <div class="hidden" hidden style="display:none !important;">
@@ -1804,7 +1805,6 @@ body:not(.is-admin) .admin-only {
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="⚫ Black">⚫ Black</button>
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="🌓 Random">🌓 Random</button>
               <button type="button" id="peopleBoxGoBtn" class="btn btn-xs btn-primary" style="font-weight:800;padding:0.28rem 0.75rem;">Go</button>
-              <button type="button" id="aiStopSearchPlayerBtn" class="btn btn-xs btn-danger" title="Stop &amp; Delete Board" aria-label="Stop &amp; Delete Board" style="font-weight:900;padding:0.28rem 0.65rem;background:#ef4444;border-color:#f87171;color:#ffffff;" onclick="if(window.stopAiSearchForPlayer){window.stopAiSearchForPlayer();}">X</button>
             </div>
           </aside>
 
@@ -2887,6 +2887,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216w"></script>
+  <script type="module" src="./app.js?v=20261216x"></script>
 </body>
 </html>

@@ -1860,7 +1860,7 @@ function showBoardAfterPlayerMatched(matched = true) {
         peopleBox.style.setProperty('display', 'none', 'important');
       }
       if (leftPlayersBox) {
-        leftPlayersBox.classList.remove('hidden');
+        leftPlayersBox.classList.remove('hidden', 'cpc-search-stopped');
         leftPlayersBox.hidden = false;
         leftPlayersBox.style.removeProperty('display');
         leftPlayersBox.style.display = 'flex';
@@ -1891,6 +1891,7 @@ function showBoardAfterPlayerMatched(matched = true) {
       }
       if (matchBox) {
         matchBox.classList.remove('hidden');
+        matchBox.style.removeProperty('display');
         matchBox.style.display = 'flex';
         matchBox.style.flexDirection = 'column';
         matchBox.style.alignSelf = 'center';
@@ -2960,7 +2961,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216w#${item.route}`,
+            href: `?v=20261216x#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
