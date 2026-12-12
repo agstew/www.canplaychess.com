@@ -2905,7 +2905,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216a#${item.route}`,
+            href: `?v=20261216b#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7561,91 +7561,7 @@ function initEventListeners() {
   }
 
   function renderEveryoneMatchmakingLists() {
-    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
-    const minElo = Math.max(100, myElo - 100);
-    const maxElo = Math.min(3000, myElo + 150);
-    const activeChosenName = String(state.activeOnlinePerson?.name || '').toLowerCase();
-
-    const clickedList = getClickedSearchPlayersList();
-    const everyone = [];
-    const seen = new Set();
-
-    clickedList.forEach((p) => {
-      const cleanName = String(p?.name || '').trim();
-      if (!cleanName) return;
-      const key = cleanName.toLowerCase();
-      if (seen.has(key) || deletedOnlinePeople.has(key)) return;
-      seen.add(key);
-      const rNum = Math.max(100, Math.min(3000, Number(p.rating) || 1400));
-      const inRange = rNum >= minElo && rNum <= maxElo;
-      const diff = rNum - myElo;
-      const diffStr = diff === 0 ? '±0' : diff > 0 ? `+${diff}` : `${diff}`;
-      everyone.push({
-        name: cleanName,
-        rating: rNum,
-        inRange,
-        diffStr,
-        isMe: key === myName.toLowerCase(),
-        isChosen: Boolean(activeChosenName && key === activeChosenName)
-      });
-    });
-
-    const leftBody = document.getElementById('aiLeftPeopleListBody');
-    const leftWrap = document.getElementById('aiLeftPeopleListWrap');
-    if (leftWrap) {
-      leftWrap.classList.add('hidden');
-      leftWrap.hidden = true;
-      leftWrap.style.setProperty('display', 'none', 'important');
-    }
-    if (leftBody) {
-      if (everyone.length === 0) {
-        leftBody.innerHTML = '';
-      } else {
-        leftBody.innerHTML = everyone
-          .map((p) => {
-            const rowBg = p.isChosen
-              ? 'background:rgba(16,185,129,0.22);'
-              : p.inRange
-              ? 'background:rgba(56,189,248,0.08);'
-              : 'opacity:0.6;';
-            const badgeHtml = p.isChosen
-              ? '<span class="online-pill" style="font-size:0.62rem;border-color:#34d399;color:#34d399;font-weight:800;">🤖 AI Chosen</span>'
-              : p.isMe
-              ? '<span class="online-pill" style="font-size:0.62rem;border-color:#38bdf8;color:#38bdf8;">🔍 Searching</span>'
-              : p.inRange
-              ? `<button type="button" class="btn btn-xs btn-primary ai-choose-person-row-btn" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" style="font-size:0.62rem;padding:0.12rem 0.38rem;">✅ Choose</button>`
-              : `<span style="font-size:0.6rem;color:#94a3b8;">Outside (${p.diffStr})</span>`;
-            return `
-              <tr style="cursor:pointer;${rowBg}" class="ai-choose-person-row" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}">
-                <td><strong>${escapeHTML(p.name)}</strong></td>
-                <td><span class="elo-tag" style="font-size:0.65rem;">${p.rating} (${p.diffStr})</span></td>
-                <td>${badgeHtml}</td>
-              </tr>
-            `;
-          })
-          .join('');
-      }
-    }
-
-    document.querySelectorAll('.ai-choose-person-row-btn, .ai-choose-person-row').forEach((el) => {
-      el.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const name = el.dataset.name;
-        const rating = Number(el.dataset.rating) || 1406;
-        if (!name) return;
-        state.activeOnlinePerson = { name, rating, tc: state.timeControl || '15|10' };
-        state.opponentPicked = true;
-        renderEveryoneMatchmakingLists();
-        updatePlayerBars();
-        navigateTo('board');
-        await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
-        showBoardAfterPlayerMatched(true);
-        showFideGameResultBanner(
-          `🤖 Matched with ${name} (${rating} ELO • Rule ${minElo}–${maxElo}) • ${state.rateMode === 'casual' ? '☕ Casual' : '🏛️ Rated'} Match!`
-        );
-      });
-    });
+    // Table removed; blinking 4-color icon (red, blue, yellow, green) + Search for a Player button used instead
   }
   window.renderEveryoneMatchmakingLists = renderEveryoneMatchmakingLists;
 

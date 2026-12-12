@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216a';
+      var LATEST_VER = '20261216b';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -133,9 +133,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261216a" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216a" />
-  <link rel="stylesheet" href="./styles.css?v=20261216a" />
+  <link rel="preload" href="./styles.css?v=20261216b" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216b" />
+  <link rel="stylesheet" href="./styles.css?v=20261216b" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -254,6 +254,63 @@ body:not(.is-admin) .admin-only {
   width: 255px !important;
   position: static !important;
 }
+
+@keyframes cpcBlinkFourColors {
+  0%, 24% {
+    background: #ef4444;
+    border-color: #fca5a5;
+    box-shadow: 0 0 14px #ef4444, 0 0 26px rgba(239, 68, 68, 0.75);
+    color: #ffffff;
+  }
+  25%, 49% {
+    background: #3b82f6;
+    border-color: #93c5fd;
+    box-shadow: 0 0 14px #3b82f6, 0 0 26px rgba(59, 130, 246, 0.75);
+    color: #ffffff;
+  }
+  50%, 74% {
+    background: #eab308;
+    border-color: #fde047;
+    box-shadow: 0 0 14px #eab308, 0 0 26px rgba(234, 179, 8, 0.75);
+    color: #0f172a;
+  }
+  75%, 100% {
+    background: #22c55e;
+    border-color: #86efac;
+    box-shadow: 0 0 14px #22c55e, 0 0 26px rgba(34, 197, 94, 0.75);
+    color: #ffffff;
+  }
+}
+
+@keyframes cpcDotBlink {
+  0%, 100% { opacity: 1; transform: scale(1.18); }
+  50% { opacity: 0.28; transform: scale(0.85); }
+}
+
+.cpc-four-color-blink-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  animation: cpcBlinkFourColors 1.6s infinite steps(1, end);
+  flex-shrink: 0;
+}
+
+.cpc-color-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.cpc-color-dot.red { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: cpcDotBlink 1.2s infinite 0s; }
+.cpc-color-dot.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; animation: cpcDotBlink 1.2s infinite 0.3s; }
+.cpc-color-dot.yellow { background: #eab308; box-shadow: 0 0 8px #eab308; animation: cpcDotBlink 1.2s infinite 0.6s; }
+.cpc-color-dot.green { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: cpcDotBlink 1.2s infinite 0.9s; }
   </style>
   <script>
     window.togglePasswordVisibility = function(inputId, btnEl) {
@@ -1544,23 +1601,21 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena, Play Online & Play AI -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button & List of People Who Clicked It -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:255px;align-self:center;margin:auto 0;">
-          <button type="button" id="aiSearchPlayerBtn" class="btn btn-sm btn-primary btn-block" style="font-weight:800;padding:0.48rem 0.65rem;">Search for a Player</button>
-
-          <!-- Hidden List of People Who Clicked "Search for a Player" (Matched by AI Following Rule: -100 to +150 Rating) -->
-          <div id="aiLeftPeopleListWrap" class="table-responsive hidden" hidden style="display:none !important;">
-            <table class="data-table compact-table" style="margin:0;font-size:0.72rem;">
-              <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                <tr>
-                  <th>Person</th>
-                  <th>Rating</th>
-                  <th>Choice</th>
-                </tr>
-              </thead>
-              <tbody id="aiLeftPeopleListBody"></tbody>
-            </table>
+        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button with Blinking Red, Blue, Yellow, Green Icon -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.6rem;padding:0.85rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:235px;align-self:center;margin:auto 0;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:0.45rem;">
+            <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Searching Icon (Blinks Red, Blue, Yellow, Green)">♟︎</span>
+            <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
+              <span class="cpc-color-dot red"></span>
+              <span class="cpc-color-dot blue"></span>
+              <span class="cpc-color-dot yellow"></span>
+              <span class="cpc-color-dot green"></span>
+            </div>
           </div>
+
+          <button type="button" id="aiSearchPlayerBtn" class="btn btn-sm btn-primary btn-block" style="font-weight:800;padding:0.5rem 0.65rem;display:flex;align-items:center;justify-content:center;gap:0.4rem;">
+            <span>Search for a Player</span>
+          </button>
 
           <!-- Hidden internal state elements preserved -->
           <div class="hidden" hidden style="display:none !important;">
@@ -2758,6 +2813,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261216a"></script>
+  <script type="module" src="./app.js?v=20261216b"></script>
 </body>
 </html>
