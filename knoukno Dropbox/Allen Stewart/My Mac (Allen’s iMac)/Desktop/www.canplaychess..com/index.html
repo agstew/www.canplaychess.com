@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216d';
+      var LATEST_VER = '20261216e';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -20,9 +20,17 @@
           window.location.replace(url.toString());
           return;
         }
-        if (url.searchParams.get('v') !== LATEST_VER && window.history && window.history.replaceState) {
+        if (url.searchParams.get('v') !== LATEST_VER) {
+          var lastReloaded = '';
+          try { lastReloaded = sessionStorage.getItem('cpc_ver_reloaded') || ''; } catch (err) {}
           url.searchParams.set('v', LATEST_VER);
-          window.history.replaceState(null, '', url.toString());
+          if (lastReloaded !== LATEST_VER) {
+            try { sessionStorage.setItem('cpc_ver_reloaded', LATEST_VER); } catch (err) {}
+            window.location.replace(url.toString());
+            return;
+          } else if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', url.toString());
+          }
         }
       } catch (e) {}
       var origAdd = window.addEventListener;
@@ -132,9 +140,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261216d" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216d" />
-  <link rel="stylesheet" href="./styles.css?v=20261216d" />
+  <link rel="preload" href="./styles.css?v=20261216e" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216e" />
+  <link rel="stylesheet" href="./styles.css?v=20261216e" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -339,6 +347,9 @@ body:not(.is-admin) .admin-only {
 .cpc-color-dot.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; animation: cpcDotBlink 1s infinite 0.25s; }
 .cpc-color-dot.yellow { background: #eab308; box-shadow: 0 0 8px #eab308; animation: cpcDotBlink 1s infinite 0.5s; }
 .cpc-color-dot.green { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: cpcDotBlink 1s infinite 0.75s; }
+#tabBtnAdmin, #paOpenAllenAdminBtn, a[href*="#admin"], [data-route="admin"], [data-tab="admin"] {
+  display: none !important;
+}
   </style>
   <script>
     window.togglePasswordVisibility = function(inputId, btnEl) {
@@ -2532,7 +2543,6 @@ body:not(.is-admin) .admin-only {
             <button type="button" class="btn btn-sm btn-primary" id="paHeaderCasualBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}" title="Click Casual to toggle between Rated and Casual for all games">Casual</button>
             <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">🍃 MongoDB Synced</span>
             <button type="button" class="btn btn-sm btn-warning" id="paToggleCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
-            <button type="button" class="btn btn-sm btn-secondary" id="paOpenAllenAdminBtn" onclick="if(window.navigateTo){window.navigateTo('admin',true);}">🛡️ Allen Stewart Admin</button>
             <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">🍃 Save MongoDB</button>
             <button type="button" class="btn btn-sm btn-outline" data-route="arena">⬅️ Back to Play Arena</button>
           </div>
@@ -2565,7 +2575,6 @@ body:not(.is-admin) .admin-only {
               <span class="online-pill" id="paTopTotalPaymentsBadge" style="font-size:0.88rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">💰 Total Payments: $189.98</span>
               <button type="button" class="btn btn-sm btn-primary" id="paTopEmailCancel3DaysBtn">📧 Email Cancel 3 Days (Monthly Client)</button>
               <button type="button" class="btn btn-sm btn-secondary" id="paTopStopCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
-              <button type="button" class="btn btn-sm btn-outline" onclick="if(window.navigateTo){window.navigateTo('admin',true);}">🛡️ Open Allen Stewart Admin</button>
             </div>
           </div>
           <form id="paMonthlyCancelQuickForm" style="display:grid;grid-template-columns:1fr 1fr 220px auto;gap:0.45rem;align-items:center;">
@@ -2840,6 +2849,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261216d"></script>
+  <script type="module" src="./app.js?v=20261216e"></script>
 </body>
 </html>

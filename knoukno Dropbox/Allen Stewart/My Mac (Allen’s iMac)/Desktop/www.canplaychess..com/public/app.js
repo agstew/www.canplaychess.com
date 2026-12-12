@@ -2904,7 +2904,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216d#${item.route}`,
+            href: `?v=20261216e#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -3027,8 +3027,7 @@ function updateAuthUI() {
     applyAuthUI(state.user);
 
     if (tabBtnAdmin) {
-      tabBtnAdmin.classList.toggle('hidden', !adminAllowed);
-      tabBtnAdmin.hidden = !adminAllowed;
+      tabBtnAdmin.remove();
     }
 
     // Switch active view from home to target view (or Play Arena) when entering logged-in app
