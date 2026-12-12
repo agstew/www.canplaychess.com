@@ -6790,7 +6790,7 @@ function initEventListeners() {
     }
   });
 
-  document.getElementById('boardThemeSelect').addEventListener('change', (e) => {
+  document.getElementById('boardThemeSelect')?.addEventListener('change', (e) => {
     const val = e.target.value || 'emerald';
     const boardEl = document.getElementById('chessboard');
     if (boardEl) boardEl.className = `chessboard theme-${val}`;
@@ -6806,7 +6806,7 @@ function initEventListeners() {
     if (themeSelect) themeSelect.value = val;
   });
 
-  document.getElementById('copyFenBtn').addEventListener('click', () => {
+  document.getElementById('copyFenBtn')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(state.chess.fen());
     appendChatSystemMessage('📋 Copied FEN to clipboard.');
   });
@@ -6868,7 +6868,7 @@ function initEventListeners() {
     });
   });
 
-  document.getElementById('findMatchBtn').addEventListener('click', () => {
+  document.getElementById('findMatchBtn')?.addEventListener('click', () => {
     if (state.socket && state.socket.connected) {
       state.socket.emit('find_match');
       return;
@@ -6881,7 +6881,7 @@ function initEventListeners() {
     });
   });
 
-  document.getElementById('createRoomBtn').addEventListener('click', () => {
+  document.getElementById('createRoomBtn')?.addEventListener('click', () => {
     if (state.socket && state.socket.connected) {
       state.socket.emit('create_room');
       return;
@@ -6896,7 +6896,7 @@ function initEventListeners() {
     }
   });
 
-  document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  document.getElementById('joinRoomBtn')?.addEventListener('click', () => {
     const code = document.getElementById('joinRoomInput').value.trim() || 'CPC742';
     if (state.socket && state.socket.connected) {
       state.socket.emit('join_room', { roomId: code });
@@ -7044,10 +7044,10 @@ function initEventListeners() {
   document.getElementById('homeQuickPlayBtn')?.addEventListener('click', () => {
     document.getElementById('tabBtnArena')?.click();
   });
-  switchLogin.addEventListener('click', () => showAuthForm('login'));
-  switchReg.addEventListener('click', () => showAuthForm('register'));
+  switchLogin?.addEventListener('click', () => showAuthForm('login'));
+  switchReg?.addEventListener('click', () => showAuthForm('register'));
 
-  loginForm.addEventListener('submit', async (e) => {
+  loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     authErrorBox.classList.add('hidden');
     const identifier = document.getElementById('loginIdentifier').value.trim();
@@ -7066,7 +7066,7 @@ function initEventListeners() {
     }
   });
 
-  registerForm.addEventListener('submit', async (e) => {
+  registerForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     authErrorBox.classList.add('hidden');
     const username = document.getElementById('regUsername').value.trim();
@@ -7321,7 +7321,7 @@ function initEventListeners() {
 
   renderTotalPaymentsEverywhere();
 
-  document.getElementById('logoutBtn').addEventListener('click', () => {
+  document.getElementById('logoutBtn')?.addEventListener('click', () => {
     setSession(null, null);
     appendChatSystemMessage('Signed out.');
   });
