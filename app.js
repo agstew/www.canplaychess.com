@@ -6570,7 +6570,7 @@ function initEventListeners() {
         body: JSON.stringify({ provider: 'google', username: customName, customName })
       });
       setSession(data.token, data.user);
-      navigateTo('players');
+      navigateTo('player-admin');
     } catch (err) {
       if (authErrorBox) {
         authErrorBox.textContent = err.message;
@@ -7186,7 +7186,7 @@ function initEventListeners() {
         body: JSON.stringify({ provider, username: quickName, customName: quickName })
       });
       setSession(data.token, data.user);
-      navigateTo('players');
+      navigateTo('player-admin');
       appendChatSystemMessage(`🍃 ${data.message}`);
     } catch (err) {
       authErrorBox.textContent = err.message;
@@ -7289,6 +7289,7 @@ function initEventListeners() {
         body: JSON.stringify({ identifier, password, fideId })
       });
       setSession(data.token, data.user);
+      navigateTo('player-admin');
       appendChatSystemMessage(`🏛️ ${data.message}`);
     } catch (err) {
       authErrorBox.textContent = err.message;
