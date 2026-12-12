@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216h';
+      var LATEST_VER = '20261216i';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -140,10 +140,15 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261216h" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216h" />
-  <link rel="stylesheet" href="./styles.css?v=20261216h" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <link rel="preload" href="./styles.css?v=20261216i" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216i" />
+  <link rel="stylesheet" href="./styles.css?v=20261216i" />
   <style>
+body {
+  background-color: #0b1120 !important;
+  color: #f8fafc !important;
+}
 /* Hide all views by default; only show the active route */
 .view {
   display: none;
@@ -2858,6 +2863,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261216h"></script>
+  <script type="module" src="./app.js?v=20261216i"></script>
 </body>
 </html>
