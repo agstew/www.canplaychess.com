@@ -1860,16 +1860,22 @@ function showBoardAfterPlayerMatched(matched = true) {
         peopleBox.style.setProperty('display', 'none', 'important');
       }
       if (leftPlayersBox) {
-        leftPlayersBox.classList.remove('hidden', 'cpc-search-stopped');
-        leftPlayersBox.hidden = false;
-        leftPlayersBox.style.removeProperty('display');
-        leftPlayersBox.style.display = 'flex';
-        leftPlayersBox.style.gridColumn = '1';
-        leftPlayersBox.style.gridRow = '1';
-        leftPlayersBox.style.justifySelf = 'end';
-        leftPlayersBox.style.alignSelf = 'center';
-        leftPlayersBox.style.width = 'auto';
-        leftPlayersBox.style.margin = 'auto 0';
+        if (state.hideSearchIconOnArena) {
+          leftPlayersBox.classList.add('hidden');
+          leftPlayersBox.hidden = true;
+          leftPlayersBox.style.setProperty('display', 'none', 'important');
+        } else {
+          leftPlayersBox.classList.remove('hidden', 'cpc-search-stopped');
+          leftPlayersBox.hidden = false;
+          leftPlayersBox.style.removeProperty('display');
+          leftPlayersBox.style.display = 'flex';
+          leftPlayersBox.style.gridColumn = '1';
+          leftPlayersBox.style.gridRow = '1';
+          leftPlayersBox.style.justifySelf = 'end';
+          leftPlayersBox.style.alignSelf = 'center';
+          leftPlayersBox.style.width = 'auto';
+          leftPlayersBox.style.margin = 'auto 0';
+        }
       }
       if (boardFrame) {
         boardFrame.classList.remove('hidden');
@@ -2778,6 +2784,7 @@ function navigateTo(viewName, updateHash = true) {
     setTimeout(() => initGoogleAdsenseUnit(), 40);
   }
   if (viewName === 'players') {
+    state.hideSearchIconOnArena = false;
     showBoardAfterPlayerMatched(false);
     if (typeof window.renderOnlinePeopleDirectory === 'function') {
       window.renderOnlinePeopleDirectory();
@@ -2787,6 +2794,7 @@ function navigateTo(viewName, updateHash = true) {
     }
   }
   if (viewName === 'play-ai') {
+    state.hideSearchIconOnArena = true;
     showBoardAfterPlayerMatched(false);
   }
   if (viewName === 'arena' || viewName === 'board') {
@@ -2961,7 +2969,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216y#${item.route}`,
+            href: `?v=20261216z#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -8518,6 +8526,7 @@ function initEventListeners() {
     renderOnlinePeopleDirectory();
 
     // Go straight to the chessboard and start the search for a player
+    state.hideSearchIconOnArena = false;
     state.mode = 'ai';
     state.playerColor = chosenColorCode;
     state.boardOrientation = chosenColorCode;
@@ -8679,6 +8688,7 @@ function initEventListeners() {
         ? `Stockfish 16.1 Master AI`
         : `Stockfish 16.1 AI`;
 
+    state.hideSearchIconOnArena = true;
     state.mode = 'ai';
     state.opponentPicked = true;
     state.activeOnlinePerson = { name: aiTitle, rating: aiElo, tc };

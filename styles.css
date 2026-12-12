@@ -722,6 +722,9 @@ body:not(.is-admin) .admin-only {
   width: auto !important;
   margin: auto 0 !important;
 }
+.board-standalone-view.board-page-mode #boardLeftPlayersBox.hidden {
+  display: none !important;
+}
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
