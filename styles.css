@@ -687,6 +687,7 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-closed-mode #activeBoardFrame,
+.board-standalone-view.board-closed-mode #boardLeftPlayersBox,
 .board-standalone-view.board-closed-mode #boardRightMatchControlsBox {
   display: none !important;
 }
@@ -695,7 +696,7 @@ body:not(.is-admin) .admin-only {
   grid-template-columns: minmax(0, 1fr) 260px;
 }
 
-/* When on the New Board Page (#board / #arena): Move Left & Keep Chessboard + Match Actions (with AI & Client Timers Inside) + Ad Together */
+/* When on the New Board Page (#board / #arena): Left Players Box + Chessboard + Match Actions + Ad */
 .container {
   max-width: 100% !important;
   padding-right: 8px !important;
@@ -703,14 +704,22 @@ body:not(.is-admin) .admin-only {
 
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: auto 245px 255px !important;
+  grid-template-columns: 235px auto 215px 250px !important;
   justify-content: center !important;
   align-items: start !important;
-  column-gap: 1.1rem !important;
+  column-gap: 0.9rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.75rem !important;
+  padding: 0.25rem 0.5rem !important;
+}
+
+.board-standalone-view.board-page-mode #boardLeftPlayersBox {
+  display: flex !important;
+  grid-column: 1 !important;
+  align-self: start !important;
+  width: 235px !important;
+  margin: 0 !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
@@ -722,25 +731,25 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode #activeBoardFrame {
-  grid-column: 1 !important;
+  grid-column: 2 !important;
   justify-self: start !important;
   margin: 0 !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
-  grid-column: 2 !important;
+  grid-column: 3 !important;
   align-self: start !important;
-  width: 245px !important;
+  width: 215px !important;
   margin: 0 !important;
 }
 
 .board-standalone-view.board-page-mode #adBannerBar {
-  grid-column: 3 !important;
+  grid-column: 4 !important;
   justify-self: start !important;
   align-self: start !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  width: 255px !important;
+  width: 250px !important;
   position: static !important;
 }
 

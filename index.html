@@ -118,9 +118,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261214z" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261214z" />
-  <link rel="stylesheet" href="./styles.css?v=20261214z" />
+  <link rel="preload" href="./styles.css?v=20261215a" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215a" />
+  <link rel="stylesheet" href="./styles.css?v=20261215a" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -187,21 +187,31 @@ body:not(.is-admin) .admin-only {
   background: rgba(56, 189, 248, 0.3);
 }
 
-/* Board Page Layout: Move Left & Keep Chessboard + Match Actions (with AI & Client Timers Inside) + Ad Together */
+/* Board Page Layout: Left Players Box (Stockfish 16.1 AI + Client) | Chessboard | Match Actions | Sponsored Ad */
 .container {
   max-width: 100% !important;
   padding-right: 8px !important;
 }
+.board-standalone-view.board-closed-mode #boardLeftPlayersBox {
+  display: none !important;
+}
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: auto 245px 255px !important;
+  grid-template-columns: 235px auto 215px 250px !important;
   justify-content: center !important;
   align-items: start !important;
-  column-gap: 1.1rem !important;
+  column-gap: 0.9rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.75rem !important;
+  padding: 0.25rem 0.5rem !important;
+}
+.board-standalone-view.board-page-mode #boardLeftPlayersBox {
+  display: flex !important;
+  grid-column: 1 !important;
+  align-self: start !important;
+  width: 235px !important;
+  margin: 0 !important;
 }
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
@@ -210,23 +220,23 @@ body:not(.is-admin) .admin-only {
   display: contents !important;
 }
 .board-standalone-view.board-page-mode #activeBoardFrame {
-  grid-column: 1 !important;
+  grid-column: 2 !important;
   justify-self: start !important;
   margin: 0 !important;
 }
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
-  grid-column: 2 !important;
+  grid-column: 3 !important;
   align-self: start !important;
-  width: 245px !important;
+  width: 215px !important;
   margin: 0 !important;
 }
 .board-standalone-view.board-page-mode #adBannerBar {
-  grid-column: 3 !important;
+  grid-column: 4 !important;
   justify-self: start !important;
   align-self: start !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  width: 255px !important;
+  width: 250px !important;
   position: static !important;
 }
   </style>
@@ -1382,19 +1392,43 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Deleted/Hidden Until a Person Clicks "♟︎ Start Game" (Opens New #board Page) -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-closed-mode hidden">
-        <div id="activeBoardFrame" class="board-frame standalone-board-frame hidden">
-          <!-- Top Match Player Bar (On Top of the Chessboard — AI Name, Timer & Rating Together on the Left) -->
-          <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player" style="padding:0.4rem 0.55rem;gap:0.4rem;">
-            <div class="match-player-info" style="display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap;">
-              <span class="avatar-badge" id="topAvatar">🤖</span>
-              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.35rem;flex-wrap:nowrap;padding:0.2rem 0.5rem;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.14);border-radius:7px;">
-                <strong id="topPlayerName" style="white-space:nowrap;">Stockfish 16.1 AI</strong>
-                <div class="clock-box" id="topClock" style="padding:0.18rem 0.5rem;font-size:0.92rem;">15:00</div>
-                <span class="elo-tag" id="topPlayerElo" style="white-space:nowrap;">3000 FIDE</span>
-                <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.7rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);white-space:nowrap;">⏳ AI Thinking...</span>
+        <!-- Left Side of the Chessboard: AI & Client Name, Timer & FIDE Rating Box (#boardLeftPlayersBox) -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box hidden" aria-label="Left Side Players and Match Timers" style="display:flex;flex-direction:column;gap:0.65rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);border-radius:10px;width:235px;">
+          <!-- Top Player (Stockfish 16.1 AI / Opponent) on the Left of the Board -->
+          <div class="match-player-bar match-player-top" id="topPlayerBar" aria-label="Top Match Player" style="display:flex;flex-direction:column;align-items:flex-start;gap:0.35rem;padding:0.55rem 0.65rem;background:rgba(30,41,59,0.9);border:1px solid rgba(255,255,255,0.14);border-radius:8px;width:100%;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;width:100%;">
+              <div style="display:inline-flex;align-items:center;gap:0.4rem;min-width:0;">
+                <span class="avatar-badge" id="topAvatar">🤖</span>
+                <strong id="topPlayerName" style="font-size:0.88rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Stockfish 16.1 AI</strong>
               </div>
+              <div class="clock-box" id="topClock" style="padding:0.2rem 0.5rem;font-size:0.95rem;">15:00</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;width:100%;">
+              <span class="elo-tag" id="topPlayerElo" style="white-space:nowrap;">3000 FIDE</span>
+              <span class="online-pill hidden" id="topAiThinkingBadge" style="font-size:0.68rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;background:rgba(15,23,42,0.95);white-space:nowrap;">⏳ AI Thinking...</span>
               <div class="captured-pieces" id="topCaptured"></div>
             </div>
+          </div>
+
+          <!-- Bottom Player (Allen Stewart / Logged-In Client) on the Left of the Board -->
+          <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player" style="display:flex;flex-direction:column;align-items:flex-start;gap:0.35rem;padding:0.55rem 0.65rem;background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.4);border-radius:8px;width:100%;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;width:100%;">
+              <div style="display:inline-flex;align-items:center;gap:0.4rem;min-width:0;">
+                <span class="avatar-badge" id="bottomAvatar">♔</span>
+                <strong id="bottomPlayerName" style="font-size:0.88rem;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Allen Stewart</strong>
+              </div>
+              <div class="clock-box active-clock" id="bottomClock" style="padding:0.2rem 0.5rem;font-size:0.95rem;">15:00</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;width:100%;">
+              <span class="elo-tag" id="bottomPlayerElo" style="white-space:nowrap;">1420 FIDE</span>
+              <div class="captured-pieces" id="bottomCaptured"></div>
+            </div>
+          </div>
+        </aside>
+
+        <div id="activeBoardFrame" class="board-frame standalone-board-frame hidden">
+          <!-- Board Size & Action Controls Bar Above the Chessboard -->
+          <div class="match-player-bar" style="padding:0.35rem 0.55rem;gap:0.4rem;justify-content:flex-end;">
             <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
               <!-- Board Size Bigger / Smaller Arrow Controls (Above Board, Never Covering Pieces) -->
               <div class="board-size-quick-controls" aria-label="Board Size Controls">
@@ -1457,19 +1491,6 @@ body:not(.is-admin) .admin-only {
               <span class="online-pill" id="fpBlueScore">🔵 Blue (AI — 1750): 21 pts</span>
               <span class="online-pill" id="fpYellowScore">🟡 Yellow (AI — 1650): 19 pts</span>
               <span class="online-pill" id="fpGreenScore">🟢 Green (AI — 1800): 22 pts</span>
-            </div>
-          </div>
-
-          <!-- Bottom Match Player Bar (Under the Chessboard — Client Name, Timer & Rating Together on the Left) -->
-          <div class="match-player-bar match-player-bottom" id="bottomPlayerBar" aria-label="Bottom Match Player" style="padding:0.4rem 0.55rem;gap:0.4rem;">
-            <div class="match-player-info" style="display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap;">
-              <span class="avatar-badge" id="bottomAvatar">♔</span>
-              <div class="match-player-meta" style="display:inline-flex;align-items:center;gap:0.35rem;flex-wrap:nowrap;padding:0.2rem 0.5rem;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);border-radius:7px;">
-                <strong id="bottomPlayerName" style="white-space:nowrap;">Client</strong>
-                <div class="clock-box active-clock" id="bottomClock" style="padding:0.18rem 0.5rem;font-size:0.92rem;">15:00</div>
-                <span class="elo-tag" id="bottomPlayerElo" style="white-space:nowrap;">1420 FIDE</span>
-              </div>
-              <div class="captured-pieces" id="bottomCaptured"></div>
             </div>
           </div>
 
@@ -2784,6 +2805,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261214z"></script>
+  <script type="module" src="./app.js?v=20261215a"></script>
 </body>
 </html>
