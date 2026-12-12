@@ -12,7 +12,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216q';
+      var LATEST_VER = '20261216r';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -142,9 +142,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216q" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216q" />
-  <link rel="stylesheet" href="./styles.css?v=20261216q" />
+  <link rel="preload" href="./styles.css?v=20261216r" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216r" />
+  <link rel="stylesheet" href="./styles.css?v=20261216r" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1735,6 +1735,19 @@ body:not(.is-admin) .admin-only {
                   <div class="promotion-choices" id="promotionChoices"></div>
                 </div>
               </div>
+
+              <!-- Bootstrap 5 Center-of-Board Result & Rematch Popup ("You Won! / You Loss, rematch?") -->
+              <div id="boardCenterResultOverlay" class="promotion-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="boardCenterResultTitle" style="display:none;background:rgba(11,17,32,0.78);backdrop-filter:blur(3px);z-index:30;">
+                <div class="card text-center shadow-lg" style="background:rgba(15,23,42,0.98);color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;min-width:270px;max-width:340px;padding:1.3rem 1.5rem;">
+                  <div id="boardCenterResultIcon" style="font-size:2.4rem;line-height:1;margin-bottom:0.4rem;">🏆</div>
+                  <h3 id="boardCenterResultTitle" class="fw-bold mb-1" style="font-size:1.6rem;color:#fbbf24;margin:0;">You Won!</h3>
+                  <p id="boardCenterResultSub" class="mb-3" style="font-size:1rem;color:#e2e8f0;font-weight:800;margin-top:0.35rem;">Rematch?</p>
+                  <div class="d-flex justify-content-center gap-2" style="display:flex;justify-content:center;gap:0.6rem;">
+                    <button type="button" id="boardCenterRematchBtn" class="btn btn-primary fw-bold px-4 py-2" style="font-weight:800;font-size:0.98rem;" onclick="if(window.handleBoardCenterRematch){window.handleBoardCenterRematch();}">Rematch?</button>
+                    <button type="button" id="boardCenterCloseBtn" class="btn btn-secondary fw-bold px-3 py-2" title="Close" aria-label="Close" style="font-weight:800;" onclick="if(window.hideBoardCenterGameResult){window.hideBoardCenterGameResult();}">X</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2897,6 +2910,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216q"></script>
+  <script type="module" src="./app.js?v=20261216r"></script>
 </body>
 </html>

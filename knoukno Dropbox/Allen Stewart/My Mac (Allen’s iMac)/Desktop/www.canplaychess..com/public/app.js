@@ -1768,6 +1768,56 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
+function showBoardCenterGameResult(outcome = 'win', reasonText = '') {
+  const overlay = document.getElementById('boardCenterResultOverlay');
+  const iconEl = document.getElementById('boardCenterResultIcon');
+  const titleEl = document.getElementById('boardCenterResultTitle');
+  const subEl = document.getElementById('boardCenterResultSub');
+  if (!overlay) return;
+  if (outcome === 'win') {
+    if (iconEl) iconEl.textContent = '🏆';
+    if (titleEl) {
+      titleEl.textContent = 'You Won!';
+      titleEl.style.color = '#34d399';
+    }
+  } else if (outcome === 'loss') {
+    if (iconEl) iconEl.textContent = '🏳️';
+    if (titleEl) {
+      titleEl.textContent = 'You Loss!';
+      titleEl.style.color = '#f87171';
+    }
+  } else {
+    if (iconEl) iconEl.textContent = '🤝';
+    if (titleEl) {
+      titleEl.textContent = '1/2 Draw!';
+      titleEl.style.color = '#38bdf8';
+    }
+  }
+  if (subEl) {
+    subEl.textContent = reasonText ? `${reasonText} • Rematch?` : 'Rematch?';
+  }
+  overlay.classList.remove('hidden');
+  overlay.hidden = false;
+  overlay.style.display = 'flex';
+}
+
+function hideBoardCenterGameResult() {
+  const overlay = document.getElementById('boardCenterResultOverlay');
+  if (!overlay) return;
+  overlay.classList.add('hidden');
+  overlay.hidden = true;
+  overlay.style.display = 'none';
+}
+
+async function handleBoardCenterRematch() {
+  hideBoardCenterGameResult();
+  await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
+  showBoardAfterPlayerMatched(true);
+}
+window.showBoardCenterGameResult = showBoardCenterGameResult;
+window.hideBoardCenterGameResult = hideBoardCenterGameResult;
+window.handleBoardCenterRematch = handleBoardCenterRematch;
+
 function showFideGameResultBanner() {
   const banner = document.getElementById('fideGameResultBanner');
   if (banner) {
@@ -2908,7 +2958,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216q#${item.route}`,
+            href: `?v=20261216r#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -4123,11 +4173,17 @@ function updateGameStatusUI() {
   if (fenDisplay) fenDisplay.value = state.chess.fen();
   const turn = state.chess.turn();
   if (turnDot) turnDot.className = `turn-dot ${turn === 'w' ? 'white-dot' : 'black-dot'}`;
-  if (!statusText) return;
 
   if (state.arenaGame?.isGameOver || state.chess.isGameOver()) {
     const reason = state.arenaGame?.reason;
-    const winnerColor = state.arenaGame?.winnerColor;
+    const winnerColor = state.arenaGame?.winnerColor || (state.chess.isCheckmate() ? (turn === 'w' ? 'b' : 'w') : null);
+    const myColor = state.playerColor || 'w';
+    if (winnerColor) {
+      showBoardCenterGameResult(winnerColor === myColor ? 'win' : 'loss', reason || (state.chess.isCheckmate() ? 'Checkmate' : ''));
+    } else {
+      showBoardCenterGameResult('draw', reason || 'Draw');
+    }
+    if (!statusText) return;
     if (reason === 'Resignation') {
       statusText.textContent = `Game Over — ${winnerColor === 'w' ? 'White' : 'Black'} wins by resignation.`;
     } else if (state.chess.isCheckmate()) {
@@ -4144,6 +4200,8 @@ function updateGameStatusUI() {
     }
     return;
   }
+
+  if (!statusText) return;
 
   if (state.aiThinking) {
     statusText.textContent = 'Backend Engine is computing move...';
@@ -4516,6 +4574,7 @@ function handleTimeout(winnerColor) {
   }
   setSession(state.token || 'static_jwt_token', updatedUser);
   const sign = matchRecord.ratingDelta >= 0 ? `+${matchRecord.ratingDelta}` : String(matchRecord.ratingDelta);
+  showBoardCenterGameResult(myWinner, 'Time Out');
   showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Time Out) • New FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
   appendChatSystemMessage(`⏰ Time out! ${winnerColor === 'w' ? 'White' : 'Black'} wins on time.`);
 }
@@ -6786,6 +6845,7 @@ function initEventListeners() {
     const delta = matchRecord?.ratingDelta ?? 0;
     const sign = delta >= 0 ? `+${delta}` : String(delta);
     const oppTitle = state.activeOnlinePerson?.name || state.arenaGame?.topPlayer?.name || 'Opponent';
+    showBoardCenterGameResult('draw', '1/2 Draw');
     showFideGameResultBanner(`🤝 ½–½ Game Drawn vs ${oppTitle}! Your FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
     renderBoard();
     renderClocks();
@@ -6795,6 +6855,7 @@ function initEventListeners() {
     if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
     state.aiThinkAbortId += 1;
     state.aiThinking = false;
+    showBoardCenterGameResult('loss', 'Resigned');
     if (state.mode === 'online' && state.socket && state.onlineRoomId) {
       state.socket.emit('resign', { roomId: state.onlineRoomId });
       return;
