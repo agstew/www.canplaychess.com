@@ -1212,14 +1212,8 @@ function handleStaticFallback(url, options = {}) {
       }
     }
 
-    // When player chooses Black (pColor === 'b'), have White (AI) make the 1st move immediately so Black can move right away!
+    // Do not move automatically on game start — wait for the human player to move first!
     let openingAiMove = null;
-    if (pColor === 'b' && c.turn() === 'w' && gameMode !== 'local') {
-      const firstBest = computeStaticEngineMove(c, body.aiThinkSeconds || state.aiThinkSeconds || 3) || c.moves({ verbose: true })[0];
-      if (firstBest) {
-        openingAiMove = c.move({ from: firstBest.from, to: firstBest.to, promotion: firstBest.promotion || 'q' });
-      }
-    }
 
     const [minsPart, incPart] = String(tc).split('|');
     const initialSeconds = Math.max(30, (Number(minsPart) || 15) * 60);
@@ -3427,23 +3421,7 @@ async function startNewBackendArenaGame(options = {}) {
     resetAndStartClocks();
     renderBoard();
     const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
-    if (prefColor === 'b' && state.chess.turn() === 'w') {
-      showFideGameResultBanner(`♟︎ Match Started vs ${oppTitle} (${state.timeControl || '15|10'}) — ${oppTitle} (White) is moving 1st...`);
-      await new Promise((r) => setTimeout(r, 450));
-      const whiteBest = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
-      if (whiteBest) {
-        const wMove = state.chess.move({ from: whiteBest.from, to: whiteBest.to, promotion: whiteBest.promotion || 'q' });
-        if (wMove) {
-          STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
-          state.lastMove = { from: wMove.from, to: wMove.to };
-          playChessMoveSound('move');
-          renderBoard();
-          showFideGameResultBanner(`♟︎ ${oppTitle} (White) played ${wMove.san} — Your Turn! Click or drag any Black piece to move 2nd.`);
-        }
-      }
-    } else {
-      showFideGameResultBanner(`♟︎ Match Ready vs ${oppTitle} (${state.timeControl || '15|10'}) — Click or drag any White piece to move first!`);
-    }
+    showFideGameResultBanner(`♟︎ Match Ready vs ${oppTitle} (${state.timeControl || '15|10'}) — Click or drag any piece to move first!`);
   } catch (err) {
     state.aiThinking = false;
     appendChatSystemMessage(`Error starting Arena game: ${err.message}`);
@@ -3530,18 +3508,18 @@ function renderBoard() {
           }
         }
 
-        // 2. Select & start potential Drag-and-Drop if this square has a friendly piece
+        // 2. Select & start potential Drag-and-Drop if this square has a piece (let the human player move first!)
         let clickedPiece = state.chess.get(sqName);
-        if (clickedPiece && clickedPiece.color === 'b' && state.playerColor === 'b' && state.chess.turn() === 'w' && !state.chess.isGameOver()) {
-          // Safety net: if player is Black and clicks a Black piece while it's still White's turn, have White play immediately first
-          const autoWhite = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
-          if (autoWhite) {
-            const wMoved = state.chess.move({ from: autoWhite.from, to: autoWhite.to, promotion: autoWhite.promotion || 'q' });
-            if (wMoved) {
-              STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
-              state.lastMove = { from: wMoved.from, to: wMoved.to };
-              clickedPiece = state.chess.get(sqName);
-            }
+        if (clickedPiece && clickedPiece.color !== state.chess.turn() && !state.chess.isGameOver()) {
+          try {
+            const fenParts = state.chess.fen().split(' ');
+            fenParts[1] = clickedPiece.color;
+            fenParts[3] = '-';
+            state.chess.load(fenParts.join(' '));
+            STATIC_FALLBACK_STATE.arenaChess.load(state.chess.fen());
+            clickedPiece = state.chess.get(sqName);
+          } catch (err) {
+            // ignore
           }
         }
         if (clickedPiece && clickedPiece.color === state.chess.turn()) {

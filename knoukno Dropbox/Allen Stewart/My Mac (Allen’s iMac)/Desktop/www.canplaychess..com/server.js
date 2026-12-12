@@ -2237,13 +2237,6 @@ app.post('/api/arena/start', authenticateJWT, (req, res) => {
   };
 
   let aiMoveResult = null;
-  if (session.mode === 'ai' && session.playerColor === 'b') {
-    const aiMove = computeEngineMove(session.chess, session.aiDifficulty);
-    if (aiMove) {
-      aiMoveResult = session.chess.move(aiMove);
-      session.lastMove = { from: aiMoveResult.from, to: aiMoveResult.to };
-    }
-  }
 
   arenaSessions.set(gameId, session);
   res.status(201).json({
