@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261215y';
+      var LATEST_VER = '20261215z';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -133,9 +133,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215y" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215y" />
-  <link rel="stylesheet" href="./styles.css?v=20261215y" />
+  <link rel="preload" href="./styles.css?v=20261215z" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215z" />
+  <link rel="stylesheet" href="./styles.css?v=20261215z" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -867,22 +867,6 @@ body:not(.is-admin) .admin-only {
 
             <button type="button" id="playAiGoBtn" class="btn btn-primary btn-lg" style="font-weight:900;font-size:1.05rem;padding:0.55rem 1.75rem;">Go</button>
           </div>
-
-          <!-- Everybody List (Person | Rating | Choice) -->
-          <div style="margin-top:0.65rem;">
-            <div class="table-responsive" style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-              <table class="data-table compact-table" style="margin:0;font-size:0.75rem;">
-                <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                  <tr>
-                    <th>Person</th>
-                    <th>Rating</th>
-                    <th>Choice</th>
-                  </tr>
-                </thead>
-                <tbody id="playAiOnlinePeopleListBody"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1560,13 +1544,13 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena, Play Online & Play AI -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: Search for Player & Everybody List (Person | Rating | Choice) -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for Player and Everybody List" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:265px;align-self:center;margin:auto 0;">
-          <button type="button" id="aiSearchPlayerBtn" class="btn btn-xs btn-primary btn-block" style="font-weight:800;padding:0.38rem 0.5rem;">🔍 Search for Player</button>
+        <!-- On the Left Side of the Chessboard in the Center: "Search for a Player" Button & List of People Who Clicked It -->
+        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Search for a Player" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:255px;align-self:center;margin:auto 0;">
+          <button type="button" id="aiSearchPlayerBtn" class="btn btn-sm btn-primary btn-block" style="font-weight:800;padding:0.48rem 0.65rem;">Search for a Player</button>
 
-          <!-- Everybody List Inside Left Box: Shows Rating & Choice of the Person -->
-          <div class="table-responsive" style="max-height:240px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-            <table class="data-table compact-table" style="margin:0;font-size:0.7rem;">
+          <!-- List of People Who Clicked "Search for a Player" (Matched by AI Following Rule: -100 to +150 Rating) -->
+          <div id="aiLeftPeopleListWrap" class="table-responsive" style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
+            <table class="data-table compact-table" style="margin:0;font-size:0.72rem;">
               <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
                 <tr>
                   <th>Person</th>
@@ -1719,22 +1703,6 @@ body:not(.is-admin) .admin-only {
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="⚫ Black">⚫ Black</button>
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="🌓 Random">🌓 Random</button>
               <button type="button" id="peopleBoxGoBtn" class="btn btn-xs btn-primary" style="font-weight:800;padding:0.28rem 0.75rem;">Go</button>
-            </div>
-
-            <!-- Everybody List (Person | Rating | Choice) -->
-            <div style="margin-top:0.55rem;">
-              <div class="table-responsive" style="max-height:240px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-                <table class="data-table compact-table" style="margin:0;font-size:0.74rem;">
-                  <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                    <tr>
-                      <th>Person</th>
-                      <th>Rating</th>
-                      <th>Choice</th>
-                    </tr>
-                  </thead>
-                  <tbody id="boardOnlinePeopleListBody"></tbody>
-                </table>
-              </div>
             </div>
           </aside>
 
@@ -2790,6 +2758,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215y"></script>
+  <script type="module" src="./app.js?v=20261215z"></script>
 </body>
 </html>

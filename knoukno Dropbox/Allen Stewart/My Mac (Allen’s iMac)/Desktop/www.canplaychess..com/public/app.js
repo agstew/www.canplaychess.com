@@ -2905,7 +2905,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261215y#${item.route}`,
+            href: `?v=20261215z#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -7543,42 +7543,41 @@ function initEventListeners() {
     }
   })();
 
-  const AI_SEARCH_CANDIDATE_POOL = [
-    { name: 'Steelyman1', offset: -14 },
-    { name: 'Djadja11', offset: 38 },
-    { name: 'dandoc', offset: 40 },
-    { name: 'Alex_Rapid', offset: 100 },
-    { name: 'ClubTactician', offset: -85 },
-    { name: 'KnightRider_99', offset: -50 },
-    { name: 'FideChallenger', offset: 135 },
-    { name: 'Grandmaster_Prep', offset: 150 },
-    { name: 'TempoPlayer_1', offset: -100 },
-    { name: 'BishopPair_Pro', offset: 75 }
-  ];
-  let aiSearchCandidateIdx = 0;
+  const CLICKED_SEARCH_STORAGE_KEY = 'cpc_clicked_search_players_v1';
+  function getClickedSearchPlayersList() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CLICKED_SEARCH_STORAGE_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function saveClickedSearchPlayersList(list) {
+    try {
+      localStorage.setItem(CLICKED_SEARCH_STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {
+      // ignore
+    }
+  }
 
   function renderEveryoneMatchmakingLists() {
+    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
     const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
     const minElo = Math.max(100, myElo - 100);
     const maxElo = Math.min(3000, myElo + 150);
-    const activeChosenName = String(state.activeOnlinePerson?.name || 'Steelyman1').toLowerCase();
+    const activeChosenName = String(state.activeOnlinePerson?.name || '').toLowerCase();
 
-    ['aiSearchRangeLabel', 'playAiRuleRangeBadge', 'playersPageRuleRangeBadge'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.textContent = id === 'aiSearchRangeLabel' ? `${minElo} – ${maxElo} ELO` : `🎯 Rule: ${minElo} – ${maxElo} ELO (-100 / +150)`;
-      }
-    });
-
+    const clickedList = getClickedSearchPlayersList();
     const everyone = [];
     const seen = new Set();
-    const addPerson = (name, rating) => {
-      const cleanName = String(name || '').trim();
+
+    clickedList.forEach((p) => {
+      const cleanName = String(p?.name || '').trim();
       if (!cleanName) return;
       const key = cleanName.toLowerCase();
       if (seen.has(key) || deletedOnlinePeople.has(key)) return;
       seen.add(key);
-      const rNum = Math.max(100, Math.min(3000, Number(rating) || 1400));
+      const rNum = Math.max(100, Math.min(3000, Number(p.rating) || 1400));
       const inRange = rNum >= minElo && rNum <= maxElo;
       const diff = rNum - myElo;
       const diffStr = diff === 0 ? '±0' : diff > 0 ? `+${diff}` : `${diff}`;
@@ -7587,71 +7586,45 @@ function initEventListeners() {
         rating: rNum,
         inRange,
         diffStr,
-        isChosen: key === activeChosenName
+        isMe: key === myName.toLowerCase(),
+        isChosen: Boolean(activeChosenName && key === activeChosenName)
       });
-    };
-
-    EXTRA_ONLINE_PEOPLE.forEach((p) => addPerson(p.name, p.rating));
-    (STATIC_FALLBACK_STATE.challenges || []).forEach((ch) => addPerson(ch.username, ch.rating));
-    AI_SEARCH_CANDIDATE_POOL.forEach((cand) => {
-      addPerson(cand.name, Math.max(100, Math.min(3000, myElo + cand.offset)));
     });
-    // Include sample higher/lower players so the list shows who matches [-100, +150] vs outside
-    addPerson('Magnus_CPC', 2831);
-    addPerson('Hikaru_Blitz', 2802);
-    addPerson('Beginner_Club', Math.max(100, myElo - 140));
 
     const leftBody = document.getElementById('aiLeftPeopleListBody');
-    if (leftBody) {
-      leftBody.innerHTML = everyone
-        .map((p) => {
-          const rowBg = p.isChosen
-            ? 'background:rgba(16,185,129,0.22);'
-            : p.inRange
-            ? 'background:rgba(56,189,248,0.08);'
-            : 'opacity:0.6;';
-          const badgeHtml = p.isChosen
-            ? '<span class="online-pill" style="font-size:0.62rem;border-color:#34d399;color:#34d399;font-weight:800;">🤖 AI Chosen</span>'
-            : p.inRange
-            ? `<button type="button" class="btn btn-xs btn-primary ai-choose-person-row-btn" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" style="font-size:0.62rem;padding:0.12rem 0.38rem;">✅ Choose</button>`
-            : `<span style="font-size:0.6rem;color:#94a3b8;">Outside (${p.diffStr})</span>`;
-          return `
-            <tr style="cursor:pointer;${rowBg}" class="ai-choose-person-row" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}">
-              <td><strong>${escapeHTML(p.name)}</strong></td>
-              <td><span class="elo-tag" style="font-size:0.65rem;">${p.rating} (${p.diffStr})</span></td>
-              <td>${badgeHtml}</td>
-            </tr>
-          `;
-        })
-        .join('');
+    const leftWrap = document.getElementById('aiLeftPeopleListWrap');
+    if (leftWrap) {
+      leftWrap.style.display = everyone.length > 0 ? 'block' : 'none';
     }
-
-    ['boardOnlinePeopleListBody', 'playAiOnlinePeopleListBody'].forEach((tbodyId) => {
-      const tb = document.getElementById(tbodyId);
-      if (!tb) return;
-      tb.innerHTML = everyone
-        .map((p) => {
-          const rowBg = p.isChosen
-            ? 'background:rgba(16,185,129,0.22);'
-            : p.inRange
-            ? 'background:rgba(56,189,248,0.08);'
-            : 'opacity:0.6;';
-          const ruleBadge = p.inRange
-            ? `<span class="online-pill" style="font-size:0.65rem;border-color:#34d399;color:#34d399;">✅ Match (${p.diffStr})</span>`
-            : `<span style="font-size:0.65rem;color:#94a3b8;">Outside (${p.diffStr})</span>`;
-          const choiceBtn = p.isChosen
-            ? `<span class="online-pill" style="font-size:0.68rem;border-color:#fbbf24;color:#fbbf24;font-weight:800;">🤖 AI Chosen</span>`
-            : `<button type="button" class="btn btn-xs ${p.inRange ? 'btn-primary' : 'btn-secondary'} ai-choose-person-row-btn" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}">${p.inRange ? '🤖 Choose & Play' : 'Choose'}</button>`;
-          return `
-            <tr style="cursor:pointer;${rowBg}" class="ai-choose-person-row" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}">
-              <td><strong>${escapeHTML(p.name)}</strong></td>
-              <td><span class="elo-tag">${p.rating} ELO</span> ${ruleBadge}</td>
-              <td>${choiceBtn}</td>
-            </tr>
-          `;
-        })
-        .join('');
-    });
+    if (leftBody) {
+      if (everyone.length === 0) {
+        leftBody.innerHTML = '';
+      } else {
+        leftBody.innerHTML = everyone
+          .map((p) => {
+            const rowBg = p.isChosen
+              ? 'background:rgba(16,185,129,0.22);'
+              : p.inRange
+              ? 'background:rgba(56,189,248,0.08);'
+              : 'opacity:0.6;';
+            const badgeHtml = p.isChosen
+              ? '<span class="online-pill" style="font-size:0.62rem;border-color:#34d399;color:#34d399;font-weight:800;">🤖 AI Chosen</span>'
+              : p.isMe
+              ? '<span class="online-pill" style="font-size:0.62rem;border-color:#38bdf8;color:#38bdf8;">🔍 Searching</span>'
+              : p.inRange
+              ? `<button type="button" class="btn btn-xs btn-primary ai-choose-person-row-btn" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" style="font-size:0.62rem;padding:0.12rem 0.38rem;">✅ Choose</button>`
+              : `<span style="font-size:0.6rem;color:#94a3b8;">Outside (${p.diffStr})</span>`;
+            return `
+              <tr style="cursor:pointer;${rowBg}" class="ai-choose-person-row" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}">
+                <td><strong>${escapeHTML(p.name)}</strong></td>
+                <td><span class="elo-tag" style="font-size:0.65rem;">${p.rating} (${p.diffStr})</span></td>
+                <td>${badgeHtml}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+    }
 
     document.querySelectorAll('.ai-choose-person-row-btn, .ai-choose-person-row').forEach((el) => {
       el.addEventListener('click', async (e) => {
@@ -7661,15 +7634,13 @@ function initEventListeners() {
         if (!name) return;
         state.activeOnlinePerson = { name, rating, tc: state.timeControl || '15|10' };
         state.opponentPicked = true;
-        const matchedNameEl = document.getElementById('aiSearchMatchedPlayerName');
-        if (matchedNameEl) matchedNameEl.textContent = `${name} (${rating} ELO)`;
         renderEveryoneMatchmakingLists();
         updatePlayerBars();
         navigateTo('board');
         await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
         showBoardAfterPlayerMatched(true);
         showFideGameResultBanner(
-          `🤖 Chosen from List: ${name} (${rating} ELO • Rule ${minElo}–${maxElo}) • ${state.rateMode === 'casual' ? '☕ Casual' : '🏛️ Rated'} Match!`
+          `🤖 Matched with ${name} (${rating} ELO • Rule ${minElo}–${maxElo}) • ${state.rateMode === 'casual' ? '☕ Casual' : '🏛️ Rated'} Match!`
         );
       });
     });
@@ -7677,65 +7648,66 @@ function initEventListeners() {
   window.renderEveryoneMatchmakingLists = renderEveryoneMatchmakingLists;
 
   async function runAiSearchForPlayerWithinRatingRange(startMatch = true) {
+    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
     const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
     const minElo = Math.max(100, myElo - 100);
     const maxElo = Math.min(3000, myElo + 150);
 
-    const rangeLabel = document.getElementById('aiSearchRangeLabel');
-    const matchedNameEl = document.getElementById('aiSearchMatchedPlayerName');
-    const matchedMetaEl = document.getElementById('aiSearchMatchedPlayerMeta');
     const searchBtn = document.getElementById('aiSearchPlayerBtn');
-    if (rangeLabel) {
-      rangeLabel.textContent = `${minElo} – ${maxElo} ELO`;
-    }
     if (searchBtn) {
-      searchBtn.textContent = '🔍 AI Searching (-100 / +150)...';
+      searchBtn.textContent = 'Searching for a Player...';
     }
 
-    // Gather candidates from Open Seeks + Online People within [myElo - 100, myElo + 150]
-    const pool = [];
-    (STATIC_FALLBACK_STATE.challenges || []).forEach((ch) => {
-      const r = Number(ch.rating) || 1400;
-      if (r >= minElo && r <= maxElo && ch.username) {
-        pool.push({ name: ch.username, rating: r });
-      }
-    });
-    AI_SEARCH_CANDIDATE_POOL.forEach((cand) => {
-      const r = Math.max(minElo, Math.min(maxElo, myElo + cand.offset));
-      if (!pool.some((p) => p.name.toLowerCase() === cand.name.toLowerCase())) {
-        pool.push({ name: cand.name, rating: r });
-      }
-    });
+    // Record this person who clicked "Search for a Player" into the list
+    const list = getClickedSearchPlayersList();
+    const myKey = myName.toLowerCase();
+    const existingIdx = list.findIndex((p) => String(p?.name || '').toLowerCase() === myKey);
+    const myEntry = { name: myName, rating: myElo, clickedAt: Date.now() };
+    if (existingIdx !== -1) {
+      list[existingIdx] = myEntry;
+    } else {
+      list.unshift(myEntry);
+    }
+    saveClickedSearchPlayersList(list);
 
-    const picked = pool[aiSearchCandidateIdx % pool.length] || { name: 'Steelyman1', rating: Math.max(minElo, Math.min(maxElo, myElo - 14)) };
-    aiSearchCandidateIdx += 1;
-
-    state.activeOnlinePerson = {
-      name: picked.name,
-      rating: picked.rating,
-      tc: state.timeControl || '15|10'
-    };
-    state.opponentPicked = true;
-    if (state.arenaGame) {
-      state.arenaGame.topPlayer = {
-        avatar: state.playerColor === 'b' ? '♔' : '♚',
-        name: picked.name,
-        rating: picked.rating
-      };
+    if (typeof window.broadcastLiveMultiplayerEvent === 'function') {
+      window.broadcastLiveMultiplayerEvent({
+        type: 'player_clicked_search',
+        person: myEntry
+      });
+    }
+    if (state.socket && state.socket.connected) {
+      state.socket.emit('find_match', { timeControl: state.timeControl || '15|10', rateMode: state.rateMode, rating: myElo });
     }
 
+    // Look for any other person who clicked the button following the rule: [myElo - 100, myElo + 150]
+    const eligibleMatches = list.filter((p) => {
+      const pName = String(p?.name || '').trim();
+      const r = Number(p?.rating) || 1400;
+      return pName && pName.toLowerCase() !== myKey && r >= minElo && r <= maxElo;
+    });
+
+    const picked = eligibleMatches[0] || null;
     const isCasual = state.rateMode === 'casual';
-    if (matchedNameEl) {
-      matchedNameEl.textContent = `${picked.name} (${picked.rating} ELO)`;
+
+    if (picked) {
+      state.activeOnlinePerson = {
+        name: picked.name,
+        rating: picked.rating,
+        tc: state.timeControl || '15|10'
+      };
+      state.opponentPicked = true;
+      if (state.arenaGame) {
+        state.arenaGame.topPlayer = {
+          avatar: state.playerColor === 'b' ? '♔' : '♚',
+          name: picked.name,
+          rating: picked.rating
+        };
+      }
     }
-    if (matchedMetaEl) {
-      matchedMetaEl.textContent = isCasual
-        ? `☕ Casual Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`
-        : `🏛️ Rated Match • Range ${minElo}–${maxElo} ELO (-100 / +150)`;
-      matchedMetaEl.style.color = isCasual ? '#fbbf24' : '#34d399';
-    }
+
     if (searchBtn) {
-      searchBtn.textContent = '🔍 AI Choose Person (-100 / +150)';
+      searchBtn.textContent = 'Search for a Player';
     }
     syncPlayerAdminCasualUI();
     renderEveryoneMatchmakingLists();
@@ -7743,11 +7715,17 @@ function initEventListeners() {
 
     if (startMatch) {
       await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
-      showFideGameResultBanner(
-        `🤖 AI Found Player: ${picked.name} (${picked.rating} ELO • within ${minElo}–${maxElo} [-100/+150]) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} Match!`
-      );
+      if (picked) {
+        showFideGameResultBanner(
+          `🤖 AI Matched Player Who Clicked Search: ${picked.name} (${picked.rating} ELO • Rule ${minElo}–${maxElo}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} Match!`
+        );
+      } else {
+        showFideGameResultBanner(
+          `🔍 ${myName} (${myElo} ELO) added to Search for a Player list — Waiting for a player in ${minElo}–${maxElo} ELO (-100 / +150) • ${isCasual ? '☕ Casual' : '🏛️ Rated'}!`
+        );
+      }
     }
-    return picked;
+    return picked || myEntry;
   }
   window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
 
@@ -9796,6 +9774,27 @@ function handleIncomingLiveMpEvent(msg) {
       if (typeof window.renderOnlinePeopleDirectory === 'function') {
         window.renderOnlinePeopleDirectory();
       }
+    }
+  } else if (msg.type === 'player_clicked_search' && msg.person) {
+    if (typeof window.renderEveryoneMatchmakingLists === 'function') {
+      window.renderEveryoneMatchmakingLists();
+    }
+    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const minElo = Math.max(100, myElo - 100);
+    const maxElo = Math.min(3000, myElo + 150);
+    const pName = String(msg.person.name || '').trim();
+    const pRating = Number(msg.person.rating) || 1400;
+    if (pName && pName.toLowerCase() !== myName.toLowerCase() && pRating >= minElo && pRating <= maxElo) {
+      state.activeOnlinePerson = { name: pName, rating: pRating, tc: state.timeControl || '15|10' };
+      state.opponentPicked = true;
+      if (typeof window.renderEveryoneMatchmakingLists === 'function') {
+        window.renderEveryoneMatchmakingLists();
+      }
+      updatePlayerBars();
+      showFideGameResultBanner(
+        `🤖 AI Matched Player Who Clicked "Search for a Player": ${pName} (${pRating} ELO • Rule ${minElo}–${maxElo})!`
+      );
     }
   }
 }
