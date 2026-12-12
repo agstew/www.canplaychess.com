@@ -5904,7 +5904,7 @@ function renderTotalPaymentsEverywhere() {
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
 
-  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'memberTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
+  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
   });
@@ -5962,7 +5962,7 @@ async function submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, pla
     renderTotalPaymentsEverywhere();
     loadAdminOverview();
     const msg = res?.message || `📧 3-Day Monthly Client Cancellation Email sent to agstew1@gmail.com for ${clientName}!`;
-    ['monthlyCancelStatusNotice', 'planUpdateNotice', 'playerAdminStatusNotice', 'adminNoticeBox'].forEach((id) => {
+    ['planUpdateNotice', 'playerAdminStatusNotice', 'adminNoticeBox'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         el.textContent = msg;
@@ -7486,31 +7486,6 @@ function initEventListeners() {
         }
       }
     });
-  });
-
-  document.getElementById('monthlyCancelEmailForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const clientName = document.getElementById('cancelClientNameInput')?.value.trim() || state.user?.username || 'Monthly Client';
-    const clientEmail = document.getElementById('cancelClientEmailInput')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
-    const plan = document.getElementById('cancelMonthlyPlanSelect')?.value || 'inside_monthly';
-    const note = document.getElementById('cancelClientNoteInput')?.value.trim() || 'I am a Monthly Client requesting my 3-day email cancellation notice.';
-    await submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan, note });
-  });
-
-  document.getElementById('openMonthlyCancelMailtoBtn')?.addEventListener('click', async () => {
-    const clientName = document.getElementById('cancelClientNameInput')?.value.trim() || state.user?.username || 'Monthly Client';
-    const clientEmail = document.getElementById('cancelClientEmailInput')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
-    const plan = document.getElementById('cancelMonthlyPlanSelect')?.value || 'inside_monthly';
-    const planLabel = plan === 'noads_monthly' ? 'No-Ads VIP Monthly ($7.99/mo)' : 'Inside Arena Monthly ($4.99/mo)';
-    await submitMonthlyClient3DayCancelEmail({
-      clientName,
-      clientEmail,
-      plan,
-      note: `Monthly Client 3-Day Cancellation Email from ${clientName} (${clientEmail}) for ${planLabel}.`
-    });
-    const subj = encodeURIComponent(`3-Day Monthly Client Cancellation — ${clientName} (${planLabel})`);
-    const body = encodeURIComponent(`Hello Allen Stewart (www.canplaychess.com),\n\nI am a Monthly Client (${clientName} / ${clientEmail}) on ${planLabel} submitting my 3-day email cancellation notice.\n\nThank you!`);
-    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=agstew1@gmail.com&su=${subj}&body=${body}`, '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('paEmailCancelMonthlyBtn')?.addEventListener('click', async () => {
