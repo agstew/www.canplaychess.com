@@ -2387,51 +2387,6 @@ function ensureAdminDomMounted() {
           </div>
         </div>
 
-        <!-- 💳 TOTAL PAYMENTS & 📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION LEDGER -->
-        <div class="fide-rating-box" id="adminTotalPaymentsSection" style="margin-bottom: 1.25rem;border:2px solid rgba(52,211,153,0.65);background:rgba(15,23,42,0.95);flex-direction:column;align-items:stretch;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
-            <div>
-              <span class="fide-badge">💳 TOTAL PAYMENTS &amp; 📧 MONTHLY CLIENT 3-DAY EMAIL CANCELLATION</span>
-              <h3 style="margin-top: 0.35rem;">💰 Total Payments Collected &amp; Monthly Client 3-Day Email Cancel Ledger</h3>
-              <p class="text-muted">Track all membership &amp; store payments. <strong>Monthly Clients ($4.99/mo or $7.99/mo) must email to cancel 3 days</strong> (<code>agstew1@gmail.com</code>).</p>
-            </div>
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-              <span class="online-pill" id="adminTotalPaymentsAmount" style="font-size:0.88rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">💰 Total Payments: $189.98</span>
-              <span class="online-pill" id="adminMonthlyPaymentsAmount" style="font-size:0.78rem;border:1px solid #38bdf8;color:#38bdf8;">📅 Monthly Clients: $12.98 (2)</span>
-              <span class="online-pill" id="adminYearlyPaymentsAmount" style="font-size:0.78rem;border:1px solid #fbbf24;color:#fbbf24;">📆 Yearly / Store: $177.00</span>
-            </div>
-          </div>
-
-          <form id="adminAddPaymentForm" style="display:grid;grid-template-columns:1fr 1fr 170px 100px auto;gap:0.45rem;margin-bottom:0.85rem;align-items:center;">
-            <input type="text" id="adminPayClientName" class="input-text" placeholder="Client Name" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
-            <input type="email" id="adminPayClientEmail" class="input-text" placeholder="Client Email" required style="margin:0;padding:0.38rem 0.55rem;font-size:0.82rem;" />
-            <select id="adminPayPlanSelect" class="input-select" style="margin:0;padding:0.38rem 0.45rem;font-size:0.82rem;">
-              <option value="inside_monthly" data-amount="4.99">Inside Monthly ($4.99/mo • 3-Day Cancel)</option>
-              <option value="noads_monthly" data-amount="7.99">No-Ads Monthly ($7.99/mo • 3-Day Cancel)</option>
-              <option value="inside_yearly" data-amount="39.00">Inside Yearly ($39.00/yr)</option>
-              <option value="noads_yearly" data-amount="59.00">No-Ads Yearly ($59.00/yr)</option>
-            </select>
-            <input type="number" id="adminPayAmountInput" class="input-text" step="0.01" min="0" value="4.99" required style="margin:0;padding:0.38rem 0.45rem;font-size:0.82rem;" />
-            <button type="submit" class="btn btn-xs btn-primary" style="height:36px;">➕ Add Payment</button>
-          </form>
-
-          <div class="table-responsive" style="max-height:260px;overflow-y:auto;">
-            <table class="data-table compact-table" style="margin:0;">
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Email</th>
-                  <th>Plan / Item</th>
-                  <th>Amount ($)</th>
-                  <th>3-Day Cancel Policy / Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="adminPaymentsTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
         <div class="fide-rating-box" style="margin-bottom: 1.25rem;">
           <div>
             <span class="fide-badge">📢 GOOGLE ADSENSE MONETIZATION</span>
@@ -2709,51 +2664,6 @@ function ensureAdminDomMounted() {
   document.getElementById('adminToggleCopyCodeBtn')?.addEventListener('click', toggleWebsiteCopyCode);
   document.getElementById('adminToggleCopyCodeHeaderBtn')?.addEventListener('click', toggleWebsiteCopyCode);
   syncCopyCodeButtonsUI();
-  document.getElementById('adminPayPlanSelect')?.addEventListener('change', (e) => {
-    const sel = e.target;
-    const amt = sel.options[sel.selectedIndex]?.dataset?.amount || '4.99';
-    const amtInput = document.getElementById('adminPayAmountInput');
-    if (amtInput) amtInput.value = amt;
-  });
-  document.getElementById('adminAddPaymentForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const username = (document.getElementById('adminPayClientName')?.value || '').trim() || 'Monthly Client';
-    const email = (document.getElementById('adminPayClientEmail')?.value || '').trim() || 'client@canplaychess.com';
-    const plan = document.getElementById('adminPayPlanSelect')?.value || 'inside_monthly';
-    const amount = Number(document.getElementById('adminPayAmountInput')?.value) || 4.99;
-    const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
-    const planName =
-      plan === 'noads_monthly'
-        ? 'No-Ads VIP — Monthly ($7.99/mo)'
-        : plan === 'inside_monthly'
-        ? 'Inside Arena — Monthly ($4.99/mo)'
-        : plan === 'noads_yearly'
-        ? 'No-Ads VIP — Yearly ($59/yr)'
-        : 'Inside Arena — Yearly ($39/yr)';
-    STATIC_FALLBACK_STATE.payments.unshift({
-      id: 'pay_' + Date.now(),
-      username,
-      email,
-      plan,
-      planName,
-      interval: isMonthly ? 'month' : 'year',
-      amount,
-      cancelPolicy: isMonthly ? '📧 Email Cancel 3 Days (Monthly Client)' : 'Annual Membership',
-      status: isMonthly ? 'Active Monthly (3-Day Email Cancel)' : 'Paid',
-      createdAt: new Date().toISOString()
-    });
-    savePaymentsLedger();
-    renderTotalPaymentsEverywhere();
-    const nIn = document.getElementById('adminPayClientName');
-    const eIn = document.getElementById('adminPayClientEmail');
-    if (nIn) nIn.value = '';
-    if (eIn) eIn.value = '';
-    const notice = document.getElementById('adminNoticeBox');
-    if (notice) {
-      notice.textContent = `💰 Added $${amount.toFixed(2)} payment for ${username} (${planName})! Total Payments: $${getTotalPaymentsStats().total}`;
-      notice.classList.remove('hidden');
-    }
-  });
   renderTotalPaymentsEverywhere();
   document.getElementById('adminAiIndexSearchBtn')?.addEventListener('click', () => {
     runAiSearchEngineIndexing(true);
@@ -5904,52 +5814,11 @@ function renderTotalPaymentsEverywhere() {
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
 
-  ['adminTotalPaymentsAmount', 'plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
+  ['plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
   });
 
-  const moBadge = document.getElementById('adminMonthlyPaymentsAmount');
-  if (moBadge) {
-    moBadge.textContent = `📅 Monthly Clients: $${stats.monthlyTotal} (${stats.monthlyClientsCount})`;
-  }
-  const yrBadge = document.getElementById('adminYearlyPaymentsAmount');
-  if (yrBadge) {
-    yrBadge.textContent = `📆 Yearly / Store: $${stats.yearlyTotal}`;
-  }
-
-  const tbody = document.getElementById('adminPaymentsTableBody');
-  if (tbody) {
-    tbody.innerHTML = '';
-    stats.list.forEach((p) => {
-      const isMonthly = p.interval === 'month' || String(p.plan || '').includes('monthly');
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${escapeHTML(p.username || 'Client')}</strong></td>
-        <td>${escapeHTML(p.email || '')}</td>
-        <td>${escapeHTML(p.planName || p.plan || '')}</td>
-        <td><strong class="elo-tag" style="color:#34d399;">$${Number(p.amount || 0).toFixed(2)}</strong></td>
-        <td><span class="online-pill" style="font-size:0.72rem;">${escapeHTML(p.status || p.cancelPolicy || 'Paid')}</span></td>
-        <td>
-          ${
-            isMonthly
-              ? `<button type="button" class="btn btn-xs btn-secondary admin-email-cancel-3d-btn" data-pid="${escapeHTML(p.id)}" data-name="${escapeHTML(p.username || '')}" data-email="${escapeHTML(p.email || '')}" data-plan="${escapeHTML(p.plan || 'inside_monthly')}">📧 Email Cancel 3 Days</button>`
-              : `<span style="font-size:0.74rem;color:var(--text-muted);">Annual / Paid</span>`
-          }
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    tbody.querySelectorAll('.admin-email-cancel-3d-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const clientName = btn.dataset.name || 'Monthly Client';
-        const clientEmail = btn.dataset.email || 'agstew1@gmail.com';
-        const plan = btn.dataset.plan || 'inside_monthly';
-        await submitMonthlyClient3DayCancelEmail({ clientName, clientEmail, plan });
-      });
-    });
-  }
 }
 window.renderTotalPaymentsEverywhere = renderTotalPaymentsEverywhere;
 
