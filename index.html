@@ -11,7 +11,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261215w';
+      var LATEST_VER = '20261215x';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -133,9 +133,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="preload" href="./styles.css?v=20261215w" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261215w" />
-  <link rel="stylesheet" href="./styles.css?v=20261215w" />
+  <link rel="preload" href="./styles.css?v=20261215x" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261215x" />
+  <link rel="stylesheet" href="./styles.css?v=20261215x" />
   <style>
 /* Hide all views by default; only show the active route */
 .view {
@@ -212,22 +212,16 @@ body:not(.is-admin) .admin-only {
 }
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: 250px auto 215px 1fr !important;
+  grid-template-columns: auto 215px 1fr !important;
   justify-content: start !important;
   align-items: center !important;
-  column-gap: 0.9rem !important;
+  column-gap: 1.1rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px) !important;
+  padding: 0.25rem 0.5rem 0.25rem clamp(16px, 6vw, 96px) !important;
 }
-.board-standalone-view.board-page-mode #boardLeftPlayersBox {
-  display: flex !important;
-  grid-column: 1 !important;
-  align-self: center !important;
-  width: 250px !important;
-  margin: auto 0 !important;
-}
+.board-standalone-view.board-page-mode #boardLeftPlayersBox,
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
 }
@@ -235,19 +229,19 @@ body:not(.is-admin) .admin-only {
   display: contents !important;
 }
 .board-standalone-view.board-page-mode #activeBoardFrame {
-  grid-column: 2 !important;
+  grid-column: 1 !important;
   justify-self: start !important;
   align-self: center !important;
   margin: 0 !important;
 }
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
-  grid-column: 3 !important;
+  grid-column: 2 !important;
   align-self: center !important;
   width: 215px !important;
   margin: auto 0 !important;
 }
 .board-standalone-view.board-page-mode #adBannerBar {
-  grid-column: 4 !important;
+  grid-column: 3 !important;
   justify-self: end !important;
   align-self: center !important;
   margin: auto 0 auto auto !important;
@@ -866,26 +860,6 @@ body:not(.is-admin) .admin-only {
             </div>
 
             <button type="button" id="playAiGoBtn" class="btn btn-primary btn-lg" style="font-weight:900;font-size:1.05rem;padding:0.55rem 1.75rem;">Go</button>
-          </div>
-
-          <!-- List of Everybody (AI Chooses a Person Matching Rule: Below 100 or 150 Above) -->
-          <div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid rgba(255,255,255,0.12);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-              <strong style="font-size:0.82rem;color:#fbbf24;">👥 Everybody List — AI Chooses a Person (Rule: Below 100 or 150 Above)</strong>
-              <span class="online-pill" id="playAiRuleRangeBadge" style="font-size:0.7rem;">🎯 Rule: 1320 – 1570 ELO (-100 / +150)</span>
-            </div>
-            <div class="table-responsive" style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-              <table class="data-table compact-table" style="margin:0;font-size:0.75rem;">
-                <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                  <tr>
-                    <th>Person</th>
-                    <th>Rating (Rule: -100 / +150)</th>
-                    <th>AI Choice</th>
-                  </tr>
-                </thead>
-                <tbody id="playAiOnlinePeopleListBody"></tbody>
-              </table>
-            </div>
           </div>
         </div>
       </div>
@@ -1564,39 +1538,19 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena, Play Online & Play AI -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in the Center: AI Search for Player & Everybody List (-100 to +150 Rating) -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="AI Search for Player and Everybody List" style="display:flex;flex-direction:column;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:265px;align-self:center;margin:auto 0;">
-          <button type="button" id="aiSearchPlayerBtn" class="btn btn-xs btn-primary btn-block" style="font-weight:800;padding:0.38rem 0.5rem;">🔍 Search for Player</button>
-
-          <!-- Everybody List Inside Left Box: Shows Rating & AI Choice of the Person -->
-          <div class="table-responsive" style="max-height:240px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-            <table class="data-table compact-table" style="margin:0;font-size:0.7rem;">
-              <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                <tr>
-                  <th>Person</th>
-                  <th>Rating</th>
-                  <th>Choice</th>
-                </tr>
-              </thead>
-              <tbody id="aiLeftPeopleListBody"></tbody>
-            </table>
-          </div>
-          <small class="text-muted" style="font-size:0.66rem;text-align:center;">Rated until <strong>Casual</strong> is clicked in <a href="#player-admin" data-route="player-admin" style="color:#38bdf8;">Player Admin</a>.</small>
-
-          <!-- Hidden internal state elements preserved -->
-          <div class="hidden" hidden style="display:none !important;">
-            <span id="topAvatar">🤖</span>
-            <strong id="topPlayerName">Stockfish 16.1 AI</strong>
-            <span id="topPlayerElo">3000 FIDE</span>
-            <span id="topClock">15:00</span>
-            <span id="topAiThinkingBadge"></span>
-            <span id="topCaptured"></span>
-            <span id="bottomAvatar">♔</span>
-            <strong id="bottomPlayerName">Allen Stewart</strong>
-            <span id="bottomPlayerElo">1420 FIDE</span>
-            <span id="bottomClock">15:00</span>
-            <span id="bottomCaptured"></span>
-          </div>
+        <!-- Hidden internal state elements preserved (AI searches & matches -100 to +150 rating in the background) -->
+        <aside id="boardLeftPlayersBox" class="hidden" hidden style="display:none !important;">
+          <span id="topAvatar">🤖</span>
+          <strong id="topPlayerName">Stockfish 16.1 AI</strong>
+          <span id="topPlayerElo">3000 FIDE</span>
+          <span id="topClock">15:00</span>
+          <span id="topAiThinkingBadge"></span>
+          <span id="topCaptured"></span>
+          <span id="bottomAvatar">♔</span>
+          <strong id="bottomPlayerName">Allen Stewart</strong>
+          <span id="bottomPlayerElo">1420 FIDE</span>
+          <span id="bottomClock">15:00</span>
+          <span id="bottomCaptured"></span>
         </aside>
 
         <div id="activeBoardFrame" class="board-frame standalone-board-frame">
@@ -1724,26 +1678,6 @@ body:not(.is-admin) .admin-only {
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="⚫ Black">⚫ Black</button>
               <button type="button" class="btn btn-xs btn-secondary online-page-color-btn" data-color="🌓 Random">🌓 Random</button>
               <button type="button" id="peopleBoxGoBtn" class="btn btn-xs btn-primary" style="font-weight:800;padding:0.28rem 0.75rem;">Go</button>
-            </div>
-
-            <!-- List of Everybody (AI Chooses a Person Matching Rule: Below 100 or 150 Above) -->
-            <div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid rgba(255,255,255,0.12);">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.4rem;">
-                <strong style="font-size:0.8rem;color:#fbbf24;">👥 Everybody List — AI Chooses a Person (Rule: Below 100 or 150 Above)</strong>
-                <span class="online-pill" id="playersPageRuleRangeBadge" style="font-size:0.68rem;">🎯 Rule: 1320 – 1570 ELO (-100 / +150)</span>
-              </div>
-              <div class="table-responsive" style="max-height:240px;overflow-y:auto;border:1px solid rgba(255,255,255,0.12);border-radius:8px;">
-                <table class="data-table compact-table" style="margin:0;font-size:0.74rem;">
-                  <thead style="position:sticky;top:0;background:#0f172a;z-index:2;">
-                    <tr>
-                      <th>Person</th>
-                      <th>Rating (Rule: -100 / +150)</th>
-                      <th>AI Choice</th>
-                    </tr>
-                  </thead>
-                  <tbody id="boardOnlinePeopleListBody"></tbody>
-                </table>
-              </div>
             </div>
           </aside>
 
@@ -2799,6 +2733,6 @@ body:not(.is-admin) .admin-only {
     </div>
   </aside>
 
-  <script type="module" src="./app.js?v=20261215w"></script>
+  <script type="module" src="./app.js?v=20261215x"></script>
 </body>
 </html>
