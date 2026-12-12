@@ -327,6 +327,16 @@ const STATIC_FALLBACK_STATE = {
 };
 
 try {
+  const savedSiteStatus = JSON.parse(localStorage.getItem('canplaychess_site_status') || 'null');
+  if (savedSiteStatus && typeof savedSiteStatus.repairsNoticeEnabled === 'boolean') {
+    STATIC_FALLBACK_STATE.siteStatus = {
+      ...STATIC_FALLBACK_STATE.siteStatus,
+      ...savedSiteStatus
+    };
+  }
+} catch (e) {}
+
+try {
   const savedUsersRaw = localStorage.getItem('cpc_admin_users_v1');
   if (savedUsersRaw) {
     const parsedUsers = JSON.parse(savedUsersRaw);
@@ -1712,6 +1722,7 @@ function handleStaticFallback(url, options = {}) {
         totalPayments: Number(payStats.total)
       },
       adsense: STATIC_FALLBACK_STATE.adsense,
+      siteStatus: STATIC_FALLBACK_STATE.siteStatus,
       users: STATIC_FALLBACK_STATE.users,
       emails: STATIC_FALLBACK_STATE.emails,
       payments: STATIC_FALLBACK_STATE.payments
