@@ -2281,7 +2281,7 @@ async function toggleRepairNotice(enabled) {
       badge.style.color = enabled ? '#fbbf24' : '#34d399';
     }
     const switchEl = document.getElementById('adminRepairNoticeSwitch');
-    if (switchEl) switchEl.checked = enabled;
+    if (switchEl) switchEl.checked = !enabled;
     const notice = document.getElementById('adminNoticeBox');
     if (notice) {
       notice.textContent = data.message || (enabled ? 'Repairs notice enabled' : 'Repairs notice disabled');
@@ -2347,7 +2347,7 @@ function ensureAdminDomMounted() {
           <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
             <span class="online-pill" id="adminRepairNoticeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">⚠️ Repairs Notice: ON</span>
             <label style="display:flex;align-items:center;gap:0.65rem;font-weight:900;cursor:pointer;">
-              <input type="checkbox" id="adminRepairNoticeSwitch" checked style="width:1.35rem;height:1.35rem;accent-color:#fbbf24;" />
+              <input type="checkbox" id="adminRepairNoticeSwitch" style="width:1.35rem;height:1.35rem;accent-color:#fbbf24;" />
               Stop Repairs Notice
             </label>
           </div>
@@ -2769,7 +2769,7 @@ function ensureAdminDomMounted() {
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
   document.getElementById('adminRepairNoticeSwitch')?.addEventListener('change', (event) => {
-    toggleRepairNotice(event.target.checked);
+    toggleRepairNotice(!event.target.checked);
   });
   document.getElementById('runApiTestBtn')?.addEventListener('click', async () => {
     const sel = document.getElementById('apiTesterSelect')?.value || 'GET|/api';
@@ -5992,7 +5992,7 @@ async function loadAdminOverview() {
       const enabled = data.siteStatus.repairsNoticeEnabled !== false;
       const switchEl = document.getElementById('adminRepairNoticeSwitch');
       const badge = document.getElementById('adminRepairNoticeStatusBadge');
-      if (switchEl) switchEl.checked = enabled;
+      if (switchEl) switchEl.checked = !enabled;
       if (badge) {
         badge.textContent = enabled ? '⚠️ Repairs Notice: ON' : '✅ Repairs Notice: OFF';
         badge.style.borderColor = enabled ? '#fbbf24' : '#34d399';
