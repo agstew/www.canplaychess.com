@@ -704,21 +704,22 @@ body:not(.is-admin) .admin-only {
 
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: 265px auto 215px 1fr !important;
-  justify-content: start !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  justify-content: center !important;
   align-items: center !important;
-  column-gap: 0.9rem !important;
+  column-gap: 1rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px) !important;
+  padding: 0.35rem 1rem !important;
 }
 
 .board-standalone-view.board-page-mode #boardLeftPlayersBox {
   display: flex !important;
   grid-column: 1 !important;
+  justify-self: end !important;
   align-self: center !important;
-  width: 265px !important;
+  width: 245px !important;
   margin: auto 0 !important;
 }
 
@@ -726,31 +727,37 @@ body:not(.is-admin) .admin-only {
   display: none !important;
 }
 
-.board-standalone-view.board-page-mode .board-right-side-columns {
-  display: contents !important;
-}
-
 .board-standalone-view.board-page-mode #activeBoardFrame {
   grid-column: 2 !important;
-  justify-self: start !important;
+  justify-self: center !important;
   align-self: center !important;
-  margin: 0 !important;
+  margin: 0 auto !important;
+}
+
+.board-standalone-view.board-page-mode .board-right-side-columns {
+  display: flex !important;
+  grid-column: 3 !important;
+  justify-self: stretch !important;
+  align-self: center !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1rem !important;
+  width: 100% !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
-  grid-column: 3 !important;
   align-self: center !important;
   width: 215px !important;
   margin: auto 0 !important;
+  flex-shrink: 0 !important;
 }
 
 .board-standalone-view.board-page-mode #adBannerBar {
-  grid-column: 4 !important;
-  justify-self: end !important;
   align-self: center !important;
   margin: auto 0 auto auto !important;
   width: 255px !important;
   position: static !important;
+  flex-shrink: 0 !important;
 }
 
 .board-right-match-box {
@@ -794,8 +801,8 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-frame.standalone-board-frame {
-  max-width: min(100%, calc(var(--board-custom-size, 360px) + 56px));
-  width: calc(var(--board-custom-size, 360px) + 56px);
+  max-width: min(100%, calc(var(--board-custom-size, 560px) + 56px));
+  width: calc(var(--board-custom-size, 560px) + 56px);
   min-width: 0;
   margin: 0 auto;
   padding: 8px;
@@ -1196,7 +1203,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   justify-content: center;
   gap: 6px;
   width: 100%;
-  max-width: min(100%, calc(var(--board-custom-size, 360px) + 38px));
+  max-width: min(100%, calc(var(--board-custom-size, 560px) + 38px));
   margin: 0 auto;
 }
 
@@ -1267,12 +1274,12 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .board-square-wrap {
   position: relative;
-  width: var(--board-custom-size, 360px);
-  height: var(--board-custom-size, 360px);
-  min-width: var(--board-custom-size, 360px);
-  min-height: var(--board-custom-size, 360px);
-  max-width: var(--board-custom-size, 360px);
-  max-height: var(--board-custom-size, 360px);
+  width: var(--board-custom-size, 560px);
+  height: var(--board-custom-size, 560px);
+  min-width: var(--board-custom-size, 560px);
+  min-height: var(--board-custom-size, 560px);
+  max-width: var(--board-custom-size, 560px);
+  max-height: var(--board-custom-size, 560px);
   flex-shrink: 0;
   margin: 0 auto;
   aspect-ratio: 1 / 1;

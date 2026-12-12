@@ -1798,14 +1798,14 @@ function showBoardAfterPlayerMatched(matched = true) {
     const matchBox = document.getElementById('boardRightMatchControlsBox');
     if (matched) {
       boardWrapper.style.display = 'grid';
-      boardWrapper.style.gridTemplateColumns = '265px auto 215px 1fr';
-      boardWrapper.style.justifyContent = 'start';
+      boardWrapper.style.gridTemplateColumns = '1fr auto 1fr';
+      boardWrapper.style.justifyContent = 'center';
       boardWrapper.style.alignItems = 'center';
-      boardWrapper.style.columnGap = '0.9rem';
+      boardWrapper.style.columnGap = '1rem';
       boardWrapper.style.rowGap = '';
       boardWrapper.style.maxWidth = '100%';
       boardWrapper.style.width = '100%';
-      boardWrapper.style.padding = '0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px)';
+      boardWrapper.style.padding = '0.35rem 1rem';
       if (peopleBox) {
         peopleBox.style.setProperty('display', 'none', 'important');
       }
@@ -1814,8 +1814,9 @@ function showBoardAfterPlayerMatched(matched = true) {
         leftPlayersBox.style.display = 'flex';
         leftPlayersBox.style.gridColumn = '1';
         leftPlayersBox.style.gridRow = '1';
+        leftPlayersBox.style.justifySelf = 'end';
         leftPlayersBox.style.alignSelf = 'center';
-        leftPlayersBox.style.width = '265px';
+        leftPlayersBox.style.width = '245px';
         leftPlayersBox.style.margin = 'auto 0';
       }
       if (boardFrame) {
@@ -1823,26 +1824,27 @@ function showBoardAfterPlayerMatched(matched = true) {
         boardFrame.style.removeProperty('display');
         boardFrame.style.gridColumn = '2';
         boardFrame.style.gridRow = '1';
-        boardFrame.style.justifySelf = 'start';
+        boardFrame.style.justifySelf = 'center';
         boardFrame.style.alignSelf = 'center';
-        boardFrame.style.margin = '0';
+        boardFrame.style.margin = '0 auto';
       }
       if (rightCols) {
-        rightCols.style.display = 'contents';
+        rightCols.style.display = 'flex';
+        rightCols.style.gridColumn = '3';
+        rightCols.style.gridRow = '1';
+        rightCols.style.alignItems = 'center';
+        rightCols.style.justifyContent = 'space-between';
+        rightCols.style.gap = '1rem';
+        rightCols.style.width = '100%';
       }
       if (matchBox) {
         matchBox.classList.remove('hidden');
         matchBox.style.display = 'block';
-        matchBox.style.gridColumn = '3';
-        matchBox.style.gridRow = '1';
         matchBox.style.alignSelf = 'center';
         matchBox.style.margin = 'auto 0';
         matchBox.style.width = '215px';
       }
       if (adBar) {
-        adBar.style.gridColumn = '4';
-        adBar.style.gridRow = '1';
-        adBar.style.justifySelf = 'end';
         adBar.style.alignSelf = 'center';
         adBar.style.margin = 'auto 0 auto auto';
         adBar.style.width = '255px';
@@ -1898,7 +1900,8 @@ function showBoardAfterPlayerMatched(matched = true) {
   }
   if (matched) {
     if (typeof window.applyCustomBoardSize === 'function') {
-      const savedPx = Number(localStorage.getItem('canplaychess_board_size')) || 360;
+      const rawPx = Number(localStorage.getItem('canplaychess_board_size')) || 560;
+      const savedPx = rawPx <= 360 ? 560 : rawPx;
       window.applyCustomBoardSize(Math.max(240, Math.min(640, savedPx)));
     }
     updatePlayerBars();
@@ -2906,7 +2909,7 @@ function CanPlayChessReactNavbar() {
           'a',
           {
             key: item.route,
-            href: `?v=20261216k#${item.route}`,
+            href: `?v=20261216l#${item.route}`,
             id: item.id,
             'data-route': item.route,
             'data-tab': item.route,
@@ -6516,9 +6519,10 @@ function initEventListeners() {
   document.getElementById('flipBoardBtn')?.addEventListener('click', handleFlipChessboard);
   document.getElementById('boardRightFlipBtn')?.addEventListener('click', handleFlipChessboard);
 
-  // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 360px, Range 240px to 640px)
-  const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 360;
-  let currentBoardSizePx = Math.max(240, Math.min(640, rawSavedSize > 640 ? 360 : rawSavedSize));
+  // Chessboard Resize Arrow (↘️ Drag or Click Smaller / Bigger — Default 560px, Range 240px to 640px)
+  const rawSavedSize = Number(localStorage.getItem('canplaychess_board_size')) || 560;
+  const upgradedSavedSize = rawSavedSize <= 360 ? 560 : rawSavedSize;
+  let currentBoardSizePx = Math.max(240, Math.min(640, upgradedSavedSize > 640 ? 560 : upgradedSavedSize));
 
   function syncBoardSizeBadge() {
     const wrap = document.getElementById('boardSquareWrap') || document.querySelector('.board-square-wrap');
@@ -6532,7 +6536,7 @@ function initEventListeners() {
   }
 
   function applyCustomBoardSize(newSizePx) {
-    const clamped = Math.max(240, Math.min(640, Math.round(Number(newSizePx) || 360)));
+    const clamped = Math.max(240, Math.min(640, Math.round(Number(newSizePx) || 560)));
     currentBoardSizePx = clamped;
     try {
       localStorage.setItem('canplaychess_board_size', String(clamped));
@@ -6587,7 +6591,7 @@ function initEventListeners() {
     resizeHandle.hidden = true;
     resizeHandle.style.display = 'none';
   }
-  applyCustomBoardSize(currentBoardSizePx || 360);
+  applyCustomBoardSize(currentBoardSizePx || 560);
 
   document.getElementById('backMoveBtn')?.addEventListener('click', () => {
     const curIdx = typeof state.reviewStepIdx === 'number' ? state.reviewStepIdx : 0;
