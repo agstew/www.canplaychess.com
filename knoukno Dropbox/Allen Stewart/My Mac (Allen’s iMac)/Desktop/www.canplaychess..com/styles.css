@@ -704,17 +704,24 @@ body:not(.is-admin) .admin-only {
 
 .board-standalone-view.board-page-mode {
   display: grid !important;
-  grid-template-columns: auto 215px 1fr !important;
+  grid-template-columns: 265px auto 215px 1fr !important;
   justify-content: start !important;
   align-items: center !important;
-  column-gap: 1.1rem !important;
+  column-gap: 0.9rem !important;
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0.25rem 0.5rem 0.25rem clamp(16px, 6vw, 96px) !important;
+  padding: 0.25rem 0.5rem 0.25rem clamp(12px, 3vw, 48px) !important;
 }
 
-.board-standalone-view.board-page-mode #boardLeftPlayersBox,
+.board-standalone-view.board-page-mode #boardLeftPlayersBox {
+  display: flex !important;
+  grid-column: 1 !important;
+  align-self: center !important;
+  width: 265px !important;
+  margin: auto 0 !important;
+}
+
 .board-standalone-view.board-page-mode #boardRightPeopleBox {
   display: none !important;
 }
@@ -724,21 +731,21 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-page-mode #activeBoardFrame {
-  grid-column: 1 !important;
+  grid-column: 2 !important;
   justify-self: start !important;
   align-self: center !important;
   margin: 0 !important;
 }
 
 .board-standalone-view.board-page-mode #boardRightMatchControlsBox {
-  grid-column: 2 !important;
+  grid-column: 3 !important;
   align-self: center !important;
   width: 215px !important;
   margin: auto 0 !important;
 }
 
 .board-standalone-view.board-page-mode #adBannerBar {
-  grid-column: 3 !important;
+  grid-column: 4 !important;
   justify-self: end !important;
   align-self: center !important;
   margin: auto 0 auto auto !important;
