@@ -94,10 +94,9 @@ body.allow-copy-mode * {
   align-items: center;
   gap: 0.5rem;
   text-decoration: none;
-  cursor: pointer;
 }
 
-.brand:hover .brand-title {
+.brand-title:hover {
   color: var(--accent-primary);
 }
 
@@ -129,6 +128,7 @@ body.allow-copy-mode * {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  text-decoration: none;
 }
 
 .brand-pawn-white,
@@ -146,6 +146,11 @@ body.allow-copy-mode * {
   font-size: 0.68rem;
   color: var(--accent-primary);
   display: block;
+  text-decoration: none;
+}
+
+.brand-subtitle:hover {
+  text-decoration: underline;
 }
 
 .nav-tabs {

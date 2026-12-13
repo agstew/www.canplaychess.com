@@ -2857,6 +2857,8 @@ function navigateTo(viewName, updateHash = true) {
   if (updateHash && !window.location.hash.includes('google')) {
     window.location.hash = viewName;
   }
+  const currentPageBrandLink = document.getElementById('currentPageBrandLink');
+  if (currentPageBrandLink) currentPageBrandLink.href = window.location.href;
   window.dispatchEvent(new CustomEvent('cpc:react-nav-sync'));
 
   if (viewName === 'auth') {
@@ -2982,17 +2984,16 @@ function CanPlayChessReactNavbar() {
     React.Fragment,
     null,
     React.createElement(
-      'a',
-      {
-        href: 'https://canplaychess.com/',
-        className: 'brand',
-        id: 'homeBrandLogo',
-        title: 'www.canplaychess.com — Home',
-        onClick: (e) => handleTabClick(e, 'home')
-      },
+      'div',
+      { className: 'brand' },
       React.createElement(
-        'div',
-        { className: 'brand-logo', 'aria-hidden': 'true' },
+        'a',
+        {
+          href: 'https://canplaychess.com/',
+          className: 'brand-logo',
+          'aria-label': 'Can Play Chess — Home',
+          onClick: (e) => handleTabClick(e, 'home')
+        },
         React.createElement(
           'svg',
           { className: 'brand-logo-svg', viewBox: '0 0 45 45', width: '24', height: '24', 'aria-hidden': 'true' },
@@ -3009,8 +3010,14 @@ function CanPlayChessReactNavbar() {
         'div',
         null,
         React.createElement(
-          'span',
-          { className: 'brand-title' },
+          'a',
+          {
+            href: 'https://canplaychess.com/',
+            className: 'brand-title',
+            id: 'homeBrandLogo',
+            title: 'Can Play Chess — Home',
+            onClick: (e) => handleTabClick(e, 'home')
+          },
           React.createElement(
             'svg',
             {
@@ -3030,7 +3037,14 @@ function CanPlayChessReactNavbar() {
           ),
           React.createElement('span', null, 'Can Play Chess')
         ),
-        React.createElement('span', { className: 'brand-subtitle' }, 'www.canplaychess.com')
+        React.createElement('a', {
+          className: 'brand-subtitle',
+          href: window.location.href,
+          'aria-current': 'page',
+          onClick: (e) => {
+            if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) e.preventDefault();
+          }
+        }, 'www.canplaychess.com')
       )
     ),
     React.createElement(
