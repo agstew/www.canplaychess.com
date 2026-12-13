@@ -2806,6 +2806,16 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
+  if (signInRequired) {
+    viewName = 'auth';
+    updateHash = true;
+  }
+  if (signInRequired) {
+    document.getElementById('authRequiredNotice')?.classList.remove('hidden');
+  } else if (viewName !== 'auth') {
+    document.getElementById('authRequiredNotice')?.classList.add('hidden');
+  }
   if (AppState.user && viewName === 'auth') {
     viewName = 'players';
   }
