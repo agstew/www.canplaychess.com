@@ -109,6 +109,7 @@ const state = {
   mode: 'ai', // 'ai' | 'local' | 'online'
   arenaGameId: null,
   arenaGame: null,
+  startingArenaGame: false,
   chess: new Chess(), // mirrors backend FEN for display
 
   boardOrientation: 'w',
@@ -2880,9 +2881,7 @@ function navigateTo(viewName, updateHash = true) {
   }
   if (viewName === 'arena' || viewName === 'board') {
     showBoardAfterPlayerMatched(true);
-    if (!state.arenaGame) {
-      startNewBackendArenaGame();
-    }
+    renderClocks();
   }
   if (viewName === 'tournaments') {
     loadTournaments();
@@ -4038,6 +4037,17 @@ async function executeMove(from, to, promotion = 'q') {
     return;
   }
 
+  if (!state.arenaGame) {
+    if (state.startingArenaGame) return;
+    state.startingArenaGame = true;
+    try {
+      await startNewBackendArenaGame({ forceNew: true });
+    } finally {
+      state.startingArenaGame = false;
+    }
+    if (!state.arenaGame) return;
+  }
+
   // Send move to Backend Play Arena (White moves 1st, Black goes 2nd)
   try {
     if (!state.opponentPicked && !state.activeOnlinePerson) {
@@ -4543,7 +4553,7 @@ function ensureClockTickerRunning() {
   }, 1000);
 }
 
-function resetAndStartClocks() {
+function resetAndStartClocks(startImmediately = true) {
   const clockPanel = document.getElementById('boardClockPanel');
   const topClock = document.getElementById('topClock');
   const bottomClock = document.getElementById('bottomClock');
@@ -4555,6 +4565,8 @@ function resetAndStartClocks() {
 
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
     state.noTimer = true;
+    state.timerGoClicked = false;
+    state.timerRunning = false;
     updateClockWarning();
     clockPanel?.classList.add('hidden');
     topClock?.classList.add('hidden');
@@ -4582,8 +4594,8 @@ function resetAndStartClocks() {
   if (state.arenaGame) {
     state.arenaGame.isGameOver = false;
   }
-  state.timerGoClicked = true;
-  state.timerRunning = true;
+  state.timerGoClicked = startImmediately;
+  state.timerRunning = startImmediately;
   ['boardRightTimerGoBtn', 'boardRightTopGoBtn', 'boardRightBottomGoBtn', 'moveAiNowBtn'].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.textContent = 'Go';
@@ -6594,6 +6606,7 @@ function initEventListeners() {
       const label = btn.dataset.label || '⏱️ 10 min (Rapid)';
       const [mins, inc] = tc.split('|');
       state.timeControl = tc;
+      state.noTimer = tc === '0|0';
       state.initialSeconds = Math.max(30, (Number(mins) || 10) * 60);
       state.incrementSeconds = Math.max(0, Number(inc) || 0);
 
@@ -6608,7 +6621,7 @@ function initEventListeners() {
       }
       document.getElementById('timePresetsDrawer')?.classList.add('hidden');
 
-      resetAndStartClocks();
+      resetAndStartClocks(Boolean(state.arenaGame || state.onlineStatus === 'playing'));
       if (state.mode !== 'online' && state.arenaGameId) {
         startNewBackendArenaGame();
       }
@@ -6625,6 +6638,7 @@ function initEventListeners() {
     document.getElementById('toggleCustomTimeBtn')?.classList.add('active');
 
     state.timeControl = tc;
+    state.noTimer = false;
     state.initialSeconds = mins * 60;
     state.incrementSeconds = inc;
 
@@ -6647,7 +6661,7 @@ function initEventListeners() {
     }
     document.getElementById('timePresetsDrawer')?.classList.add('hidden');
 
-    resetAndStartClocks();
+    resetAndStartClocks(Boolean(state.arenaGame || state.onlineStatus === 'playing'));
     if (state.mode !== 'online' && state.arenaGameId) {
       startNewBackendArenaGame();
     }
@@ -8171,7 +8185,7 @@ function initEventListeners() {
         const [mins, inc] = next.split('|');
         state.initialSeconds = next === '0|0' ? 0 : Math.max(30, (Number(mins) || 15) * 60);
         state.incrementSeconds = Math.max(0, Number(inc) || 0);
-        resetAndStartClocks();
+        resetAndStartClocks(false);
         renderOnlinePeopleDirectory();
       });
     });
@@ -8321,7 +8335,7 @@ function initEventListeners() {
     personTcOverrides.clear();
     state.timerGoClicked = false;
     state.timerRunning = false;
-    resetAndStartClocks();
+    resetAndStartClocks(false);
     renderOpenChallenges(STATIC_FALLBACK_STATE.challenges);
     renderOnlinePeopleDirectory();
     showFideGameResultBanner(`⏱️ Time Control set to ${targetLabel} — Timer stopped until you click "Go"!`);
@@ -9535,6 +9549,7 @@ function initEventListeners() {
     if (val !== 'custom') {
       const [mins, inc] = val.split('|');
       state.timeControl = val;
+      state.noTimer = val === '0|0';
       state.initialSeconds = Math.max(30, (Number(mins) || 10) * 60);
       state.incrementSeconds = Math.max(0, Number(inc) || 0);
       const matchingPreset = document.querySelector(`.time-preset-btn[data-time="${val}"]`);
@@ -9546,7 +9561,7 @@ function initEventListeners() {
           labelEl.textContent = matchingPreset.dataset.label;
         }
       }
-      resetAndStartClocks();
+      resetAndStartClocks(false);
     }
   });
 
