@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261212static" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261212admincleanup" />
+  <link rel="modulepreload" href="./app.js?v=20261212namechanges" />
   <link rel="stylesheet" href="./styles.css?v=20261212static" />
   <style>
 body {
@@ -731,7 +731,7 @@ body:not(.is-admin) .admin-only {
         <!-- TAB 1: Social accounts (Continue with Apple / Google / Facebook) -->
         <div id="socialAuthSection" class="social-auth-section">
           <div class="social-quick-profile">
-            <label class="field-label" for="socialQuickNameInput">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 1 Change Only)</span></label>
+            <label class="field-label" for="socialQuickNameInput">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
             <input type="text" id="socialQuickNameInput" class="input-text" placeholder="Enter Player name (No Email)" value="" maxlength="28" required />
           </div>
 
@@ -790,7 +790,7 @@ body:not(.is-admin) .admin-only {
 
           <!-- Register Form -->
           <form id="registerForm" class="auth-form">
-            <label class="field-label" for="regUsername">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 1 Change Only)</span></label>
+            <label class="field-label" for="regUsername">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
             <input type="text" id="regUsername" class="input-text" placeholder="Enter Player name (No Email, 3-24 chars)" minlength="3" maxlength="24" required />
 
             <label class="field-label" for="regEmail">Email Address</label>
@@ -819,7 +819,7 @@ body:not(.is-admin) .admin-only {
 
           <!-- Login Form -->
           <form id="loginForm" class="auth-form hidden">
-            <label class="field-label" for="loginIdentifier">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 1 Change Only)</span></label>
+            <label class="field-label" for="loginIdentifier">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
             <input type="text" id="loginIdentifier" class="input-text" placeholder="Enter Player name (No Email)" required />
 
             <label class="field-label" for="loginPassword">Password</label>
@@ -2555,27 +2555,27 @@ body:not(.is-admin) .admin-only {
         <div class="panel" id="myPlayerNameOneTimeBox" style="margin-bottom:1rem;padding:0.75rem 1rem;background:rgba(15,23,42,0.94);border:1.5px solid rgba(251,191,36,0.65);border-radius:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap;">
             <label class="field-label" for="myPlayerNameInput" style="margin:0;color:#fbbf24;font-weight:800;font-size:0.9rem;">♟︎ Player (Your Name to Play — Required, No Email):</label>
-            <span class="online-pill" id="myPlayerNameChangeBadge" style="font-size:0.72rem;">🔒 0 Changes Left</span>
+            <span class="online-pill" id="myPlayerNameChangeBadge" style="font-size:0.72rem;">Sign In Required</span>
           </div>
           <form id="myPlayerNameOneTimeForm" style="display:grid;grid-template-columns:1fr auto;gap:0.5rem;align-items:center;">
             <input type="text" id="myPlayerNameInput" class="input-text" placeholder="Enter Player name (No Email)" maxlength="24" required style="margin:0;padding:0.45rem 0.65rem;font-size:0.86rem;" />
-            <button type="submit" id="myPlayerNameSaveBtn" class="btn btn-sm btn-primary">🔒 Locked (1/1 Used)</button>
+            <button type="submit" id="myPlayerNameSaveBtn" class="btn btn-sm btn-primary">Sign In to Change</button>
           </form>
           <div id="myPlayerNameErrorMsg" class="hidden" style="color:#f87171;font-size:0.74rem;font-weight:700;margin-top:0.35rem;"></div>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1rem;">
-          <!-- 1. Player Name Box (Required • No Email • 1 Change Only) -->
+          <!-- 1. Player Name Box (Required • No Email • 3 Changes) -->
           <div class="panel" style="border:1.5px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
-              <h3 style="font-size:0.95rem;margin:0;color:#fbbf24;">♟︎ 1. Player Name (1 Change Only)</h3>
-              <span class="online-pill" id="paPlayerNameChangeBadge" style="font-size:0.68rem;">1 Change Left</span>
+              <h3 style="font-size:0.95rem;margin:0;color:#fbbf24;">♟︎ 1. Player Name (3 Changes)</h3>
+              <span class="online-pill" id="paPlayerNameChangeBadge" style="font-size:0.68rem;">Sign In Required</span>
             </div>
-            <p class="text-muted" style="font-size:0.76rem;margin-bottom:0.65rem;">Your name used to play. Required. <strong>You cannot use your Email.</strong> You can change it only one time.</p>
+            <p class="text-muted" style="font-size:0.76rem;margin-bottom:0.65rem;">Your name used to play. Required. <strong>You cannot use your Email.</strong> You can change it up to three times.</p>
             <form id="paPlayerNameForm" style="display:flex;flex-direction:column;gap:0.5rem;">
               <label class="field-label" for="paPlayerNameInput" style="margin:0;">Player</label>
               <input type="text" id="paPlayerNameInput" class="input-text" placeholder="Enter Player name (No Email)" maxlength="24" required style="margin:0;" />
-              <button type="submit" id="paPlayerNameSaveBtn" class="btn btn-primary btn-block">💾 Save Player Name (1 Change Only)</button>
+              <button type="submit" id="paPlayerNameSaveBtn" class="btn btn-primary btn-block">Sign In to Change</button>
               <div id="paPlayerNameError" class="hidden" style="color:#f87171;font-size:0.74rem;font-weight:700;"></div>
             </form>
           </div>
@@ -2841,6 +2841,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261212admincleanup"></script>
+  <script type="module" src="./app.js?v=20261212namechanges"></script>
 </body>
 </html>

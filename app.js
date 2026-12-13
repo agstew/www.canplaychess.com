@@ -44,6 +44,30 @@ window.trackClaritySmartEvent = trackClaritySmartEvent;
 
 const TOKEN_KEY = 'canplaychess_jwt_token';
 const USER_KEY = 'canplaychess_user_profile';
+const PLAYER_NAME_CHANGE_LIMIT = 3;
+
+function playerNameChangeKey(user) {
+  const identity = user?.id || user?.email;
+  return identity ? `cpc_player_name_change_v1:${encodeURIComponent(String(identity).toLowerCase())}` : null;
+}
+
+function storedPlayerNameChange(user) {
+  const key = playerNameChangeKey(user);
+  const raw = key && localStorage.getItem(key);
+  if (!raw) return null;
+  const saved = JSON.parse(raw);
+  if (!saved || !Number.isInteger(saved.count) || saved.count < 0 ||
+      saved.count > PLAYER_NAME_CHANGE_LIMIT || typeof saved.name !== 'string') {
+    throw new Error('Invalid saved player name change data.');
+  }
+  return saved;
+}
+
+function playerNameChangesUsed(user) {
+  const saved = storedPlayerNameChange(user);
+  const count = Number.isInteger(user?.nameChangeCount) ? user.nameChangeCount : 0;
+  return Math.min(PLAYER_NAME_CHANGE_LIMIT, Math.max(0, count, saved?.count || 0, user?.nameChangedOnce ? 1 : 0));
+}
 
 // Crisp, high-contrast SVG chess pieces (bright white with bold dark outline for White; deep charcoal with crisp rim for Black)
 const PIECE_SVGS = {
@@ -939,17 +963,22 @@ function handleStaticFallback(url, options = {}) {
       throw new Error('You cannot use your Email as your Player name. Please enter a Player name.');
     }
     const lowerName = rawName.toLowerCase();
-    const isAdmin = lowerName === 'allen stewart' || lowerName === 'agstew';
+    const registeredUsers = JSON.parse(localStorage.getItem('canplaychess_registered_users') || '[]');
+    const previousUser = registeredUsers.find((u) =>
+      u.authProvider === cleanProvider &&
+      [u.username, storedPlayerNameChange(u)?.name].some((name) => String(name || '').toLowerCase() === lowerName)
+    );
+    const isAdmin = previousUser?.id === 'u_admin_allen' || lowerName === 'allen stewart' || lowerName === 'agstew';
     const domainHost = cleanProvider === 'outlook' ? 'outlook.com' : `${cleanProvider}.canplaychess.com`;
-    const email = isAdmin
+    const email = previousUser?.email || (isAdmin
       ? 'agstew1@gmail.com'
-      : `${lowerName.replace(/[^a-z0-9]/g, '') || cleanProvider}@${domainHost}`;
+      : `${lowerName.replace(/[^a-z0-9]/g, '') || cleanProvider}@${domainHost}`);
     const generatedFideId = isAdmin
       ? '88952442'
       : String(10000000 + (Math.abs(Array.from(lowerName).reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 89999999));
 
     const user = {
-      id: isAdmin ? 'u_admin_allen' : `u_${cleanProvider}_` + Date.now(),
+      id: previousUser?.id || (isAdmin ? 'u_admin_allen' : `u_${cleanProvider}_` + Date.now()),
       username: rawName,
       email,
       authProvider: cleanProvider,
@@ -1068,14 +1097,15 @@ function handleStaticFallback(url, options = {}) {
     }
 
     // Check if the user has registered (or is the site owner Allen Stewart / agstew1@gmail.com)
-    const matchedReg = regList.find(
-      (u) =>
-        (u.username.toLowerCase() === rawId || u.email.toLowerCase() === rawId || String(u.fideId) === rawId) &&
-        u.password === pwd
-    );
+    const matchedReg = regList.find((u) => {
+      const currentName = storedPlayerNameChange(u)?.name || u.username;
+      return (currentName.toLowerCase() === rawId || u.email.toLowerCase() === rawId || String(u.fideId) === rawId) &&
+        u.password === pwd;
+    });
 
+    const ownerName = storedPlayerNameChange({ id: 'u_admin_allen' })?.name?.toLowerCase();
     const isOwnerLogin =
-      (rawId === 'agstew1@gmail.com' || rawId === 'allen stewart' || rawId === 'agstew') &&
+      (rawId === 'agstew1@gmail.com' || rawId === 'allen stewart' || rawId === 'agstew' || rawId === ownerName) &&
       pwd.length >= 4;
 
     if (!matchedReg && !isOwnerLogin) {
@@ -2017,6 +2047,20 @@ window.AppState = AppState;
 
 function setSession(token, user) {
   if (user) {
+    const nameKey = playerNameChangeKey(user);
+    let savedName = storedPlayerNameChange(user);
+    if (nameKey && localStorage.getItem('cpc_player_name_changed_once') === 'true') {
+      savedName = {
+        name: savedName && savedName.count >= (user.nameChangeCount || 0) ? savedName.name : user.username,
+        count: Math.max(1, playerNameChangesUsed(user))
+      };
+      localStorage.setItem(nameKey, JSON.stringify(savedName));
+      localStorage.removeItem('cpc_player_name_changed_once');
+    }
+    if (savedName && savedName.count >= (user.nameChangeCount || 0)) {
+      user.username = savedName.name;
+    }
+    user.nameChangeCount = playerNameChangesUsed(user);
     user.rating = Math.max(1400, Number(user.rating) || 1400);
     user.fideVerified = true;
     user.fideId = user.fideId || '88952442';
@@ -8824,8 +8868,8 @@ function initEventListeners() {
 
   function syncMyPlayerNameOneTimeUI() {
     const currentUser = AppState.user || state.user;
-    const alreadyChangedOnce =
-      Boolean(currentUser?.nameChangedOnce) || localStorage.getItem('cpc_player_name_changed_once') === 'true';
+    const canIdentifyPlayer = Boolean(playerNameChangeKey(currentUser));
+    const remaining = canIdentifyPlayer ? PLAYER_NAME_CHANGE_LIMIT - playerNameChangesUsed(currentUser) : 0;
 
     const pairs = [
       ['myPlayerNameInput', 'myPlayerNameSaveBtn', 'myPlayerNameChangeBadge', 'myPlayerNameErrorMsg'],
@@ -8840,16 +8884,21 @@ function initEventListeners() {
         input.value = currentUser.username;
       }
       if (input && btn && badge) {
-        if (alreadyChangedOnce) {
+        if (!canIdentifyPlayer) {
           input.disabled = true;
           btn.disabled = true;
-          btn.textContent = '🔒 Locked (1/1 Used)';
+          btn.textContent = 'Sign In to Change';
+          badge.textContent = 'Sign In Required';
+        } else if (remaining === 0) {
+          input.disabled = true;
+          btn.disabled = true;
+          btn.textContent = `🔒 Locked (${PLAYER_NAME_CHANGE_LIMIT}/${PLAYER_NAME_CHANGE_LIMIT} Used)`;
           badge.textContent = '🔒 0 Changes Left';
         } else {
           input.disabled = false;
           btn.disabled = false;
-          btn.textContent = inputId === 'paPlayerNameInput' ? '💾 Save Player Name (1 Change Only)' : '💾 Change (1 Only)';
-          badge.textContent = '1 Change Left';
+          btn.textContent = inputId === 'paPlayerNameInput' ? '💾 Save Player Name' : '💾 Change Name';
+          badge.textContent = `${remaining} ${remaining === 1 ? 'Change' : 'Changes'} Left`;
         }
       }
       errMsg?.classList.add('hidden');
@@ -8879,11 +8928,19 @@ function initEventListeners() {
     const errMsg = document.getElementById(errId);
     const paNotice = document.getElementById('playerAdminStatusNotice');
     if (!input) return;
-    const alreadyChangedOnce =
-      Boolean(AppState.user?.nameChangedOnce) || localStorage.getItem('cpc_player_name_changed_once') === 'true';
-    if (alreadyChangedOnce) {
+    const currentUser = AppState.user || state.user;
+    const nameKey = playerNameChangeKey(currentUser);
+    if (!nameKey) {
       if (errMsg) {
-        errMsg.textContent = '🔒 You can change your Player name only one time.';
+        errMsg.textContent = '⚠️ Sign in to change your Player name.';
+        errMsg.classList.remove('hidden');
+      }
+      return;
+    }
+    const used = playerNameChangesUsed(currentUser);
+    if (used >= PLAYER_NAME_CHANGE_LIMIT) {
+      if (errMsg) {
+        errMsg.textContent = `🔒 You can change your Player name only ${PLAYER_NAME_CHANGE_LIMIT} times.`;
         errMsg.classList.remove('hidden');
       }
       return;
@@ -8903,28 +8960,37 @@ function initEventListeners() {
       }
       return;
     }
-    const oldName = AppState.user?.username || state.user?.username || '';
+    const oldName = currentUser.username || '';
     if (oldName && oldName.toLowerCase() === newName.toLowerCase()) {
       if (errMsg) {
-        errMsg.textContent = '⚠️ Enter a different Player name to use your 1 change.';
+        errMsg.textContent = '⚠️ Enter a different Player name.';
         errMsg.classList.remove('hidden');
       }
       return;
     }
-    if (AppState.user) {
-      AppState.user.username = newName;
-      AppState.user.nameChangedOnce = true;
-      state.user = AppState.user;
-      localStorage.setItem(USER_KEY, JSON.stringify(AppState.user));
+    const nextCount = used + 1;
+    try {
+      localStorage.setItem(nameKey, JSON.stringify({ name: newName, count: nextCount }));
+    } catch (error) {
+      console.error('Unable to save player name:', error);
+      if (errMsg) {
+        errMsg.textContent = '⚠️ Unable to save your Player name in this browser.';
+        errMsg.classList.remove('hidden');
+      }
+      return;
     }
-    localStorage.setItem('cpc_player_name_changed_once', 'true');
-    applyAuthUI(AppState.user);
+    currentUser.username = newName;
+    currentUser.nameChangeCount = nextCount;
+    currentUser.nameChangedOnce = true;
+    state.user = currentUser;
+    localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+    applyAuthUI(currentUser);
     updatePlayerBars();
     syncMyPlayerNameOneTimeUI();
     renderOnlinePeopleDirectory();
     saveStateToMongoDB('Player Name Changed', false);
     if (paNotice) {
-      paNotice.textContent = `✅ Player name changed to "${newName}" (1/1 change used — now locked & saved to MongoDB)!`;
+      paNotice.textContent = `✅ Player name changed to "${newName}" (${nextCount}/${PLAYER_NAME_CHANGE_LIMIT} changes used).`;
       paNotice.classList.remove('hidden');
     }
   }
@@ -8997,6 +9063,7 @@ function initEventListeners() {
       });
       if (data.user) {
         data.user.fideFederation = fedVal;
+        data.user.nameChangeCount = Math.max(playerNameChangesUsed(data.user), playerNameChangesUsed(AppState.user));
         if (AppState.user?.nameChangedOnce) {
           data.user.nameChangedOnce = true;
         }
