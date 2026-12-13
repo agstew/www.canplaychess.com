@@ -1677,31 +1677,17 @@ body:not(.is-admin) .admin-only {
 
       <!-- Standalone Chessboard View: Board Open & Ready for All Players on Play Arena -->
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
-        <!-- On the Left Side of the Chessboard in Play Arena (#arena): 4-Color Spinning & Blinking Icon (Red, Blue, Yellow, Green) + "X" Button -->
-        <aside id="boardLeftPlayersBox" class="panel board-left-players-box" aria-label="Play Arena 4-Color Indicator and Stop Button" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;padding:0.75rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:10px;width:auto;align-self:center;margin:auto 0;">
-          <div style="display:flex;align-items:center;justify-content:center;gap:0.55rem;">
-            <span id="searchPlayerBlinkIcon" class="cpc-four-color-blink-icon" title="Red, Blue, Yellow, Green Icon"></span>
-            <div style="display:inline-flex;align-items:center;gap:0.32rem;" aria-hidden="true">
-              <span class="cpc-color-dot red"></span>
-              <span class="cpc-color-dot blue"></span>
-              <span class="cpc-color-dot yellow"></span>
-              <span class="cpc-color-dot green"></span>
-            </div>
-            <button type="button" id="aiStopSearchPlayerBtn" class="btn btn-sm btn-danger" title="Stop &amp; Delete Board" aria-label="Stop &amp; Delete Board" style="font-weight:900;padding:0.42rem 0.68rem;min-width:36px;background:#ef4444;border-color:#f87171;color:#ffffff;line-height:1;" onclick="if(window.stopAiSearchForPlayer){window.stopAiSearchForPlayer();}">X</button>
-          </div>
-
-          <div class="hidden" hidden style="display:none !important;">
-            <span id="topAvatar">🤖</span>
-            <strong id="topPlayerName">Stockfish 16.1 AI</strong>
-            <span id="topPlayerElo">3000 FIDE</span>
-            <span id="topAiThinkingBadge"></span>
-            <span id="topCaptured"></span>
-            <span id="bottomAvatar">♔</span>
-            <strong id="bottomPlayerName">Allen Stewart</strong>
-            <span id="bottomPlayerElo">1420 FIDE</span>
-            <span id="bottomCaptured"></span>
-          </div>
-        </aside>
+        <div class="hidden" hidden style="display:none !important;">
+          <span id="topAvatar">🤖</span>
+          <strong id="topPlayerName">Stockfish 16.1 AI</strong>
+          <span id="topPlayerElo">3000 FIDE</span>
+          <span id="topAiThinkingBadge"></span>
+          <span id="topCaptured"></span>
+          <span id="bottomAvatar">♔</span>
+          <strong id="bottomPlayerName">Allen Stewart</strong>
+          <span id="bottomPlayerElo">1420 FIDE</span>
+          <span id="bottomCaptured"></span>
+        </div>
 
         <div id="activeBoardFrame" class="board-frame standalone-board-frame">
           <div id="clockWarning" role="alert" hidden style="position:sticky;top:0.5rem;z-index:25;margin-bottom:0.4rem;padding:0.55rem;background:#78350f;border:1px solid #fbbf24;border-radius:6px;color:#fff7ed;font-weight:700;text-align:center;"></div>
