@@ -2045,7 +2045,7 @@ const AppState = {
 };
 window.AppState = AppState;
 
-function setSession(token, user) {
+function setSession(token, user, { keepHome = false } = {}) {
   if (user) {
     const nameKey = playerNameChangeKey(user);
     let savedName = storedPlayerNameChange(user);
@@ -2100,7 +2100,7 @@ function setSession(token, user) {
     localStorage.removeItem('cpc_token');
     localStorage.removeItem(USER_KEY);
   }
-  updateAuthUI();
+  updateAuthUI({ keepHome });
   if (token) {
     connectSocket();
     loadOpenChallenges();
@@ -2212,7 +2212,8 @@ async function restoreSession() {
     try {
       const savedUser = JSON.parse(savedUserStr);
       if (savedUser && savedUser.username) {
-        setSession(savedToken, savedUser);
+        const keepHome = !window.location.hash || window.location.hash === '#home';
+        setSession(savedToken, savedUser, { keepHome });
         return;
       }
     } catch (e) {
@@ -2800,8 +2801,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  // When logged in inside, you cannot see the outside Home / Auth page — route to Play Online (board deleted until Start Game or Play Arena is clicked)!
-  if (AppState.user && (viewName === 'home' || viewName === 'auth')) {
+  if (AppState.user && viewName === 'auth') {
     viewName = 'players';
   }
   // Allow Admin tab to mount if user is admin or on admin route
@@ -2985,7 +2985,7 @@ function CanPlayChessReactNavbar() {
         className: 'brand',
         id: 'homeBrandLogo',
         title: 'www.canplaychess.com — Home',
-        onClick: (e) => handleTabClick(e, user ? 'players' : 'home')
+        onClick: (e) => handleTabClick(e, 'home')
       },
       React.createElement(
         'div',
@@ -3159,7 +3159,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-function updateAuthUI() {
+function updateAuthUI({ keepHome = false } = {}) {
   const authGateScreen = document.getElementById('authGateScreen');
   const authenticatedApp = document.getElementById('authenticatedApp');
   const guestActions = document.getElementById('guestActions');
@@ -3188,7 +3188,7 @@ function updateAuthUI() {
       VALID_VIEW_NAMES.has(currentHashView) && currentHashView !== 'home' && currentHashView !== 'auth'
         ? currentHashView
         : 'arena';
-    if (authGateScreen && authGateScreen.classList.contains('active')) {
+    if (!keepHome && authGateScreen && authGateScreen.classList.contains('active')) {
       navigateTo(targetInitialView);
     } else if (!adminAllowed && tabAdminPanel && tabAdminPanel.classList.contains('active')) {
       navigateTo('arena');
@@ -6480,10 +6480,6 @@ async function loadMatchHistory() {
 function initEventListeners() {
   document.getElementById('homeBrandLogo')?.addEventListener('click', (e) => {
     e.preventDefault();
-    if (AppState.user) {
-      navigateToRoute('arena');
-      return;
-    }
     if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
@@ -6492,7 +6488,7 @@ function initEventListeners() {
 
   document.getElementById('appBrandLogo')?.addEventListener('click', (e) => {
     e.preventDefault();
-    navigateToRoute(AppState.user ? 'arena' : 'home');
+    navigateToRoute('home');
   });
 
   document.getElementById('btn-logout')?.addEventListener('click', () => {
@@ -9967,6 +9963,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (rawHash && rawHash !== 'home' && rawHash !== 'auth') {
     await initSession();
   }
-  const initialHash = VALID_VIEW_NAMES.has(rawHash) ? rawHash : (AppState.user ? 'arena' : 'home');
+  const initialHash = VALID_VIEW_NAMES.has(rawHash) ? rawHash : 'home';
   navigateTo(initialHash, false);
 });

@@ -258,7 +258,6 @@ body.allow-copy-mode * {
 /* Auth & Role Gating */
 body.logged-out .auth-only,
 body.logged-in .guest-only,
-body.logged-in #authGateScreen,
 body:not(.is-admin) .admin-only {
   display: none !important;
 }
