@@ -2819,6 +2819,7 @@ function navigateTo(viewName, updateHash = true) {
       : viewName === 'board' || viewName === 'players'
       ? 'arena'
       : viewName;
+  document.body.classList.toggle('view-player-admin', targetDataView === 'player-admin');
 
   // Ensure body.logged-in #authGateScreen CSS rule never blocks other views, and hide #authGateScreen when viewing any non-home tab
   const authGateEl = document.getElementById('authGateScreen');
@@ -7574,21 +7575,21 @@ function initEventListeners() {
 
     if (paHeaderBadge) {
       paHeaderBadge.textContent = isCasual
-        ? '☕ Mode: Casual (Click "Casual" Again to Use Rating)'
-        : '🏛️ Mode: Rated (All Games Use Rating)';
+        ? '☕ Mode: Casual'
+        : '🏛️ Mode: Rated';
       paHeaderBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
       paHeaderBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
     }
     if (paCardBadge) {
       paCardBadge.textContent = isCasual
-        ? '☕ All Games: Casual (Click "Casual" Again for Rated)'
-        : '🏛️ All Games: Rated';
+        ? '☕ Casual'
+        : '🏛️ Rated';
       paCardBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
       paCardBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
     }
     [paHeaderBtn, paCardBtn].forEach((btn) => {
       if (!btn) return;
-      btn.textContent = 'Casual';
+      btn.textContent = isCasual ? 'Switch to Rated' : 'Switch to Casual';
       btn.classList.toggle('btn-warning', isCasual);
       btn.classList.toggle('btn-primary', !isCasual);
     });
@@ -7622,8 +7623,8 @@ function initEventListeners() {
     updatePlayerBars();
     showFideGameResultBanner(
       cleanMode === 'casual'
-        ? '☕ Casual Mode Active — Click "Casual" in Player Admin again so all games use rating!'
-        : '🏛️ Rated Mode Active — All games use rating (until "Casual" is clicked in Player Admin)!'
+        ? '☕ Casual mode active — games are unrated.'
+        : '🏛️ Rated mode active — games use rating.'
     );
   }
   window.setGameRateMode = setGameRateMode;
@@ -7635,8 +7636,8 @@ function initEventListeners() {
     if (paNotice) {
       paNotice.textContent =
         nextMode === 'casual'
-          ? '☕ "Casual" clicked: Games are now Casual (Unrated). Click "Casual" again so all games use rating!'
-          : '🏛️ "Casual" clicked again: All games now use rating (Rated) until you click "Casual" again!';
+          ? '☕ Casual mode selected. Games are unrated.'
+          : '🏛️ Rated mode selected. Games use rating.';
       paNotice.classList.remove('hidden');
     }
   }

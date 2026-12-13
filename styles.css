@@ -316,6 +316,108 @@ body:not(.is-admin) .admin-only {
   margin-bottom: 0.45rem;
 }
 
+.player-admin-tools {
+  margin: 0.75rem 0 1rem;
+}
+
+.player-admin-tools summary,
+.player-admin-quick-name summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.player-admin-tool-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.player-admin-quick-name {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+}
+
+.player-admin-quick-name summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fbbf24;
+  flex-wrap: wrap;
+}
+
+.player-admin-quick-name summary::before {
+  content: "+";
+}
+
+.player-admin-quick-name[open] summary::before {
+  content: "-";
+}
+
+.player-admin-quick-name[open] summary {
+  margin-bottom: 0.65rem;
+}
+
+.player-admin-quick-name-form,
+.player-admin-field-grid,
+.player-admin-friend-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.player-admin-quick-name-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.player-admin-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 1rem;
+}
+
+.player-admin-field-grid > div {
+  min-width: 0;
+}
+
+.player-admin-custom-timer {
+  align-items: end;
+}
+
+.player-admin-custom-timer button,
+.player-admin-friend-form input:first-child,
+.player-admin-friend-form button {
+  grid-column: 1 / -1;
+}
+
+.player-admin-friend-form {
+  margin-bottom: 0.65rem;
+  align-items: center;
+}
+
+#tab-player-admin summary:focus-visible,
+#tab-player-admin button:focus-visible,
+#tab-player-admin input:focus-visible,
+#tab-player-admin select:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+@media (max-width: 460px) {
+  .player-admin-field-grid,
+  .player-admin-quick-name-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.view-player-admin .navbar {
+    position: relative;
+  }
+}
+
 /* Mode Selector */
 .mode-selector {
   display: grid;

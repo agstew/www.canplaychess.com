@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261212static" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261212namechanges" />
-  <link rel="stylesheet" href="./styles.css?v=20261212static" />
+  <link rel="preload" href="./styles.css?v=20261212playeradmin" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261212playeradmin" />
+  <link rel="stylesheet" href="./styles.css?v=20261212playeradmin" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -2522,49 +2522,56 @@ body:not(.is-admin) .admin-only {
       <div class="panel full-panel">
         <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
-            <h2>⚙️ Player Admin — Your Personal Player Settings</h2>
-            <p class="text-muted">Manage everything you can change by yourself: your <strong>Player</strong> name (1 change only, no email), board theme &amp; size, default timer, color, rating, sound, and password.</p>
+            <h2>⚙️ Player Admin</h2>
+            <p class="text-muted">Manage your player name, game preferences, account, friends, and game history.</p>
           </div>
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <span class="online-pill" id="playerAdminHeaderBadge">♟︎ Player Account</span>
             <span class="online-pill" id="paRateModeStatusBadge" style="font-size:0.76rem;font-weight:800;border:1.5px solid #34d399;color:#34d399;">🏛️ Mode: Rated (All Games Use Rating)</span>
-            <button type="button" class="btn btn-sm btn-primary" id="paHeaderCasualBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}" title="Click Casual to toggle between Rated and Casual for all games">Casual</button>
-            <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">🍃 MongoDB Synced</span>
-            <button type="button" class="btn btn-sm btn-warning" id="paToggleCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
-            <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">🍃 Save MongoDB</button>
             <button type="button" class="btn btn-sm btn-outline" data-route="arena">⬅️ Back to Play Arena</button>
           </div>
         </div>
 
-        <div id="playerAdminStatusNotice" class="room-status hidden" style="margin-bottom:1rem;font-weight:700;"></div>
+        <details class="player-admin-tools">
+          <summary>More tools</summary>
+          <div class="player-admin-tool-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="paHeaderCasualBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}">Switch to Casual</button>
+            <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">🍃 MongoDB Synced</span>
+            <button type="button" class="btn btn-sm btn-warning" id="paToggleCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
+            <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">🍃 Save MongoDB</button>
+          </div>
+        </details>
+
+        <div id="playerAdminStatusNotice" class="room-status hidden" role="status" aria-live="polite" style="margin-bottom:1rem;font-weight:700;"></div>
 
         <!-- 🏛️ / ☕ CASUAL BUTTON BOX INSIDE PLAYER ADMIN (All Games Rated Until Casual Clicked; Click Again so All Games Use Rating) -->
         <div class="panel" id="paCasualToggleCard" style="margin-bottom:1rem;padding:0.85rem 1.1rem;background:rgba(15,23,42,0.96);border:2px solid rgba(56,189,248,0.65);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
           <div>
-            <span class="fide-badge">🏛️ GAME RATING CONTROL • CASUAL / RATED TOGGLE</span>
-            <h3 style="margin:0.3rem 0 0;font-size:1rem;color:#fff;">Casual Button — Rated Until Clicked (Click Again so All Games Use Rating)</h3>
-            <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;" id="paCasualDescriptionText">All games are <strong>Rated</strong> by default (AI searches for a player <strong>-100 to +150 rating</strong>). Click the <strong>Casual</strong> button to switch; click <strong>Casual</strong> again so all games use rating.</p>
+            <span class="fide-badge">GAME MODE</span>
+            <h3 style="margin:0.3rem 0 0;font-size:1rem;color:#fff;">Rated or Casual</h3>
+            <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;" id="paCasualDescriptionText">Rated games use your rating. Casual games are unrated.</p>
           </div>
           <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
             <span class="online-pill" id="paCasualCardBadge" style="font-size:0.85rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">🏛️ All Games: Rated</span>
-            <button type="button" class="btn btn-primary btn-lg" id="paCasualToggleBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}" style="font-weight:900;min-width:130px;">Casual</button>
+            <button type="button" class="btn btn-primary btn-lg" id="paCasualToggleBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}" style="font-weight:900;min-width:130px;">Switch to Casual</button>
           </div>
         </div>
 
         <!-- ♟︎ Player (Your Name to Play — Required, No Email) Box Inside Player Admin -->
-        <div class="panel" id="myPlayerNameOneTimeBox" style="margin-bottom:1rem;padding:0.75rem 1rem;background:rgba(15,23,42,0.94);border:1.5px solid rgba(251,191,36,0.65);border-radius:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap;">
-            <label class="field-label" for="myPlayerNameInput" style="margin:0;color:#fbbf24;font-weight:800;font-size:0.9rem;">♟︎ Player (Your Name to Play — Required, No Email):</label>
+        <details class="panel player-admin-quick-name" id="myPlayerNameOneTimeBox">
+          <summary>
+            <span>♟︎ Quick name change</span>
             <span class="online-pill" id="myPlayerNameChangeBadge" style="font-size:0.72rem;">Sign In Required</span>
-          </div>
-          <form id="myPlayerNameOneTimeForm" style="display:grid;grid-template-columns:1fr auto;gap:0.5rem;align-items:center;">
+          </summary>
+          <label class="field-label" for="myPlayerNameInput">Player name (no email)</label>
+          <form id="myPlayerNameOneTimeForm" class="player-admin-quick-name-form">
             <input type="text" id="myPlayerNameInput" class="input-text" placeholder="Enter Player name (No Email)" maxlength="24" required style="margin:0;padding:0.45rem 0.65rem;font-size:0.86rem;" />
             <button type="submit" id="myPlayerNameSaveBtn" class="btn btn-sm btn-primary">Sign In to Change</button>
           </form>
-          <div id="myPlayerNameErrorMsg" class="hidden" style="color:#f87171;font-size:0.74rem;font-weight:700;margin-top:0.35rem;"></div>
-        </div>
+          <div id="myPlayerNameErrorMsg" class="hidden" role="alert" style="color:#f87171;font-size:0.74rem;font-weight:700;margin-top:0.35rem;"></div>
+        </details>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1rem;">
+        <div class="player-admin-settings">
           <!-- 1. Player Name Box (Required • No Email • 3 Changes) -->
           <div class="panel" style="border:1.5px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
@@ -2576,7 +2583,7 @@ body:not(.is-admin) .admin-only {
               <label class="field-label" for="paPlayerNameInput" style="margin:0;">Player</label>
               <input type="text" id="paPlayerNameInput" class="input-text" placeholder="Enter Player name (No Email)" maxlength="24" required style="margin:0;" />
               <button type="submit" id="paPlayerNameSaveBtn" class="btn btn-primary btn-block">Sign In to Change</button>
-              <div id="paPlayerNameError" class="hidden" style="color:#f87171;font-size:0.74rem;font-weight:700;"></div>
+              <div id="paPlayerNameError" class="hidden" role="alert" style="color:#f87171;font-size:0.74rem;font-weight:700;"></div>
             </form>
           </div>
 
@@ -2584,7 +2591,7 @@ body:not(.is-admin) .admin-only {
           <div class="panel" style="border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <h3 style="font-size:0.95rem;margin:0 0 0.55rem;color:#38bdf8;">🎛️ 2. My Game, Timer &amp; Board Settings</h3>
             <form id="paGamePrefsForm" style="display:flex;flex-direction:column;gap:0.55rem;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+              <div class="player-admin-field-grid">
                 <div>
                   <label class="field-label" for="paTimerSelect">Default Timer (Drop Box)</label>
                   <select id="paTimerSelect" class="input-select online-page-tc-select" style="margin:0;">
@@ -2621,7 +2628,7 @@ body:not(.is-admin) .admin-only {
                 </div>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:0.35rem;align-items:end;">
+              <div class="player-admin-field-grid player-admin-custom-timer">
                 <div>
                   <label class="field-label" for="paCustomMins">Custom Mins</label>
                   <input type="number" id="paCustomMins" class="input-text" min="1" max="180" value="10" style="margin:0;" />
@@ -2633,7 +2640,7 @@ body:not(.is-admin) .admin-only {
                 <button type="button" id="paSetCustomTimerBtn" class="btn btn-xs btn-secondary" style="height:36px;">⚙️ Set Custom</button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+              <div class="player-admin-field-grid">
                 <div>
                   <label class="field-label" for="paBoardThemeSelect">Board Style</label>
                   <select id="paBoardThemeSelect" class="input-select" style="margin:0;">
@@ -2655,7 +2662,7 @@ body:not(.is-admin) .admin-only {
                 </div>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+              <div class="player-admin-field-grid">
                 <div>
                   <label class="field-label" for="paMyRatingInput">My FIDE Rating (1400–3000)</label>
                   <input type="number" id="paMyRatingInput" class="input-text" min="1400" max="3000" value="1400" style="margin:0;" />
@@ -2677,7 +2684,7 @@ body:not(.is-admin) .admin-only {
           <div class="panel" style="border:1.5px solid rgba(16,185,129,0.45);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <h3 style="font-size:0.95rem;margin:0 0 0.55rem;color:#34d399;">🔐 3. My Password, Federation &amp; Plan</h3>
             <form id="paAccountSelfForm" style="display:flex;flex-direction:column;gap:0.55rem;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+              <div class="player-admin-field-grid">
                 <div>
                   <label class="field-label" for="paFederationSelect">Country / Federation</label>
                   <select id="paFederationSelect" class="input-select" style="margin:0;">
@@ -2725,10 +2732,10 @@ body:not(.is-admin) .admin-only {
               <label class="field-label" for="paFriendNameInput" style="margin:0;color:#38bdf8;font-weight:800;font-size:0.95rem;">👥 Friend Box — Player:</label>
               <span class="online-pill" style="font-size:0.68rem;">👥 <span id="paFriendCountBadge">0</span> Friends</span>
             </div>
-            <form id="paAddFriendForm" style="display:grid;grid-template-columns:1fr 84px 96px auto;gap:0.35rem;margin-bottom:0.65rem;align-items:center;">
-              <input type="text" id="paFriendNameInput" class="input-text" placeholder="Player (Friend Name)" required style="margin:0;padding:0.35rem 0.5rem;font-size:0.8rem;" />
-              <input type="number" id="paFriendEloInput" class="input-text" value="1420" min="1000" max="3000" required style="margin:0;padding:0.35rem 0.4rem;font-size:0.8rem;" />
-              <select id="paFriendColorSelect" class="input-select" style="margin:0;padding:0.35rem 0.35rem;font-size:0.8rem;">
+            <form id="paAddFriendForm" class="player-admin-friend-form">
+              <input type="text" id="paFriendNameInput" class="input-text" placeholder="Friend's player name" aria-label="Friend's player name" required />
+              <input type="number" id="paFriendEloInput" class="input-text" value="1420" min="1000" max="3000" aria-label="Friend's rating" required />
+              <select id="paFriendColorSelect" class="input-select" aria-label="Preferred color">
                 <option value="⚪ White" selected>⚪ White</option>
                 <option value="⚫ Black">⚫ Black</option>
                 <option value="🌓 Random">🌓 Random</option>
@@ -2841,6 +2848,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261212namechanges"></script>
+  <script type="module" src="./app.js?v=20261212playeradmin"></script>
 </body>
 </html>
