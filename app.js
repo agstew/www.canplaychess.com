@@ -2407,8 +2407,11 @@ function ensureAdminDomMounted() {
           <div id="adminAdsenseStatusMsg" class="room-status hidden" style="margin-top:0.65rem;font-weight:700;"></div>
         </div>
 
-        <h3 style="margin-bottom: 0.6rem;">👥 Manage Users, Ratings &amp; Plans</h3>
-        <div class="table-responsive" style="margin-bottom: 1.4rem;">
+        <div class="panel-header-flex" style="margin-bottom: 0.6rem;">
+          <h3>👥 Manage Users, Ratings &amp; Plans</h3>
+          <button type="button" class="btn btn-secondary" id="toggleAdminUsersBtn" aria-controls="adminUsersTable" aria-expanded="true">Hide Users</button>
+        </div>
+        <div class="table-responsive" id="adminUsersTable" style="margin-bottom: 1.4rem;">
           <table class="data-table compact-table">
             <thead>
               <tr>
@@ -2690,12 +2693,17 @@ function ensureAdminDomMounted() {
       if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
     }
   });
-  document.getElementById('toggleApiEndpointsBtn')?.addEventListener('click', (event) => {
-    const table = document.getElementById('apiEndpointsTable');
-    const button = event.currentTarget;
-    table.hidden = !table.hidden;
-    button.setAttribute('aria-expanded', String(!table.hidden));
-    button.textContent = table.hidden ? 'Show Endpoints' : 'Hide Endpoints';
+  [
+    ['toggleAdminUsersBtn', 'adminUsersTable', 'Users'],
+    ['toggleApiEndpointsBtn', 'apiEndpointsTable', 'Endpoints']
+  ].forEach(([buttonId, tableId, label]) => {
+    document.getElementById(buttonId)?.addEventListener('click', (event) => {
+      const table = document.getElementById(tableId);
+      const button = event.currentTarget;
+      table.hidden = !table.hidden;
+      button.setAttribute('aria-expanded', String(!table.hidden));
+      button.textContent = `${table.hidden ? 'Show' : 'Hide'} ${label}`;
+    });
   });
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
