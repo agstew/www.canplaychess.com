@@ -4544,6 +4544,7 @@ function ensureClockTickerRunning() {
 }
 
 function resetAndStartClocks() {
+  const clockPanel = document.getElementById('boardClockPanel');
   const topClock = document.getElementById('topClock');
   const bottomClock = document.getElementById('bottomClock');
   const thinkBar = document.getElementById('liveAiThinkBar');
@@ -4555,6 +4556,7 @@ function resetAndStartClocks() {
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
     state.noTimer = true;
     updateClockWarning();
+    clockPanel?.classList.add('hidden');
     topClock?.classList.add('hidden');
     bottomClock?.classList.add('hidden');
     thinkBar?.classList.add('hidden');
@@ -4565,6 +4567,7 @@ function resetAndStartClocks() {
     return;
   }
 
+  clockPanel?.classList.remove('hidden');
   topClock?.classList.remove('hidden');
   bottomClock?.classList.remove('hidden');
   thinkBar?.classList.remove('hidden');
@@ -4591,6 +4594,7 @@ function resetAndStartClocks() {
 
 function renderClocks() {
   const bottomIsWhite = state.boardOrientation === 'w';
+  const clockPanel = document.getElementById('boardClockPanel');
   const topClock = document.getElementById('topClock');
   const bottomClock = document.getElementById('bottomClock');
   const rightTopClock = document.getElementById('rightSideTopClock');
@@ -4634,6 +4638,7 @@ function renderClocks() {
 
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
     updateClockWarning();
+    clockPanel?.classList.add('hidden');
     topClock.classList.add('hidden');
     bottomClock.classList.add('hidden');
     thinkBar?.classList.add('hidden');
@@ -4642,6 +4647,7 @@ function renderClocks() {
     undoBtn?.classList.add('hidden');
     return;
   }
+  clockPanel?.classList.remove('hidden');
   topClock.classList.remove('hidden');
   bottomClock.classList.remove('hidden');
   thinkBar?.classList.remove('hidden');
@@ -6673,9 +6679,9 @@ function initEventListeners() {
   function computeViewportBoardSize() {
     const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    const availW = vw > 1100 ? vw - 590 : vw - 80;
+    const availW = vw > 1100 ? vw - 740 : vw - 150;
     const availH = vh - 120;
-    return Math.max(460, Math.min(1100, Math.round(Math.min(availW, availH))));
+    return Math.max(vw > 1100 ? 360 : 160, Math.min(1100, Math.round(Math.min(availW, availH))));
   }
 
   let currentBoardSizePx = computeViewportBoardSize();
@@ -6692,7 +6698,8 @@ function initEventListeners() {
   }
 
   function applyCustomBoardSize(newSizePx) {
-    const clamped = Math.max(360, Math.min(1100, Math.round(Number(newSizePx) || computeViewportBoardSize())));
+    const minSize = window.innerWidth > 1100 ? 360 : 160;
+    const clamped = Math.max(minSize, Math.min(1100, Math.round(Number(newSizePx) || computeViewportBoardSize())));
     currentBoardSizePx = clamped;
     document.documentElement.style.setProperty('--board-custom-size', `${clamped}px`);
     const frame = document.getElementById('activeBoardFrame');

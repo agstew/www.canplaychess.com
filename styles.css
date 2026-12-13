@@ -789,6 +789,7 @@ body:not(.is-admin) .admin-only {
 }
 
 .board-standalone-view.board-closed-mode #activeBoardFrame,
+.board-standalone-view.board-closed-mode #boardClockPanel,
 .board-standalone-view.board-closed-mode #boardLeftPlayersBox,
 .board-standalone-view.board-closed-mode #boardRightMatchControlsBox {
   display: none !important;
@@ -832,6 +833,32 @@ body:not(.is-admin) .admin-only {
   display: none !important;
 }
 
+#activeBoardWrapper.board-page-mode #boardClockPanel {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+}
+
+.board-clock-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.board-clock-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.board-clock-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .board-standalone-view.board-page-mode #activeBoardFrame {
   grid-column: 2 !important;
   justify-self: center !important;
@@ -863,6 +890,29 @@ body:not(.is-admin) .admin-only {
   width: 255px !important;
   position: static !important;
   flex-shrink: 0 !important;
+}
+
+@media (max-width: 1100px) {
+  #activeBoardWrapper.board-page-mode {
+    grid-template-columns: 5rem calc(var(--board-custom-size) + 16px) !important;
+    column-gap: 0.5rem !important;
+    row-gap: 0.75rem !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  #activeBoardWrapper.board-page-mode .board-right-side-columns {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    flex-wrap: wrap;
+    justify-content: center !important;
+    min-width: 0;
+  }
+
+  #activeBoardWrapper.board-page-mode #adBannerBar {
+    margin: 0 auto !important;
+    max-width: 100%;
+  }
 }
 
 .board-right-match-box {

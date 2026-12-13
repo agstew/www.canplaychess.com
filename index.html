@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261212playeradmin" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261212playeradmin" />
-  <link rel="stylesheet" href="./styles.css?v=20261212playeradmin" />
+  <link rel="preload" href="./styles.css?v=20261212leftclocks" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261212leftclocks" />
+  <link rel="stylesheet" href="./styles.css?v=20261212leftclocks" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1689,11 +1689,19 @@ body:not(.is-admin) .admin-only {
           <span id="bottomCaptured"></span>
         </div>
 
-        <div id="activeBoardFrame" class="board-frame standalone-board-frame">
-          <div id="clockWarning" role="alert" hidden style="position:sticky;top:0.5rem;z-index:25;margin-bottom:0.4rem;padding:0.55rem;background:#78350f;border:1px solid #fbbf24;border-radius:6px;color:#fff7ed;font-weight:700;text-align:center;"></div>
-          <div style="text-align:right;margin-bottom:0.4rem;">
+        <aside id="boardClockPanel" class="board-clock-panel" aria-label="Game clocks">
+          <div class="board-clock-item">
+            <span class="board-clock-label">Top player</span>
             <span id="topClock" class="clock-box" title="Top player's remaining time" aria-label="Top player's remaining time">15:00</span>
           </div>
+          <div class="board-clock-item">
+            <span class="board-clock-label">Bottom player</span>
+            <span id="bottomClock" class="clock-box" title="Bottom player's remaining time" aria-label="Bottom player's remaining time">15:00</span>
+          </div>
+        </aside>
+
+        <div id="activeBoardFrame" class="board-frame standalone-board-frame">
+          <div id="clockWarning" role="alert" hidden style="position:sticky;top:0.5rem;z-index:25;margin-bottom:0.4rem;padding:0.55rem;background:#78350f;border:1px solid #fbbf24;border-radius:6px;color:#fff7ed;font-weight:700;text-align:center;"></div>
           <div class="board-with-eval-row">
             <div class="board-square-wrap" id="boardSquareWrap">
               <div id="chessboard" class="chessboard theme-emerald" role="grid" aria-label="Chessboard"></div>
@@ -1725,10 +1733,6 @@ body:not(.is-admin) .admin-only {
               </div>
             </div>
           </div>
-          <div style="text-align:right;margin-top:0.4rem;">
-            <span id="bottomClock" class="clock-box" title="Bottom player's remaining time" aria-label="Bottom player's remaining time">15:00</span>
-          </div>
-
           <!-- Bughouse Variant Partner Reserve Drop Bar (Shown in Bughouse Variant) -->
           <div id="bughousePocketBar" class="ai-think-bar hidden" aria-label="Bughouse Reserve Piece Drops" style="margin-top:0.3rem;">
             <div class="ai-think-bar-top" style="gap:0.4rem;flex-wrap:wrap;">
@@ -2832,6 +2836,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261212playeradmin"></script>
+  <script type="module" src="./app.js?v=20261212leftclocks"></script>
 </body>
 </html>
