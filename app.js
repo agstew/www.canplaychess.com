@@ -2127,6 +2127,12 @@ function setSession(token, user, { keepHome = false } = {}) {
   }
 }
 
+function signOut() {
+  setSession(null, null);
+  navigateTo('home');
+  appendChatSystemMessage('Signed out.');
+}
+
 // Sync body classes with actual session state on page load
 async function initSession() {
   const savedToken = localStorage.getItem('cpc_token') || localStorage.getItem(TOKEN_KEY) || null;
@@ -3125,10 +3131,7 @@ function CanPlayChessReactNavbar() {
                 type: 'button',
                 id: 'btn-logout',
                 className: 'btn btn-sm btn-ghost',
-                onClick: () => {
-                  setSession(null, null);
-                  appendChatSystemMessage('Signed out.');
-                }
+                onClick: signOut
               },
               'Sign Out'
             )
@@ -6503,10 +6506,7 @@ function initEventListeners() {
     navigateToRoute('home');
   });
 
-  document.getElementById('btn-logout')?.addEventListener('click', () => {
-    setSession(null, null);
-    appendChatSystemMessage('Signed out.');
-  });
+  document.getElementById('btn-logout')?.addEventListener('click', signOut);
 
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -7479,10 +7479,7 @@ function initEventListeners() {
 
   renderTotalPaymentsEverywhere();
 
-  document.getElementById('logoutBtn')?.addEventListener('click', () => {
-    setSession(null, null);
-    appendChatSystemMessage('Signed out.');
-  });
+  document.getElementById('logoutBtn')?.addEventListener('click', signOut);
 
   // Dashboard Action Buttons & knouknonet Hub Controls
   async function startHubQuickMatch({ gameId, opponentName, opponentElo, timeControl, bannerText, fen, isTempoLesson = false, noTimer = false, variant = 'standard', movesCount = 40, initialStepIdx = 0, customMoves = null }) {
