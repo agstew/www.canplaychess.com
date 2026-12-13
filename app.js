@@ -4361,6 +4361,7 @@ function updatePlayerBars() {
     b.classList.toggle('active', active);
     b.classList.toggle('btn-primary', active);
     b.classList.toggle('btn-secondary', !active);
+    b.setAttribute('aria-pressed', String(active));
   });
   if (!topName || !bottomName) return;
 
@@ -7594,6 +7595,7 @@ function initEventListeners() {
       b.classList.toggle('active', active);
       b.classList.toggle('btn-primary', active);
       b.classList.toggle('btn-secondary', !active);
+      b.setAttribute('aria-pressed', String(active));
     });
     const rateSelect = document.getElementById('gameRateSelect');
     if (rateSelect) rateSelect.value = cleanMode;
