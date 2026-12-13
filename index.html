@@ -1694,18 +1694,19 @@ body:not(.is-admin) .admin-only {
             <span id="topAvatar">🤖</span>
             <strong id="topPlayerName">Stockfish 16.1 AI</strong>
             <span id="topPlayerElo">3000 FIDE</span>
-            <span id="topClock">15:00</span>
             <span id="topAiThinkingBadge"></span>
             <span id="topCaptured"></span>
             <span id="bottomAvatar">♔</span>
             <strong id="bottomPlayerName">Allen Stewart</strong>
             <span id="bottomPlayerElo">1420 FIDE</span>
-            <span id="bottomClock">15:00</span>
             <span id="bottomCaptured"></span>
           </div>
         </aside>
 
         <div id="activeBoardFrame" class="board-frame standalone-board-frame">
+          <div style="text-align:right;margin-bottom:0.4rem;">
+            <span id="topClock" class="clock-box" title="Top player's remaining time" aria-label="Top player's remaining time">15:00</span>
+          </div>
           <div class="board-with-eval-row">
             <div class="board-square-wrap" id="boardSquareWrap">
               <div id="chessboard" class="chessboard theme-emerald" role="grid" aria-label="Chessboard"></div>
@@ -1736,6 +1737,9 @@ body:not(.is-admin) .admin-only {
                 </div>
               </div>
             </div>
+          </div>
+          <div style="text-align:right;margin-top:0.4rem;">
+            <span id="bottomClock" class="clock-box" title="Bottom player's remaining time" aria-label="Bottom player's remaining time">15:00</span>
           </div>
 
           <!-- Bughouse Variant Partner Reserve Drop Bar (Shown in Bughouse Variant) -->
