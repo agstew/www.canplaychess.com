@@ -1806,6 +1806,11 @@ function showBoardCenterGameResult(outcome = 'win', reasonText = '') {
   const titleEl = document.getElementById('boardCenterResultTitle');
   const subEl = document.getElementById('boardCenterResultSub');
   if (!overlay) return;
+  const warning = document.getElementById('clockWarning');
+  if (warning) {
+    warning.hidden = true;
+    warning.textContent = '';
+  }
   if (outcome === 'win') {
     if (iconEl) iconEl.textContent = '🏆';
     if (titleEl) {
@@ -4441,6 +4446,24 @@ function formatClock(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function updateClockWarning() {
+  const warning = document.getElementById('clockWarning');
+  if (!warning) return;
+  const timedGame = !state.noTimer && !state.inTempoLesson && state.timeControl !== '0|0';
+  const gameActive = !state.arenaGame?.isGameOver && !state.chess.isGameOver();
+  const whiteLow = state.whiteTime > 0 && state.whiteTime <= 10;
+  const blackLow = state.blackTime > 0 && state.blackTime <= 10;
+  if (!timedGame || !gameActive || (!whiteLow && !blackLow)) {
+    warning.hidden = true;
+    warning.textContent = '';
+    return;
+  }
+  const player = whiteLow && blackLow ? 'Both players have' : `${whiteLow ? 'White' : 'Black'} has`;
+  const message = `⚠️ Low time: ${player} 10 seconds or less remaining!`;
+  if (warning.textContent !== message) warning.textContent = message;
+  warning.hidden = false;
+}
+
 function ensureClockTickerRunning() {
   if (state.clockInterval) return;
   state.clockInterval = setInterval(() => {
@@ -4485,6 +4508,7 @@ function resetAndStartClocks() {
 
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
     state.noTimer = true;
+    updateClockWarning();
     topClock?.classList.add('hidden');
     bottomClock?.classList.add('hidden');
     thinkBar?.classList.add('hidden');
@@ -4563,6 +4587,7 @@ function renderClocks() {
   }
 
   if (state.noTimer || state.inTempoLesson || state.timeControl === '0|0') {
+    updateClockWarning();
     topClock.classList.add('hidden');
     bottomClock.classList.add('hidden');
     thinkBar?.classList.add('hidden');
@@ -4585,6 +4610,7 @@ function renderClocks() {
   bottomClock.textContent = bottomFormatted;
   if (rightTopClock) rightTopClock.textContent = topFormatted;
   if (rightBottomClock) rightBottomClock.textContent = bottomFormatted;
+  updateClockWarning();
 
   const movesMade = (state.arenaGame?.history?.length ?? state.chess.history().length) || 0;
   if (movesMade === 0 && !state.aiThinking && !state.timerRunning) {

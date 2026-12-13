@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261212static" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261212users" />
+  <link rel="modulepreload" href="./app.js?v=20261212clockalert" />
   <link rel="stylesheet" href="./styles.css?v=20261212static" />
   <style>
 body {
@@ -1704,6 +1704,7 @@ body:not(.is-admin) .admin-only {
         </aside>
 
         <div id="activeBoardFrame" class="board-frame standalone-board-frame">
+          <div id="clockWarning" role="alert" hidden style="position:sticky;top:0.5rem;z-index:25;margin-bottom:0.4rem;padding:0.55rem;background:#78350f;border:1px solid #fbbf24;border-radius:6px;color:#fff7ed;font-weight:700;text-align:center;"></div>
           <div style="text-align:right;margin-bottom:0.4rem;">
             <span id="topClock" class="clock-box" title="Top player's remaining time" aria-label="Top player's remaining time">15:00</span>
           </div>
@@ -2861,6 +2862,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261212users"></script>
+  <script type="module" src="./app.js?v=20261212clockalert"></script>
 </body>
 </html>
