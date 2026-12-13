@@ -2208,7 +2208,7 @@ function syncCopyCodeButtonsUI() {
     ? '🟢 Copy Code: STOPPED (You Can Highlight & Copy Now)'
     : '🔒 Copy Code: ACTIVE (Website Cannot Be Copied)';
 
-  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn', 'paTopStopCopyCodeBtn'].forEach((id) => {
+  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.textContent = id === 'adminToggleCopyCodeBtn' ? btnText : shortBtnText;
@@ -5865,7 +5865,7 @@ function renderTotalPaymentsEverywhere() {
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
 
-  ['plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge', 'paTopTotalPaymentsBadge'].forEach((id) => {
+  ['plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
   });
@@ -7412,31 +7412,6 @@ function initEventListeners() {
       clientEmail: u?.email || 'agstew1@gmail.com',
       plan: monthlyPlan,
       note: `Monthly Client 3-Day Email Cancellation sent from Player Admin by ${u?.username || 'Player'}.`
-    });
-  });
-
-  document.getElementById('paTopEmailCancel3DaysBtn')?.addEventListener('click', async () => {
-    const clientName = document.getElementById('paCancelClientName')?.value.trim() || state.user?.username || 'Allen Stewart';
-    const clientEmail = document.getElementById('paCancelClientEmail')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
-    const plan = document.getElementById('paCancelPlanSelect')?.value || 'inside_monthly';
-    await submitMonthlyClient3DayCancelEmail({
-      clientName,
-      clientEmail,
-      plan,
-      note: `Monthly Client 3-Day Email Cancellation sent by ${clientName} (${clientEmail}).`
-    });
-  });
-
-  document.getElementById('paMonthlyCancelQuickForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const clientName = document.getElementById('paCancelClientName')?.value.trim() || state.user?.username || 'Allen Stewart';
-    const clientEmail = document.getElementById('paCancelClientEmail')?.value.trim() || state.user?.email || 'agstew1@gmail.com';
-    const plan = document.getElementById('paCancelPlanSelect')?.value || 'inside_monthly';
-    await submitMonthlyClient3DayCancelEmail({
-      clientName,
-      clientEmail,
-      plan,
-      note: `Monthly Client 3-Day Email Cancellation sent by ${clientName} (${clientEmail}).`
     });
   });
 
