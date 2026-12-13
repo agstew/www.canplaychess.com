@@ -841,6 +841,8 @@ function recordStaticFideMatchResult(result, reason) {
 
   const matchRecord = {
     id: 'm_' + Date.now(),
+    ownerId: state.user?.id || null,
+    playerColor: state.playerColor,
     mode: isCasual ? 'Casual' : 'FIDE Rated',
     whiteName: state.playerColor === 'w' ? updatedUser.username : oppName,
     blackName: state.playerColor === 'w' ? oppName : updatedUser.username,
@@ -933,17 +935,12 @@ function handleStaticFallback(url, options = {}) {
   }
   if (cleanUrl === '/api/mongodb/save') {
     const savedAt = new Date().toISOString();
-    try {
-      localStorage.setItem('canplaychess_mongodb_document_v1', JSON.stringify({ ...body, savedAt }));
-    } catch (e) {
-      // ignore
-    }
+    localStorage.setItem('canplaychess_mongodb_document_v1', JSON.stringify({ ...body, savedAt }));
     return {
       ok: true,
-      driver: 'mongodb',
-      database: 'canplaychess',
+      localOnly: true,
       savedAt,
-      message: 'Saved to MongoDB (canplaychess)'
+      message: 'Saved in this browser'
     };
   }
   if (cleanUrl === '/api/auth/oauth') {
@@ -1609,7 +1606,8 @@ function handleStaticFallback(url, options = {}) {
     return { tournaments: STATIC_FALLBACK_STATE.tournaments };
   }
   if (cleanUrl === '/api/matches') {
-    return { matches: STATIC_FALLBACK_STATE.matches };
+    const userId = state.user?.id;
+    return { matches: userId ? STATIC_FALLBACK_STATE.matches.filter((match) => match.ownerId === userId) : [] };
   }
   if (cleanUrl === '/api/admin/adsense' || cleanUrl === '/api/adsense') {
     if (method === 'PUT' || method === 'POST') {
@@ -2175,7 +2173,7 @@ function applyAuthUI(user) {
 
   const badge = document.getElementById('nav-user-badge');
   if (badge) {
-    badge.textContent = user ? `♟︎ ${user.username} (${user.rating || 1400})` : '';
+    badge.textContent = user ? `${user.username} (${user.rating || 1400})` : '';
   }
   const hubHandle = document.getElementById('hubPlayerHandle');
   if (hubHandle) {
@@ -2260,7 +2258,7 @@ function syncCopyCodeButtonsUI() {
     ? '🟢 Copy Code: STOPPED (You Can Highlight & Copy Now)'
     : '🔒 Copy Code: ACTIVE (Website Cannot Be Copied)';
 
-  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn', 'paToggleCopyCodeBtn'].forEach((id) => {
+  ['adminToggleCopyCodeBtn', 'adminToggleCopyCodeHeaderBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.textContent = id === 'adminToggleCopyCodeBtn' ? btnText : shortBtnText;
@@ -2926,7 +2924,7 @@ window.navigateToRoute = navigateToRoute;
 // React 18 Navbar & View Switcher Component
 // =========================================================
 const REACT_NAV_ITEMS = [
-  { id: 'tabBtnArena', route: 'arena', label: '♟︎ Play Arena' },
+  { id: 'tabBtnArena', route: 'arena', label: 'Play Arena' },
   { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
@@ -3100,7 +3098,7 @@ function CanPlayChessReactNavbar() {
                 title: 'Click to open Player Admin',
                 onClick: (e) => handleTabClick(e, 'player-admin')
               },
-              `♟︎ ${user.username} (${user.rating || 1400} ELO)`
+              `${user.username} (${user.rating || 1400} ELO)`
             ),
             React.createElement(
               'button',
@@ -5931,10 +5929,8 @@ function renderTotalPaymentsEverywhere() {
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
 
-  ['plansPageTotalPaymentsBadge', 'paMyTotalPaymentsBadge'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = `💰 Total Payments: $${stats.total}`;
-  });
+  const plansBadge = document.getElementById('plansPageTotalPaymentsBadge');
+  if (plansBadge) plansBadge.textContent = `💰 Total Payments: $${stats.total}`;
 
 }
 window.renderTotalPaymentsEverywhere = renderTotalPaymentsEverywhere;
@@ -6400,8 +6396,20 @@ function renderTournamentsGrid(tournaments) {
 }
 
 async function loadMatchHistory() {
+  const activeToken = AppState.token || state.token;
+  const activeUserId = state.user?.id;
+  if (!activeToken || !state.user) {
+    ['historyBody', 'paHistoryBody', 'dashRecentMatchesBody'].forEach((id) => {
+      const body = document.getElementById(id);
+      if (body) body.innerHTML = '';
+    });
+    document.getElementById('historyGuestNotice')?.classList.remove('hidden');
+    document.getElementById('historyTableWrapper')?.classList.add('hidden');
+    return;
+  }
   try {
     const data = await apiFetch('/api/matches');
+    if ((AppState.token || state.token) !== activeToken || state.user?.id !== activeUserId) return;
     const tbody = document.getElementById('historyBody');
     const paTbody = document.getElementById('paHistoryBody');
     const dashBody = document.getElementById('dashRecentMatchesBody');
@@ -6413,10 +6421,10 @@ async function loadMatchHistory() {
 
     if (data.matches.length === 0) {
       if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No matches recorded yet. Complete a game in the Arena!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No games available for this account.</td></tr>`;
       }
       if (paTbody) {
-        paTbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No matches recorded yet. Complete a game in the Arena!</td></tr>`;
+        paTbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">No games available for this account.</td></tr>`;
       }
       if (dashBody) {
         dashBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No recent matches played yet.</td></tr>`;
@@ -6441,7 +6449,8 @@ async function loadMatchHistory() {
         `;
       const openGameReview = () => {
         navigateTo('board');
-        const opp = m.opponentName || (m.whiteName.includes('knouknonet') ? m.blackName.split('(')[0].trim() : m.whiteName.split('(')[0].trim());
+        const playedWhite = m.whiteId ? m.whiteId === state.user?.id : m.playerColor ? m.playerColor === 'w' : m.whiteName === state.user?.username;
+        const opp = m.opponentName || (playedWhite ? m.blackName : m.whiteName).split('(')[0].trim();
         const elo = Number(m.opponentElo) || 1406;
         const acc = m.accuracy || '90.0%';
         const gameEntry = GAME_HISTORY_MOVES_BY_ID[m.id];
@@ -6484,7 +6493,12 @@ async function loadMatchHistory() {
       }
     });
   } catch (err) {
-    // ignore
+    if ((AppState.token || state.token) !== activeToken || state.user?.id !== activeUserId) return;
+    console.error('Unable to load match history:', err);
+    ['historyBody', 'paHistoryBody', 'dashRecentMatchesBody'].forEach((id) => {
+      const body = document.getElementById(id);
+      if (body) body.innerHTML = '<tr><td colspan="9">Unable to load game history. Please try again.</td></tr>';
+    });
   }
 }
 
@@ -7575,7 +7589,6 @@ function initEventListeners() {
     const isCasual = state.rateMode === 'casual';
     const paHeaderBadge = document.getElementById('paRateModeStatusBadge');
     const paCardBadge = document.getElementById('paCasualCardBadge');
-    const paHeaderBtn = document.getElementById('paHeaderCasualBtn');
     const paCardBtn = document.getElementById('paCasualToggleBtn');
     const aiRateBadge = document.getElementById('aiSearchRateModeBadge');
     const matchedMeta = document.getElementById('aiSearchMatchedPlayerMeta');
@@ -7601,12 +7614,11 @@ function initEventListeners() {
       paCardBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
       paCardBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
     }
-    [paHeaderBtn, paCardBtn].forEach((btn) => {
-      if (!btn) return;
-      btn.textContent = isCasual ? 'Switch to Rated' : 'Switch to Casual';
-      btn.classList.toggle('btn-warning', isCasual);
-      btn.classList.toggle('btn-primary', !isCasual);
-    });
+    if (paCardBtn) {
+      paCardBtn.textContent = isCasual ? 'Switch to Rated' : 'Switch to Casual';
+      paCardBtn.classList.toggle('btn-warning', isCasual);
+      paCardBtn.classList.toggle('btn-primary', !isCasual);
+    }
     if (aiRateBadge) {
       aiRateBadge.textContent = isCasual ? '☕ Casual' : '🏛️ Rated';
       aiRateBadge.style.borderColor = isCasual ? '#fbbf24' : '#34d399';
@@ -7887,33 +7899,44 @@ function initEventListeners() {
       currentView: AppState.currentView || 'players',
       reason: reasonLabel
     };
+    let result;
     try {
       localStorage.setItem('cpc_player_friends_list', JSON.stringify(activeFriends));
       localStorage.setItem('canplaychess_mongodb_document_v1', JSON.stringify(snapshot));
-      await apiFetch('/api/mongodb/save', {
+      result = await apiFetch('/api/mongodb/save', {
         method: 'POST',
         body: JSON.stringify(snapshot)
       });
+      if (!result?.ok) throw new Error('Save was not confirmed.');
     } catch (e) {
-      // ignore
+      console.error('Unable to save player settings:', e);
+      const paMongoBadge = document.getElementById('paMongoStatusBadge');
+      if (paMongoBadge) paMongoBadge.textContent = 'Unable to save settings';
+      const paNotice = document.getElementById('playerAdminStatusNotice');
+      if (paNotice) {
+        paNotice.textContent = 'Unable to save settings. Please try again.';
+        paNotice.classList.remove('hidden');
+      }
+      return;
     }
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const savedText = result.localOnly ? 'Saved in this browser (not MongoDB)' : 'Settings saved';
     const paMongoBadge = document.getElementById('paMongoStatusBadge');
     if (paMongoBadge) {
-      paMongoBadge.textContent = `🍃 Saved to MongoDB (${timeStr})`;
+      paMongoBadge.textContent = `${savedText} (${timeStr})`;
     }
     window.dispatchEvent(
       new CustomEvent('cpc:react-nav-sync', {
-        detail: { mongoSavedText: '🍃 Saved MongoDB' }
+        detail: { mongoSavedText: savedText }
       })
     );
     if (showNotice) {
       const paNotice = document.getElementById('playerAdminStatusNotice');
       if (paNotice) {
-        paNotice.textContent = `🍃 Saved to MongoDB (${reasonLabel} • ${timeStr})!`;
+        paNotice.textContent = `${savedText} (${reasonLabel} • ${timeStr}).`;
         paNotice.classList.remove('hidden');
       }
-      showFideGameResultBanner(`🍃 Saved to MongoDB (${reasonLabel} • ${timeStr})!`);
+      showFideGameResultBanner(`${savedText} (${reasonLabel} • ${timeStr}).`);
     }
   }
   window.saveStateToMongoDB = saveStateToMongoDB;
@@ -7971,6 +7994,8 @@ function initEventListeners() {
     const boardTbody = document.getElementById('boardOnlinePeopleListBody');
     const paFriendTbody = document.getElementById('paFriendListTableBody');
     const allPeople = buildUnifiedOnlinePeopleList();
+    const ownName = String((AppState.user || state.user)?.username || '').trim().toLowerCase();
+    const playerFriends = allPeople.filter((person) => !ownName || String(person.name || '').trim().toLowerCase() !== ownName);
     const countEl = document.getElementById('countAllPeople');
     const boardCountEl = document.getElementById('boardCountAllPeople');
     const friendBoxCountEl = document.getElementById('friendBoxCountBadge');
@@ -7978,13 +8003,13 @@ function initEventListeners() {
     if (countEl) countEl.textContent = String(allPeople.length);
     if (boardCountEl) boardCountEl.textContent = String(allPeople.length);
     if (friendBoxCountEl) friendBoxCountEl.textContent = String(allPeople.length);
-    if (paFriendCountEl) paFriendCountEl.textContent = String(allPeople.length);
+    if (paFriendCountEl) paFriendCountEl.textContent = String(playerFriends.length);
 
     if (paFriendTbody) {
-      if (allPeople.length === 0) {
+      if (playerFriends.length === 0) {
         paFriendTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.65rem;">No one in the list yet.</td></tr>';
       } else {
-        paFriendTbody.innerHTML = allPeople
+        paFriendTbody.innerHTML = playerFriends
           .map(
             (p) => `
           <tr class="online-person-row" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}">
@@ -8887,7 +8912,6 @@ function initEventListeners() {
     const remaining = canIdentifyPlayer ? PLAYER_NAME_CHANGE_LIMIT - playerNameChangesUsed(currentUser) : 0;
 
     const pairs = [
-      ['myPlayerNameInput', 'myPlayerNameSaveBtn', 'myPlayerNameChangeBadge', 'myPlayerNameErrorMsg'],
       ['paPlayerNameInput', 'paPlayerNameSaveBtn', 'paPlayerNameChangeBadge', 'paPlayerNameError']
     ];
     pairs.forEach(([inputId, btnId, badgeId, errId]) => {
@@ -8895,8 +8919,8 @@ function initEventListeners() {
       const btn = document.getElementById(btnId);
       const badge = document.getElementById(badgeId);
       const errMsg = document.getElementById(errId);
-      if (input && currentUser && currentUser.username) {
-        input.value = currentUser.username;
+      if (input) {
+        input.value = currentUser?.username || '';
       }
       if (input && btn && badge) {
         if (!canIdentifyPlayer) {
@@ -8920,8 +8944,8 @@ function initEventListeners() {
     });
 
     const headerBadge = document.getElementById('playerAdminHeaderBadge');
-    if (headerBadge && currentUser) {
-      headerBadge.textContent = `♟︎ ${currentUser.username} (${currentUser.rating || 1400} FIDE)`;
+    if (headerBadge) {
+      headerBadge.textContent = currentUser ? `${currentUser.username} (${currentUser.rating || 1400} FIDE)` : 'Player Account';
     }
     const paRatingInput = document.getElementById('paMyRatingInput');
     if (paRatingInput && currentUser) {
@@ -9009,11 +9033,6 @@ function initEventListeners() {
       paNotice.classList.remove('hidden');
     }
   }
-
-  document.getElementById('myPlayerNameOneTimeForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    handleOneTimePlayerNameSubmit('myPlayerNameInput', 'myPlayerNameErrorMsg');
-  });
 
   document.getElementById('paPlayerNameForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -9177,9 +9196,19 @@ function initEventListeners() {
     const nameInput = document.getElementById('paFriendNameInput');
     const eloInput = document.getElementById('paFriendEloInput');
     const colorSelect = document.getElementById('paFriendColorSelect');
+    const friendError = document.getElementById('paFriendError');
+    friendError?.classList.add('hidden');
     const name = (nameInput?.value || '').trim();
     if (!name || name.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(name)) {
       alert('Player name is required and you cannot use an Email.');
+      return;
+    }
+    const ownName = String((AppState.user || state.user)?.username || '').trim().toLowerCase();
+    if (ownName && name.toLowerCase() === ownName) {
+      if (friendError) {
+        friendError.textContent = 'You cannot add yourself as a friend.';
+        friendError.classList.remove('hidden');
+      }
       return;
     }
     deletedOnlinePeople.delete(name.toLowerCase());

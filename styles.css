@@ -315,12 +315,30 @@ body:not(.is-admin) .admin-only {
   margin-bottom: 0.45rem;
 }
 
+.player-admin-account-only {
+  display: none;
+}
+
+body.logged-in #playerAdminContent {
+  display: block;
+}
+
+body.logged-in .player-admin-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+body.logged-in #playerAdminSignInPrompt {
+  display: none;
+}
+
 .player-admin-tools {
   margin: 0.75rem 0 1rem;
 }
 
-.player-admin-tools summary,
-.player-admin-quick-name summary {
+.player-admin-tools summary {
   cursor: pointer;
   font-weight: 700;
 }
@@ -333,34 +351,6 @@ body:not(.is-admin) .admin-only {
   margin-top: 0.65rem;
 }
 
-.player-admin-quick-name {
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-}
-
-.player-admin-quick-name summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #fbbf24;
-  flex-wrap: wrap;
-}
-
-.player-admin-quick-name summary::before {
-  content: "+";
-}
-
-.player-admin-quick-name[open] summary::before {
-  content: "-";
-}
-
-.player-admin-quick-name[open] summary {
-  margin-bottom: 0.65rem;
-}
-
-.player-admin-quick-name-form,
 .player-admin-field-grid,
 .player-admin-friend-form {
   display: grid;
@@ -368,9 +358,12 @@ body:not(.is-admin) .admin-only {
   gap: 0.5rem;
 }
 
-.player-admin-quick-name-form {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+.player-admin-field-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.player-admin-custom-timer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .player-admin-settings {
@@ -407,8 +400,7 @@ body:not(.is-admin) .admin-only {
 }
 
 @media (max-width: 460px) {
-  .player-admin-field-grid,
-  .player-admin-quick-name-form {
+  .player-admin-field-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

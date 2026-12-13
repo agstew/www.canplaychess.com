@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261212notice';
+      var LATEST_VER = '20261216playeradmin';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261213welcome" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261213logout" />
-  <link rel="stylesheet" href="./styles.css?v=20261213welcome" />
+  <link rel="preload" href="./styles.css?v=20261216playeradmin" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216playeradmin" />
+  <link rel="stylesheet" href="./styles.css?v=20261216playeradmin" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -529,7 +529,7 @@ body:not(.is-admin) .admin-only {
     <a href="https://canplaychess.com/" id="appBrandLogo" class="hidden" hidden></a>
 
     <nav class="nav-links nav-tabs" aria-label="Main Navigation">
-      <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">♟︎ Play Arena</a>
+      <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">Play Arena</a>
       <a href="#play-ai" class="nav-tab" data-route="play-ai" data-tab="play-ai" id="tabBtnPlayAi" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('play-ai',true);}">🤖 Play AI</a>
       <a href="#players" class="nav-tab" data-route="players" data-tab="players" id="tabBtnPlayers" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('players',true);}">🌐 Play Online</a>
       <a href="#leaderboard" class="nav-tab" data-route="leaderboard" data-tab="leaderboard" id="tabBtnLeaderboard" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('leaderboard',true);}">🏆 Leaderboard</a>
@@ -2515,19 +2515,22 @@ body:not(.is-admin) .admin-only {
             <h2>⚙️ Player Admin</h2>
             <p class="text-muted">Manage your player name, game preferences, account, friends, and game history.</p>
           </div>
-          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-            <span class="online-pill" id="playerAdminHeaderBadge">♟︎ Player Account</span>
+          <div class="player-admin-account-only player-admin-header-actions">
+            <span class="online-pill" id="playerAdminHeaderBadge">Player Account</span>
             <span class="online-pill" id="paRateModeStatusBadge" style="font-size:0.76rem;font-weight:800;border:1.5px solid #34d399;color:#34d399;">🏛️ Mode: Rated (All Games Use Rating)</span>
           </div>
         </div>
 
+        <div id="playerAdminSignInPrompt">
+          <p>Sign in to view your player settings, friends, and game history.</p>
+          <button type="button" class="btn btn-primary" data-route="auth">Sign In / Register</button>
+        </div>
+        <div id="playerAdminContent" class="player-admin-account-only">
         <details class="player-admin-tools">
           <summary>More tools</summary>
           <div class="player-admin-tool-actions">
-            <button type="button" class="btn btn-sm btn-primary" id="paHeaderCasualBtn" onclick="if(window.togglePlayerAdminCasualBtn){window.togglePlayerAdminCasualBtn();}">Switch to Casual</button>
-            <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">🍃 MongoDB Synced</span>
-            <button type="button" class="btn btn-sm btn-warning" id="paToggleCopyCodeBtn" onclick="if(window.toggleWebsiteCopyCode){window.toggleWebsiteCopyCode();}">🔓 Stop Copy Code</button>
-            <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">🍃 Save MongoDB</button>
+            <span class="online-pill" id="paMongoStatusBadge" style="font-size:0.72rem;">Save status not available</span>
+            <button type="button" class="btn btn-sm btn-primary" id="paSaveToMongoBtn">Save Settings</button>
           </div>
         </details>
 
@@ -2546,25 +2549,11 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
-        <!-- ♟︎ Player (Your Name to Play — Required, No Email) Box Inside Player Admin -->
-        <details class="panel player-admin-quick-name" id="myPlayerNameOneTimeBox">
-          <summary>
-            <span>♟︎ Quick name change</span>
-            <span class="online-pill" id="myPlayerNameChangeBadge" style="font-size:0.72rem;">Sign In Required</span>
-          </summary>
-          <label class="field-label" for="myPlayerNameInput">Player name (no email)</label>
-          <form id="myPlayerNameOneTimeForm" class="player-admin-quick-name-form">
-            <input type="text" id="myPlayerNameInput" class="input-text" placeholder="Enter Player name (No Email)" maxlength="24" required style="margin:0;padding:0.45rem 0.65rem;font-size:0.86rem;" />
-            <button type="submit" id="myPlayerNameSaveBtn" class="btn btn-sm btn-primary">Sign In to Change</button>
-          </form>
-          <div id="myPlayerNameErrorMsg" class="hidden" role="alert" style="color:#f87171;font-size:0.74rem;font-weight:700;margin-top:0.35rem;"></div>
-        </details>
-
         <div class="player-admin-settings">
           <!-- 1. Player Name Box (Required • No Email • 3 Changes) -->
           <div class="panel" style="border:1.5px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
-              <h3 style="font-size:0.95rem;margin:0;color:#fbbf24;">♟︎ 1. Player Name (3 Changes)</h3>
+              <h3 style="font-size:0.95rem;margin:0;color:#fbbf24;">1. Player Name (3 Changes)</h3>
               <span class="online-pill" id="paPlayerNameChangeBadge" style="font-size:0.68rem;">Sign In Required</span>
             </div>
             <p class="text-muted" style="font-size:0.76rem;margin-bottom:0.65rem;">Your name used to play. Required. <strong>You cannot use your Email.</strong> You can change it up to three times.</p>
@@ -2707,7 +2696,6 @@ body:not(.is-admin) .admin-only {
               </div>
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;padding:0.4rem 0.55rem;background:rgba(15,23,42,0.75);border:1px solid rgba(52,211,153,0.45);border-radius:8px;">
-                <span id="paMyTotalPaymentsBadge" style="font-size:0.78rem;font-weight:800;color:#34d399;">💰 Total Payments: $189.98</span>
                 <button type="button" id="paEmailCancelMonthlyBtn" class="btn btn-xs btn-secondary" title="Email to cancel 3 days if you are a monthly client">📧 Email Cancel 3 Days (Monthly Client)</button>
               </div>
 
@@ -2721,6 +2709,7 @@ body:not(.is-admin) .admin-only {
               <label class="field-label" for="paFriendNameInput" style="margin:0;color:#38bdf8;font-weight:800;font-size:0.95rem;">👥 Friend Box — Player:</label>
               <span class="online-pill" style="font-size:0.68rem;">👥 <span id="paFriendCountBadge">0</span> Friends</span>
             </div>
+            <p class="text-muted">This browser's list is shared between accounts on this device.</p>
             <form id="paAddFriendForm" class="player-admin-friend-form">
               <input type="text" id="paFriendNameInput" class="input-text" placeholder="Friend's player name" aria-label="Friend's player name" required />
               <input type="number" id="paFriendEloInput" class="input-text" value="1420" min="1000" max="3000" aria-label="Friend's rating" required />
@@ -2731,6 +2720,7 @@ body:not(.is-admin) .admin-only {
               </select>
               <button type="submit" class="btn btn-xs btn-primary">➕ Add Friend</button>
             </form>
+            <div id="paFriendError" class="hidden" role="alert" style="color:#f87171;margin-bottom:0.5rem;"></div>
             <div class="table-responsive" style="max-height:220px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-radius:8px;">
               <table class="data-table compact-table" style="margin:0;font-size:0.76rem;">
                 <thead>
@@ -2753,7 +2743,8 @@ body:not(.is-admin) .admin-only {
         <div class="panel" id="paGameHistorySection" style="margin-top:1.1rem;border:1.5px solid rgba(56,189,248,0.5);background:rgba(15,23,42,0.94);border-radius:10px;padding:1rem;">
           <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.6rem;margin-bottom:0.75rem;">
             <div>
-              <h2 style="margin:0;font-size:1.15rem;color:#fff;">📜 Game History — All Games Played (No Timer Review)</h2>
+              <h2 style="margin:0;font-size:1.15rem;color:#fff;">📜 Game History (No Timer Review)</h2>
+              <p class="text-muted" style="margin:0.2rem 0 0;font-size:0.8rem;">Sample games are not shown. Games may not be retained after refreshing on the hosted site.</p>
               <p class="text-muted" style="margin:0.2rem 0 0;font-size:0.8rem;">Click any game row below to open and play/review that game on the Emerald Grandmaster Chessboard with No Timer.</p>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;">
@@ -2778,6 +2769,7 @@ body:not(.is-admin) .admin-only {
               <tbody id="paHistoryBody"></tbody>
             </table>
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -2836,6 +2828,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261213logout"></script>
+  <script type="module" src="./app.js?v=20261216playeradmin"></script>
 </body>
 </html>
