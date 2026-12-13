@@ -2506,8 +2506,11 @@ function ensureAdminDomMounted() {
 
         <pre id="apiResponseOutput" class="jwt-pre" style="height:175px;margin-bottom:1.25rem;">Click "▶️ Run API Request" to inspect the live JSON response from www.canplaychess.com...</pre>
 
-        <h3 style="margin-bottom: 0.6rem;">📋 Registered Can Play Chess API Endpoints</h3>
-        <div class="table-responsive" style="margin-bottom: 1.4rem;">
+        <div class="panel-header-flex" style="margin-bottom: 0.6rem;">
+          <h3>📋 Registered Can Play Chess API Endpoints</h3>
+          <button type="button" class="btn btn-secondary" id="toggleApiEndpointsBtn" aria-controls="apiEndpointsTable" aria-expanded="true">Hide Endpoints</button>
+        </div>
+        <div class="table-responsive" id="apiEndpointsTable" style="margin-bottom: 1.4rem;">
           <table class="data-table compact-table">
             <thead>
               <tr>
@@ -2686,6 +2689,13 @@ function ensureAdminDomMounted() {
     } catch (err) {
       if (out) out.textContent = JSON.stringify({ error: err.message }, null, 2);
     }
+  });
+  document.getElementById('toggleApiEndpointsBtn')?.addEventListener('click', (event) => {
+    const table = document.getElementById('apiEndpointsTable');
+    const button = event.currentTarget;
+    table.hidden = !table.hidden;
+    button.setAttribute('aria-expanded', String(!table.hidden));
+    button.textContent = table.hidden ? 'Show Endpoints' : 'Hide Endpoints';
   });
   document.getElementById('refreshApiDocsBtn')?.addEventListener('click', loadApiSpecification);
   document.getElementById('refreshAdminBtn')?.addEventListener('click', loadAdminOverview);
