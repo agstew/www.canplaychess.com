@@ -2932,7 +2932,67 @@ function renderLearningBoard(chess, lastMove) {
   });
 }
 
-function startLearningGame() {
+const LEARNING_OPENING_PLAYS = [
+  '', 'e2e4', 'd2d4', 'c2c4', 'g1f3', 'e2e4,e7e5', 'e2e4,c7c5', 'e2e4,e7e6', 'e2e4,c7c6',
+  'd2d4,g8f6', 'd2d4,d7d5', 'e2e4,d7d5', 'g1f3,d7d5'
+];
+let remoteGrandmasterGames = [];
+
+function formatExplorerPlayerName(name) {
+  const [last, initials] = String(name).split(', ');
+  return initials ? `${initials.replace(/\.+$/, '')}. ${last}` : last;
+}
+
+async function loadRemoteGrandmasterGames() {
+  const staticIds = new Set(grandmasterGames.map((game) => game.id));
+  const byId = new Map();
+  const responses = await Promise.allSettled(
+    LEARNING_OPENING_PLAYS.map((play) => {
+      const query = play ? `play=${play}&topGames=15` : 'topGames=15';
+      return fetch(`https://explorer.lichess.ovh/masters?${query}`).then((r) => r.json());
+    })
+  );
+  for (const response of responses) {
+    if (response.status !== 'fulfilled') continue;
+    for (const entry of response.value.topGames || []) {
+      if (staticIds.has(entry.id) || byId.has(entry.id)) continue;
+      const white = formatExplorerPlayerName(entry.white.name);
+      const black = formatExplorerPlayerName(entry.black.name);
+      byId.set(entry.id, {
+        id: entry.id,
+        white,
+        black,
+        event: `Masters, ${entry.year}`,
+        result: entry.winner === 'white' ? `${white} won` : entry.winner === 'black' ? `${black} won` : 'Draw',
+        moves: null
+      });
+    }
+  }
+  remoteGrandmasterGames = [...byId.values()];
+  const select = document.getElementById('learningGameSelect');
+  for (const game of remoteGrandmasterGames) {
+    const option = document.createElement('option');
+    option.value = game.id;
+    option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
+    select.appendChild(option);
+  }
+}
+
+function parseMastersPgnMoves(pgn) {
+  let body = pgn.replace(/^\[.*\]\s*$/gm, ' ').replace(/\{[^}]*\}/g, ' ');
+  let previous;
+  do {
+    previous = body;
+    body = body.replace(/\([^()]*\)/g, ' ');
+  } while (body !== previous);
+  return body
+    .replace(/\$\d+/g, ' ')
+    .replace(/\d+\.(\.\.)?/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token && !['1-0', '0-1', '1/2-1/2', '*'].includes(token));
+}
+
+async function startLearningGame() {
   stopLearningGame();
   if (!canUseLearning(AppState.user)) {
     updateLearningAccess();
@@ -2941,6 +3001,25 @@ function startLearningGame() {
   learningChess = new Chess();
   const gameId = document.getElementById('learningGameSelect').value;
   learningGame = grandmasterGames.find((game) => game.id === gameId) || null;
+  if (!learningGame) {
+    const remoteGame = remoteGrandmasterGames.find((game) => game.id === gameId) || null;
+    if (remoteGame && !remoteGame.moves) {
+      const status = document.getElementById('learningStatus');
+      status.textContent = 'Loading game...';
+      try {
+        const response = await fetch(`https://explorer.lichess.ovh/masters/pgn/${remoteGame.id}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        remoteGame.moves = parseMastersPgnMoves(await response.text());
+      } catch (error) {
+        if (document.getElementById('learningGameSelect').value === gameId) {
+          status.textContent = `Unable to load this game: ${error.message}`;
+        }
+        return;
+      }
+    }
+    if (document.getElementById('learningGameSelect').value !== gameId) return;
+    learningGame = remoteGame;
+  }
   const source = document.getElementById('learningGameSource');
   source.hidden = !learningGame;
   if (learningGame) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
@@ -10412,6 +10491,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     learningGameSelect.appendChild(option);
   }
   learningGameSelect.addEventListener('change', startLearningGame);
+  loadRemoteGrandmasterGames().catch(() => {});
   document.getElementById('learningForwardBtn')?.addEventListener('click', () => {
     const nextIndex = Math.min(learningGameSelect.selectedIndex + 1, learningGameSelect.options.length - 1);
     if (nextIndex === learningGameSelect.selectedIndex) return;
