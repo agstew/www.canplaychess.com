@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261220boardstyles1';
+      var LATEST_VER = '20261220styles2';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -2595,6 +2595,7 @@ body:not(.is-admin) .admin-only {
         </div>
 
         <div class="player-admin-settings">
+          <div style="display:flex;flex-direction:column;gap:1rem;">
           <!-- 1. Player Name Box (Required • No Email • 3 Changes) -->
           <div class="panel" style="border:1.5px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
@@ -2608,6 +2609,36 @@ body:not(.is-admin) .admin-only {
               <button type="submit" id="paPlayerNameSaveBtn" class="btn btn-primary btn-block">Sign In to Change</button>
               <div id="paPlayerNameError" class="hidden" role="alert" style="color:#f87171;font-size:0.74rem;font-weight:700;"></div>
             </form>
+          </div>
+
+          <div class="panel" style="border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);border-radius:10px;padding:1rem;">
+            <h3 style="font-size:0.95rem;margin:0 0 0.55rem;color:#38bdf8;">Board &amp; Piece Styles</h3>
+            <div style="display:flex;flex-direction:column;gap:0.55rem;">
+              <div>
+                <label class="field-label" for="paBoardThemeSelect">Board Style</label>
+                <select id="paBoardThemeSelect" form="paGamePrefsForm" class="input-select" style="margin:0;">
+                  <option value="emerald" selected>🟢 Emerald Grandmaster</option>
+                  <option value="classic">🪵 Classic Wood</option>
+                  <option value="midnight">🌑 Midnight Slate</option>
+                  <option value="blue">Blue and White</option>
+                  <option value="brown">Brown and Cream</option>
+                  <option value="mono">Black and White</option>
+                  <option value="purple">Purple and Cream</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="paPieceStyleSelect">Piece Style</label>
+                <select id="paPieceStyleSelect" form="paGamePrefsForm" class="input-select" style="margin:0;">
+                  <option value="classic" selected>Classic Black and White</option>
+                  <option value="wood">Wood</option>
+                  <option value="gold">Gold and Silver</option>
+                  <option value="blue">Blue and Red</option>
+                  <option value="modern">Modern Minimalist</option>
+                </select>
+              </div>
+              <button type="submit" form="paGamePrefsForm" class="btn btn-primary btn-block">💾 Save My Game &amp; Board Preferences</button>
+            </div>
+          </div>
           </div>
 
           <!-- 2. Game & Board Preferences (Timer, Color, Rating, Board Theme & Board Size) -->
@@ -2665,18 +2696,6 @@ body:not(.is-admin) .admin-only {
 
               <div class="player-admin-field-grid">
                 <div>
-                  <label class="field-label" for="paBoardThemeSelect">Board Style</label>
-                  <select id="paBoardThemeSelect" class="input-select" style="margin:0;">
-                    <option value="emerald" selected>🟢 Emerald Grandmaster</option>
-                    <option value="classic">🪵 Classic Wood</option>
-                    <option value="midnight">🌑 Midnight Slate</option>
-                    <option value="blue">Blue and White</option>
-                    <option value="brown">Brown and Cream</option>
-                    <option value="mono">Black and White</option>
-                    <option value="purple">Purple and Cream</option>
-                  </select>
-                </div>
-                <div>
                   <label class="field-label" for="paBoardSizeSelect">Board Size (px)</label>
                   <select id="paBoardSizeSelect" class="input-select" style="margin:0;">
                     <option value="360">360px (Compact)</option>
@@ -2685,19 +2704,6 @@ body:not(.is-admin) .admin-only {
                     <option value="640">640px (XL)</option>
                     <option value="720" selected>720px (Default Big)</option>
                     <option value="800">800px (Max XXL)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="player-admin-field-grid">
-                <div>
-                  <label class="field-label" for="paPieceStyleSelect">Piece Style</label>
-                  <select id="paPieceStyleSelect" class="input-select" style="margin:0;">
-                    <option value="classic" selected>Classic Black and White</option>
-                    <option value="wood">Wood</option>
-                    <option value="gold">Gold and Silver</option>
-                    <option value="blue">Blue and Red</option>
-                    <option value="modern">Modern Minimalist</option>
                   </select>
                 </div>
               </div>
