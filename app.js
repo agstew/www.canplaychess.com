@@ -7589,59 +7589,6 @@ function initEventListeners() {
     });
   });
 
-  document.querySelectorAll('.buy-store-item-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const itemName = btn.dataset.item || 'Official Chess Store Item';
-      const itemPrice = btn.dataset.price || '$49.00';
-      const bonus = btn.dataset.bonus || '';
-      const notice = document.getElementById('storeOrderNotice');
-      const orderId = 'CPC-' + String(Math.floor(100000 + Math.random() * 899999));
-
-      if (bonus === 'everything' && state.user) {
-        state.user.plan = 'noads_yearly';
-        state.user.planName = 'Crown Everything VIP Bundle (No Ads)';
-        state.user.hasAds = false;
-        state.user.rating = Math.max(state.user.rating || 1400, 3000);
-        state.user.fideTitle = 'GM (Grandmaster)';
-        state.user.fideVerified = true;
-        localStorage.setItem(USER_KEY, JSON.stringify(state.user));
-        updateAuthUI();
-      } else if (bonus === 'fide_cert' && state.user) {
-        state.user.fideVerified = true;
-        localStorage.setItem(USER_KEY, JSON.stringify(state.user));
-        updateAuthUI();
-      }
-
-      const parsedStoreAmt = Number(String(itemPrice).replace(/[^0-9.]/g, '')) || 49;
-      STATIC_FALLBACK_STATE.payments.unshift({
-        id: 'pay_store_' + Date.now(),
-        username: state.user?.username || AppState.user?.username || 'Allen Stewart',
-        email: state.user?.email || AppState.user?.email || 'agstew1@gmail.com',
-        plan: 'store_item',
-        planName: `${itemName} (${itemPrice})`,
-        interval: 'store',
-        amount: parsedStoreAmt,
-        cancelPolicy: 'Store Order #' + orderId,
-        status: 'Paid',
-        createdAt: new Date().toISOString()
-      });
-      savePaymentsLedger();
-      renderTotalPaymentsEverywhere();
-
-      const originalText = btn.textContent;
-      btn.textContent = `✅ Purchased (${itemPrice})!`;
-      setTimeout(() => {
-        btn.textContent = originalText;
-      }, 2500);
-
-      if (notice) {
-        notice.textContent = `🛍️ Order #${orderId} Confirmed: ${itemName} (${itemPrice}) purchased for ${state.user?.username || 'Allen Stewart'}! Total Payments: $${getTotalPaymentsStats().total}`;
-        notice.classList.remove('hidden');
-      }
-      appendChatSystemMessage(`🛍️ Purchased ${itemName} (${itemPrice}) — Order #${orderId}`);
-    });
-  });
-
   document.querySelectorAll('.select-plan-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const plan = btn.dataset.plan;

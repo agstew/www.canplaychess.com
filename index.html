@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261219learning7';
+      var LATEST_VER = '20261219learning8';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216brandlinks" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261219learning7" />
+  <link rel="modulepreload" href="./app.js?v=20261219learning8" />
   <link rel="stylesheet" href="./styles.css?v=20261216brandlinks" />
   <style>
 body {
@@ -2195,10 +2195,10 @@ body:not(.is-admin) .admin-only {
               <h2>🛍️ Official www.canplaychess.com Store — Everything for Sale</h2>
               <p class="text-muted">Shop Club Rating Certificate Packages, Championship Wood Chess Sets &amp; DGT Clocks, Super GM 3000 AI Coaching, Apparel, and the All-In-One Everything Bundle.</p>
             </div>
-            <span class="fide-badge">🛒 INSTANT CHECKOUT</span>
+            <span class="fide-badge">🛒 CHECKOUT UNAVAILABLE</span>
           </div>
 
-          <div id="storeOrderNotice" class="room-status hidden" style="margin-bottom: 1rem;font-weight:700;"></div>
+          <div id="storeOrderNotice" class="room-status" role="status" style="margin-bottom: 1rem;font-weight:700;">Store checkout is temporarily unavailable. Orders cannot be placed until PayPal checkout is configured.</div>
 
           <div class="pricing-grid" id="everythingStoreGrid">
             <!-- Store Item 1: Championship Chess Set & DGT Clock -->
@@ -2211,7 +2211,7 @@ body:not(.is-admin) .admin-only {
                 <li>✅ Tournament Inlaid Walnut &amp; Maple Board</li>
                 <li>✅ Digital Increment Chess Clock</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Championship Rosewood Set &amp; Digital Clock" data-price="$149.00">🛒 Buy Chess Set &amp; Clock ($149)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Championship Rosewood Set &amp; Digital Clock" data-price="$149.00" disabled aria-describedby="storeOrderNotice">🛒 Buy Chess Set &amp; Clock ($149)</button>
             </div>
 
             <!-- Store Item 2: CanPlayChess Club ID & Certificate Package -->
@@ -2224,7 +2224,7 @@ body:not(.is-admin) .admin-only {
                 <li>✅ Verified Arena Title &amp; Rating Seal (1400–3000)</li>
                 <li>✅ Printable Gold-Border Club Certificate</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="CanPlayChess Club ID &amp; Rating Certificate Pack" data-price="$29.00" data-bonus="fide_cert">🛒 Buy Club ID &amp; Certificate ($29)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="CanPlayChess Club ID &amp; Rating Certificate Pack" data-price="$29.00" data-bonus="fide_cert" disabled aria-describedby="storeOrderNotice">🛒 Buy Club ID &amp; Certificate ($29)</button>
             </div>
 
             <!-- Store Item 3: Super GM 3000 AI Coaching & Opening Masterclass -->
@@ -2237,7 +2237,7 @@ body:not(.is-admin) .admin-only {
                 <li>✅ 500+ Grandmaster Opening Repertoire Lines</li>
                 <li>✅ Post-Game Blunder &amp; Centipawn Analysis</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Super GM ELO 3000 AI Coaching &amp; Opening Book" data-price="$39.00">🛒 Buy AI Coaching &amp; Openings ($39)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Super GM ELO 3000 AI Coaching &amp; Opening Book" data-price="$39.00" disabled aria-describedby="storeOrderNotice">🛒 Buy AI Coaching &amp; Openings ($39)</button>
             </div>
 
             <!-- Store Item 4: Arena Tournament All-Access Entry Pass -->
@@ -2250,7 +2250,7 @@ body:not(.is-admin) .admin-only {
                 <li>✅ 4-Channel Live Chess TV HD Broadcasts</li>
                 <li>✅ CanPlayChess Rated Tournament Standings</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Arena Tournament All-Access Entry &amp; TV Pass" data-price="$49.00">🛒 Buy Tournament Pass ($49)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Arena Tournament All-Access Entry &amp; TV Pass" data-price="$49.00" disabled aria-describedby="storeOrderNotice">🛒 Buy Tournament Pass ($49)</button>
             </div>
 
             <!-- Store Item 5: Grandmaster Club Hoodie & Merch Pack -->
@@ -2263,7 +2263,7 @@ body:not(.is-admin) .admin-only {
                 <li>✅ CanPlayChess Arena Fitted Cap &amp; Mug</li>
                 <li>✅ Free Worldwide Priority Shipping</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="www.canplaychess.com Grandmaster Hoodie &amp; Cap" data-price="$59.00">🛒 Buy GM Merch Bundle ($59)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="www.canplaychess.com Grandmaster Hoodie &amp; Cap" data-price="$59.00" disabled aria-describedby="storeOrderNotice">🛒 Buy GM Merch Bundle ($59)</button>
             </div>
 
             <!-- Store Item 6: Complete "Buy Everything" Grandmaster VIP Bundle -->
@@ -2278,7 +2278,7 @@ body:not(.is-admin) .admin-only {
                 <li>🎖️ CanPlayChess Club ID, 3000 Master Certificate &amp; All Tournaments</li>
                 <li>♟︎ Rosewood Championship Chess Set, DGT Clock, AI Coaching &amp; Hoodie</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Complete All-In-One Grandmaster Everything Bundle" data-price="$199.00" data-bonus="everything">👑 Buy Everything Bundle ($199)</button>
+              <button type="button" class="btn btn-primary btn-block buy-store-item-btn" data-item="Complete All-In-One Grandmaster Everything Bundle" data-price="$199.00" data-bonus="everything" disabled aria-describedby="storeOrderNotice">👑 Buy Everything Bundle ($199)</button>
             </div>
           </div>
         </div>
@@ -2865,6 +2865,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261219learning7"></script>
+  <script type="module" src="./app.js?v=20261219learning8"></script>
 </body>
 </html>
