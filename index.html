@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261219learning5';
+      var LATEST_VER = '20261219learning6';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216brandlinks" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261219learning5" />
+  <link rel="modulepreload" href="./app.js?v=20261219learning6" />
   <link rel="stylesheet" href="./styles.css?v=20261216brandlinks" />
   <style>
 body {
@@ -2565,8 +2565,9 @@ body:not(.is-admin) .admin-only {
           <div>
             <h3 style="margin:0;font-size:1rem;color:#fff;">Learning AI</h3>
             <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Watch the AI learn from Stockfish in this browser.</p>
+            <p id="learningAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-lg" data-route="learn">Learn</button>
+          <button type="button" class="btn btn-primary btn-lg" id="playerAdminLearnBtn" data-route="learn" disabled>Learn</button>
         </div>
 
         <!-- 🏛️ / ☕ CASUAL BUTTON BOX INSIDE PLAYER ADMIN (All Games Rated Until Casual Clicked; Click Again so All Games Use Rating) -->
@@ -2861,6 +2862,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261219learning5"></script>
+  <script type="module" src="./app.js?v=20261219learning6"></script>
 </body>
 </html>

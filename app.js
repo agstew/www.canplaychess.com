@@ -1,6 +1,7 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
+import { canUseLearning } from './learning-access.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
@@ -2189,6 +2190,7 @@ function applyAuthUI(user) {
   AppState.user = user;
   state.user = user;
   state.enteredArena = Boolean(user);
+  updateLearningAccess();
 
   document.body.classList.toggle('logged-in', Boolean(user));
   document.body.classList.toggle('logged-out', !user);
@@ -2815,6 +2817,18 @@ function loadAdminData() {
 let learningGeneration = 0;
 let learningTask = Promise.resolve();
 
+function updateLearningAccess() {
+  const allowed = canUseLearning(AppState.user);
+  const button = document.getElementById('playerAdminLearnBtn');
+  const notice = document.getElementById('learningAccessNotice');
+  if (button) button.disabled = !allowed;
+  if (notice) notice.hidden = allowed;
+  if (!allowed && AppState.currentView === 'learn') {
+    stopLearningGame();
+    navigateTo(AppState.user ? 'player-admin' : 'home');
+  }
+}
+
 function stopLearningGame() {
   learningGeneration++;
   const status = document.getElementById('learningStatus');
@@ -2843,6 +2857,10 @@ function renderLearningBoard(chess, lastMove) {
 
 function startLearningGame() {
   stopLearningGame();
+  if (!canUseLearning(AppState.user)) {
+    updateLearningAccess();
+    return;
+  }
   const generation = learningGeneration;
   const previousTask = learningTask;
   const chess = new Chess();
@@ -2920,6 +2938,10 @@ function navigateTo(viewName, updateHash = true) {
   }
   if (AppState.user && viewName === 'auth') {
     viewName = 'players';
+  }
+  if (viewName === 'learn' && !canUseLearning(AppState.user)) {
+    viewName = 'player-admin';
+    updateHash = true;
   }
   // Allow Admin tab to mount if user is admin or on admin route
   if (viewName === 'admin') {
@@ -3013,6 +3035,7 @@ function navigateTo(viewName, updateHash = true) {
   }
   // Lazy-load view data only when opened
   if (viewName === 'player-admin') {
+    updateLearningAccess();
     if (typeof window.syncMyPlayerNameOneTimeUI === 'function') {
       window.syncMyPlayerNameOneTimeUI();
     }
