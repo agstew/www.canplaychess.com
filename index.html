@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261220lesson1';
+      var LATEST_VER = '20261220lesson2';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261220lesson1" />
+  <link rel="modulepreload" href="./app.js?v=20261220lesson2" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -873,9 +873,8 @@ body:not(.is-admin) .admin-only {
         <div class="learning-board-layout">
           <div class="learning-board-info">
             <h2>Learn</h2>
-            <p>Watch the experimental Learning AI play White against Stockfish. Stockfish teaches it one position each turn.</p>
+            <p>Learn chess one move at a time with Stockfish.</p>
             <p id="learningStatus" role="status" aria-live="polite">Starting game...</p>
-            <p id="learningPositions" class="text-muted"></p>
             <p id="learningExplanation" aria-live="polite"></p>
           </div>
           <div id="learningBoard" class="chessboard theme-emerald" role="img" aria-label="Learning chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
@@ -888,7 +887,7 @@ body:not(.is-admin) .admin-only {
             <p class="text-muted" style="margin-top:0.75rem;">Choose Teach a Move for one Stockfish suggestion and a chess tip. Press again for the next move.</p>
           </div>
         </div>
-        <p class="text-muted" style="margin-top:0.75rem;">Training is saved in this browser on this device. Games are experimental and unrated.</p>
+        <p class="text-muted" style="margin-top:0.75rem;">Lessons are experimental and unrated.</p>
       </div>
     </section>
 
@@ -2173,7 +2172,7 @@ body:not(.is-admin) .admin-only {
               <li>✅ Full Inside Play Arena access</li>
               <li>✅ Play vs Super GM 3000 Engine</li>
               <li>✅ Live Online Multiplayer &amp; Leaderboard</li>
-              <li>✅ Watch Learning AI learn from Stockfish (annual plan only)</li>
+              <li>✅ Learn chess one move at a time with Stockfish (annual plan only)</li>
               <li>📢 Standard ad-supported experience</li>
             </ul>
             <div class="pricing-btn-stack">
@@ -2193,7 +2192,7 @@ body:not(.is-admin) .admin-only {
               <li>✅ Full Inside Play Arena &amp; ELO 3000 Engine</li>
               <li>✅ Priority Online Multiplayer &amp; Private Rooms</li>
               <li>✅ Complete Match History &amp; PGN Export</li>
-              <li>✅ Watch Learning AI learn from Stockfish (annual plan only)</li>
+              <li>✅ Learn chess one move at a time with Stockfish (annual plan only)</li>
             </ul>
             <div class="pricing-btn-stack">
               <button class="btn btn-primary btn-block select-plan-btn" data-plan="noads_monthly">Choose $7.99 / Month (No Ads)</button>
@@ -2291,7 +2290,7 @@ body:not(.is-admin) .admin-only {
               <ul class="pricing-features">
                 <li>👑 <strong>Includes Every Plan, Product &amp; Pass on the Site!</strong></li>
                 <li>🚫 100% No-Ads VIP Pass + Inside Arena Access</li>
-                <li>✅ Learning AI learns from Stockfish</li>
+                <li>✅ Learn chess one move at a time with Stockfish</li>
                 <li>🎖️ CanPlayChess Club ID, 3000 Master Certificate &amp; All Tournaments</li>
                 <li>♟︎ Rosewood Championship Chess Set, DGT Clock, AI Coaching &amp; Hoodie</li>
               </ul>
@@ -2583,8 +2582,8 @@ body:not(.is-admin) .admin-only {
 
         <div class="panel" style="margin-bottom:1rem;padding:0.85rem 1.1rem;background:rgba(15,23,42,0.96);border:2px solid rgba(56,189,248,0.65);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
           <div>
-            <h3 style="margin:0;font-size:1rem;color:#fff;">Learning AI</h3>
-            <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Watch the AI learn from Stockfish in this browser.</p>
+            <h3 style="margin:0;font-size:1rem;color:#fff;">Chess Lessons</h3>
+            <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Learn chess one move at a time with Stockfish.</p>
             <p id="learningAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
           </div>
           <button type="button" class="btn btn-primary btn-lg" id="playerAdminLearnBtn" data-route="learn" disabled>Learn</button>
@@ -2905,6 +2904,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261220lesson1"></script>
+  <script type="module" src="./app.js?v=20261220lesson2"></script>
 </body>
 </html>

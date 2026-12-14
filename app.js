@@ -2889,54 +2889,10 @@ function startLearningGame() {
     updateLearningAccess();
     return;
   }
-  const generation = learningGeneration;
-  const previousTask = learningTask;
-  const chess = new Chess();
-  learningChess = chess;
-  const status = document.getElementById('learningStatus');
-  const positions = document.getElementById('learningPositions');
+  learningChess = new Chess();
   document.getElementById('learningExplanation').textContent = '';
-  positions.textContent = '';
-  status.textContent = 'Starting game...';
-  renderLearningBoard(chess, null);
-  learningTask = (async () => {
-    await previousTask;
-    while (generation === learningGeneration && !chess.isGameOver()) {
-      status.textContent = 'Stockfish is teaching the Learning AI...';
-      const teacherMove = await getStockfishMove(chess, 20);
-      if (generation !== learningGeneration) return;
-      const core = window.CanPlayChessLearning;
-      const saved = localStorage.getItem('canplaychess_learning_model_v1');
-      const model = saved === null ? core.createModel() : core.validateModel(JSON.parse(saved));
-      const choice = core.chooseMove(chess, model);
-      core.trainExample(model, chess, teacherMove);
-      model.positions += 1;
-      localStorage.setItem('canplaychess_learning_model_v1', JSON.stringify(model));
-      const learnedMove = chess.move(choice);
-      if (!learnedMove) throw new Error('The learning AI returned an invalid move.');
-      positions.textContent = `Training positions: ${model.positions}`;
-      status.textContent = `Learning AI played ${learnedMove.san}.`;
-      renderLearningBoard(chess, learnedMove);
-      if (chess.isGameOver()) break;
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      if (generation !== learningGeneration) return;
-      status.textContent = 'Stockfish is thinking...';
-      const stockfishMove = await getStockfishMove(chess, 20);
-      if (generation !== learningGeneration) return;
-      const reply = chess.move(stockfishMove);
-      if (!reply) throw new Error('Stockfish returned an invalid move.');
-      status.textContent = `Stockfish played ${reply.san}.`;
-      renderLearningBoard(chess, reply);
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    }
-    if (generation === learningGeneration) {
-      status.textContent = chess.isCheckmate()
-        ? `Checkmate. ${chess.turn() === 'w' ? 'Stockfish' : 'Learning AI'} wins.`
-        : 'Game over: draw.';
-    }
-  })().catch((error) => {
-    if (generation === learningGeneration) status.textContent = `Learning stopped: ${error.message}`;
-  });
+  renderLearningBoard(learningChess, null);
+  startTeachingGame();
 }
 
 function startTeachingGame() {
