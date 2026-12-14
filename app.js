@@ -395,6 +395,9 @@ try {
   if (savedUsersRaw) {
     const parsedUsers = JSON.parse(savedUsersRaw);
     if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+      parsedUsers.forEach((u) => {
+        if (u && u.id === 'u_admin_allen' && u.rating === 1420) u.rating = 1416;
+      });
       STATIC_FALLBACK_STATE.users = parsedUsers;
     }
   }
