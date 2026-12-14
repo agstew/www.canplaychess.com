@@ -6,6 +6,7 @@ import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import { explainLearningMove } from './learning-lesson.mjs';
 import { grandmasterGames } from './grandmaster-games.mjs?v=20261220gmtext1';
+import { formatSiteRating } from './site-rating.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
@@ -1878,6 +1879,16 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
+let boardResultRatingText = 'Rating update pending...';
+
+function setBoardResultRating(previousRating, newRating, isUnrated = false) {
+  boardResultRatingText = isUnrated
+    ? 'Unrated game — rating unchanged.'
+    : formatSiteRating(previousRating, newRating);
+  const ratingEl = document.getElementById('boardCenterResultRating');
+  if (ratingEl) ratingEl.textContent = boardResultRatingText;
+}
+
 function showBoardCenterGameResult(outcome = 'win', reasonText = '') {
   const overlay = document.getElementById('boardCenterResultOverlay');
   const iconEl = document.getElementById('boardCenterResultIcon');
@@ -1898,7 +1909,7 @@ function showBoardCenterGameResult(outcome = 'win', reasonText = '') {
   } else if (outcome === 'loss') {
     if (iconEl) iconEl.textContent = '🏳️';
     if (titleEl) {
-      titleEl.textContent = 'You Loss!';
+      titleEl.textContent = 'You Lost!';
       titleEl.style.color = '#f87171';
     }
   } else {
@@ -1911,6 +1922,8 @@ function showBoardCenterGameResult(outcome = 'win', reasonText = '') {
   if (subEl) {
     subEl.textContent = reasonText ? `${reasonText} • Rematch?` : 'Rematch?';
   }
+  const ratingEl = document.getElementById('boardCenterResultRating');
+  if (ratingEl) ratingEl.textContent = boardResultRatingText;
   overlay.classList.remove('hidden');
   overlay.hidden = false;
   overlay.style.display = 'flex';
@@ -3577,6 +3590,9 @@ const GAME_HISTORY_MOVES_BY_ID = {
 };
 
 function syncFromBackendArena(arenaGame) {
+  if (state.arenaGame?.isGameOver && !arenaGame.isGameOver) {
+    boardResultRatingText = 'Rating update pending...';
+  }
   state.arenaGame = arenaGame;
   state.arenaGameId = arenaGame.gameId;
   state.chess.load(arenaGame.fen);
@@ -3854,6 +3870,7 @@ async function startNewBackendArenaGame(options = {}) {
 
   try {
     state.aiThinking = false;
+    boardResultRatingText = 'Rating update pending...';
     if (forceNew) {
       state.chess.reset();
       STATIC_FALLBACK_STATE.arenaChess.reset();
@@ -3893,6 +3910,7 @@ async function startNewBackendArenaGame(options = {}) {
       state.arenaGameId = data.game.gameId;
       updatePlayerBars();
     }
+    hideBoardCenterGameResult();
     const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 19 Lite AI';
     if (prefColor === 'b' && state.chess.turn() === 'w' && state.mode !== 'local') {
       const myStartAbortId = state.aiThinkAbortId;
@@ -4435,6 +4453,7 @@ async function executeMove(from, to, promotion = 'q') {
 
     const activeThinkSecs = state.noTimer ? 1 : Math.max(1, Math.min(10, Number(state.aiThinkSeconds) || 3));
     const lvlInfo = getAiThinkLevelInfo(activeThinkSecs);
+    const previousRating = state.user?.rating;
 
     const data = await apiFetch('/api/arena/move', {
       method: 'POST',
@@ -4484,9 +4503,12 @@ async function executeMove(from, to, promotion = 'q') {
           state.arenaGame.bottomPlayer.rating = data.user.rating;
         }
         setSession(data.token, data.user);
+        setBoardResultRating(previousRating, state.user?.rating, data.match.mode === 'Casual' || data.match.mode === 'local');
         const sign = data.match.ratingDelta >= 0 ? `+${data.match.ratingDelta}` : data.match.ratingDelta;
         showFideGameResultBanner(`🏛️ Official FIDE Rated Game (${data.game.reason || 'Completed'}) • New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
         appendChatSystemMessage(`📊 Match saved! New FIDE Rating: ${data.user.rating} FIDE (${sign})`);
+      } else {
+        setBoardResultRating(undefined, undefined, data.game.engine === 'learned');
       }
     }
   } catch (err) {
@@ -4936,6 +4958,7 @@ function renderClocks() {
 function handleTimeout(winnerColor) {
   state.timerRunning = false;
   state.aiThinking = false;
+  const previousRating = state.user?.rating;
   const myWinner = winnerColor === (state.playerColor || 'w') ? 'win' : 'loss';
   const { updatedUser, matchRecord } = recordStaticFideMatchResult(myWinner, 'Time Out');
   if (state.arenaGame) {
@@ -4947,6 +4970,7 @@ function handleTimeout(winnerColor) {
     }
   }
   setSession(state.token || 'static_jwt_token', updatedUser);
+  setBoardResultRating(previousRating, state.user?.rating, matchRecord.mode === 'Casual');
   const sign = matchRecord.ratingDelta >= 0 ? `+${matchRecord.ratingDelta}` : String(matchRecord.ratingDelta);
   showBoardCenterGameResult(myWinner, 'Time Out');
   showFideGameResultBanner(`🏛️ Official FIDE Rated Game (Time Out) • New FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
@@ -4988,6 +5012,7 @@ function connectSocket() {
   });
 
   socket.on('match_started', (room) => {
+    boardResultRatingText = 'Rating update pending...';
     state.mode = 'online';
     state.onlineRoomId = room.roomId;
     state.onlineStatus = 'playing';
@@ -5022,6 +5047,7 @@ function connectSocket() {
     appendChatSystemMessage(`🌐 Online match started! Room: ${room.roomId}`);
     resetAndStartClocks();
     renderBoard();
+    hideBoardCenterGameResult();
   });
 
   socket.on('move_made', ({ move, room }) => {
@@ -5040,7 +5066,18 @@ function connectSocket() {
     showRoomStatus(msg);
     appendChatSystemMessage(`🏁 ${msg}`);
     restoreSession();
+    const rating = payload.ratingUpdates?.[state.playerColor];
+    if (state.user && Number.isInteger(rating?.before) && Number.isInteger(rating?.after)) {
+      state.user.rating = rating.after;
+      AppState.user = state.user;
+      localStorage.setItem(USER_KEY, JSON.stringify(state.user));
+      updateAuthUI();
+      updatePlayerBars();
+    }
     renderBoard();
+    setBoardResultRating(rating?.before, rating?.after);
+    const outcome = payload.winner === 'draw' ? 'draw' : payload.winner === state.playerColor ? 'win' : 'loss';
+    showBoardCenterGameResult(outcome, payload.reason || 'Game over');
   });
 
   socket.on('chat_message', ({ sender, text }) => {
@@ -7184,6 +7221,7 @@ function initEventListeners() {
 
   document.getElementById('boardRightDrawBtn')?.addEventListener('click', () => {
     if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
+    const previousRating = state.user?.rating;
     state.aiThinkAbortId += 1;
     state.aiThinking = false;
     state.timerRunning = false;
@@ -7204,6 +7242,7 @@ function initEventListeners() {
     const delta = matchRecord?.ratingDelta ?? 0;
     const sign = delta >= 0 ? `+${delta}` : String(delta);
     const oppTitle = state.activeOnlinePerson?.name || state.arenaGame?.topPlayer?.name || 'Opponent';
+    setBoardResultRating(previousRating, updatedUser.rating, matchRecord.mode === 'Casual');
     showBoardCenterGameResult('draw', '1/2 Draw');
     showFideGameResultBanner(`🤝 ½–½ Game Drawn vs ${oppTitle}! Your FIDE Rating: ${updatedUser.rating} FIDE (${sign})`);
     renderBoard();
@@ -7212,6 +7251,7 @@ function initEventListeners() {
 
   document.getElementById('resignBtn')?.addEventListener('click', async () => {
     if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
+    const previousRating = state.user?.rating;
     state.aiThinkAbortId += 1;
     state.aiThinking = false;
     showBoardCenterGameResult('loss', 'Resigned');
@@ -7237,18 +7277,23 @@ function initEventListeners() {
         }
         state.user = data.user;
         localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        setBoardResultRating(previousRating, data.match ? data.user.rating : undefined, data.match ? data.match.mode === 'Casual' || data.match.mode === 'local' : data.game?.engine === 'learned');
         updateAuthUI();
         updatePlayerBars();
         const delta = data.match?.ratingDelta ?? 0;
         const sign = delta >= 0 ? `+${delta}` : String(delta);
         const winnerName = state.activeOnlinePerson?.name || state.arenaGame?.topPlayer?.name || 'Opponent';
         showFideGameResultBanner(`🏳️ Game Resigned — Winner: ${winnerName} • Your FIDE Rating: ${data.user.rating} FIDE (${sign})`);
+      } else {
+        setBoardResultRating(undefined, undefined, data.game?.engine === 'learned');
       }
       renderBoard();
       renderClocks();
       appendChatSystemMessage('🏳️ You resigned the game.');
     } catch (err) {
-      // ignore
+      hideBoardCenterGameResult();
+      console.error('Unable to resign the game:', err);
+      window.alert(`Unable to resign the game: ${err.message}`);
     }
   });
 
