@@ -5,7 +5,7 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import { explainLearningMove } from './learning-lesson.mjs';
-import { grandmasterGames } from './grandmaster-games.mjs?v=20261220gmtext1';
+import { grandmasterGames } from './grandmaster-games.mjs?v=20261214gmdel1';
 import { formatSiteRating } from './site-rating.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';

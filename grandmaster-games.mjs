@@ -226,18 +226,6 @@ export const grandmasterGames = [
       Kd6 Kf6 Bf3 Kf5 Kd5 Rf1 Be4+ Kg4 Bxg6 Rxf4 gxf4 Kxf4 Bxh5 Kg3 Bd1 Kxh4`.split(/\s+/)
   },
   {
-    id: 'YSvU3Ibw',
-    white: 'Fabiano Caruana',
-    black: 'Magnus Carlsen',
-    event: 'Vugar Gashimov Mem 2015',
-    result: 'Black won',
-    moves: `d4 f5 g3 Nf6 Bg2 e6 c4 c6 Nf3 d5 O-O Bd6 b3 Qe7 Bb2 b6 Ne5 Bb7 Nd2 O-O Rc1 a5 e3 Na6 Nb1
-      Bxe5 dxe5 Ne4 Qe2 a4 Nc3 axb3 axb3 Qb4 Nxe4 dxe4 Qc2 Nc5 Bc3 Qxb3 Qxb3 Nxb3 Rb1 Nc5 Rxb6
-      Na4 Rxb7 Nxc3 Re7 Rfe8 Rxe8+ Rxe8 Ra1 Rd8 Bf1 c5 Ra3 Nb1 Ra1 Nd2 Be2 Nf3+ Bxf3 exf3 h3 h5
-      g4 fxg4 hxg4 h4 Kh2 Rd2 Kh3 g5 e4 Rd4 Ra8+ Kf7 Ra3 Rxc4 Rxf3+ Ke7 Re3 Rd4 f3 c4 Ra3 Rd3
-      Ra7+ Kd8 Kg2 c3 Ra4 c2 Rc4 Rd2+ Kh3 Kd7 Rc5 Rf2 f4 Rf3+ Kh2 Rxf4`.split(/\s+/)
-  },
-  {
     id: 'jMVMo1Ua',
     white: 'Magnus Carlsen',
     black: 'Alexander Grischuk',
