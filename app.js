@@ -852,7 +852,9 @@ function restoreStaticRating(user) {
     if (![rating, wins, draws, losses].every(Number.isFinite)) {
       throw new Error('Saved site rating is invalid.');
     }
-    Object.assign(user, { rating, wins, draws, losses });
+    // Browsers that saved the owner's old 1420 must show the corrected 1416.
+    const isStaleOwnerRating = user.id === 'u_admin_allen' && rating === 1420;
+    Object.assign(user, { rating: isStaleOwnerRating ? 1416 : rating, wins, draws, losses });
   }
 }
 
