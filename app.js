@@ -3,7 +3,7 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
-import { canUseLearning } from './learning-access.mjs';
+import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
