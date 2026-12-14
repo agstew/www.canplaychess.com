@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261220ratingfix1';
+      var LATEST_VER = '20261220clubcert1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261220ratingfix1" />
+  <link rel="modulepreload" href="./app.js?v=20261220clubcert1" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -1911,7 +1911,7 @@ body:not(.is-admin) .admin-only {
           <div class="fide-rating-info" style="flex:1 1 340px;">
             <span class="fide-badge">🏛️ CANPLAYCHESS ARENA RATING &amp; CLUB ID</span>
             <h3 style="margin-top: 0.45rem;">CanPlayChess Club Rating &amp; Certificate Registration</h3>
-            <p class="text-muted">Register or update your CanPlayChess 8-digit Club ID, Federation Flag, Arena Title (up to 3000 ELO), and downloadable Club Rating Certificate.</p>
+            <p class="text-muted">Register or update your CanPlayChess Club ID, country flag, site rating, and downloadable Club Rating Certificate. Club IDs, ratings, and certificates are not official FIDE records or titles.</p>
             <div id="fideCertificateDisplay" class="fide-cert-pill">
               Arena Status: Ready to issue CanPlayChess Club ID &amp; ELO Certificate
             </div>
@@ -1947,8 +1947,8 @@ body:not(.is-admin) .admin-only {
               <label class="field-label" for="fideAppTypeSelect">Club Certificate Type</label>
               <select id="fideAppTypeSelect" class="input-select">
                 <option value="new_fide_id" selected>🏛️ CanPlayChess Club ID &amp; Rating</option>
-                <option value="fide_title">🏅 Arena Title Certificate (CM / FM / IM / GM)</option>
-                <option value="foa_arena">🌐 Online Arena Division (AFM / AIM / AGM)</option>
+                <option value="fide_title">🏅 Arena Rating Certificate</option>
+                <option value="foa_arena">🌐 Online Arena Division Certificate</option>
               </select>
             </div>
             <div>
@@ -2910,6 +2910,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261220ratingfix1"></script>
+  <script type="module" src="./app.js?v=20261220clubcert1"></script>
 </body>
 </html>

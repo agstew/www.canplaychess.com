@@ -1540,7 +1540,7 @@ async function handleStaticFallback(url, options = {}) {
     return {
       token: state.token || 'static_jwt_token',
       user: updatedUser,
-      message: `Official FIDE Application Approved! Applicant: ${updatedUser.username} (${updatedUser.fideFederation}, b.${birthYear}) • FIDE ID #${fideId} • ${fideTitle} (${rating} FIDE ELO)`
+      message: `CanPlayChess club rating saved: ${updatedUser.username} (${updatedUser.fideFederation}, b.${birthYear}) • Club ID #${fideId} • Site rating: ${rating}`
     };
   }
   if (cleanUrl === '/api/tournaments/join') {
@@ -1843,7 +1843,7 @@ async function handleStaticFallback(url, options = {}) {
       { method: 'POST', path: '/api/arena/move', description: 'Submit move & receive AI Engine reply' },
       { method: 'GET', path: '/api/challenges', description: 'List Open Seeks ("Wants a Game")' },
       { method: 'POST', path: '/api/challenges', description: 'Create Open Seek & send Outlook email alert' },
-      { method: 'POST', path: '/api/fide/rate', description: 'Submit Official FIDE Application & issue FIDE ID' },
+      { method: 'POST', path: '/api/fide/rate', description: 'Save a CanPlayChess club rating and ID' },
       { method: 'GET', path: '/api/tournaments', description: 'List Official FIDE Rated Tournaments' },
       { method: 'GET', path: '/api/leaderboard', description: 'Global FIDE ELO Leaderboard' }
     ]
@@ -3493,10 +3493,9 @@ function updateAuthUI({ keepHome = false } = {}) {
     }
     if (fideCertEl) {
       const fId = state.user.fideId || '88952442';
-      const fTitle = state.user.fideTitle || 'FIDE Rated Player';
       const fFed = state.user.fideFederation || 'USA';
       const fRating = Math.max(1400, Number(state.user.rating) || 1400);
-      fideCertEl.textContent = `✅ Official FIDE Application Approved: FIDE ID #${fId} | ${fTitle} | ${fFed} | ${fRating} FIDE ELO`;
+      fideCertEl.textContent = `CanPlayChess Club ID #${fId} | ${fFed} | Site rating: ${fRating}`;
     }
 
     onlineAuthNotice?.classList.add('hidden');
@@ -10045,20 +10044,10 @@ function initEventListeners() {
     const birthYear = document.getElementById('fideBirthYearInput')?.value.trim() || u.fideBirthYear || '1985';
     const fed = document.getElementById('fideFederationSelect')?.value || u.fideFederation || 'USA';
     const rating = Number(document.getElementById('fideCurrentEloInput')?.value || u.rating || 1400);
-    const title =
-      rating >= 2500
-        ? 'GM (Grandmaster)'
-        : rating >= 2400
-        ? 'IM (International Master)'
-        : rating >= 2300
-        ? 'FM (FIDE Master)'
-        : rating >= 2200
-        ? 'CM (Candidate Master)'
-        : 'FIDE Rated Player';
     const fideId = u.fideId || '88952442';
     const certHtml = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Official FIDE Application & Rating Certificate — #${fideId}</title>
+<head><meta charset="UTF-8"><title>CanPlayChess Club Rating Certificate — #${escapeHTML(fideId)}</title>
 <style>
   body { font-family: Georgia, serif; background: #0f172a; color: #f8fafc; padding: 40px; text-align: center; }
   .cert { max-width: 720px; margin: 0 auto; border: 4px double #f59e0b; border-radius: 14px; padding: 36px; background: #1e293b; }
@@ -10068,16 +10057,14 @@ function initEventListeners() {
 </style></head>
 <body>
   <div class="cert">
-    <div class="seal">🏛️ OFFICIAL FIDE APPLICATION &amp; RATING CERTIFICATE</div>
-    <h1>www.canplaychess.com — FIDE Rating Registry</h1>
-    <p>International Chess Federation (FIDE) Verified Player Application</p>
+    <div class="seal">🏛️ CANPLAYCHESS CLUB RATING CERTIFICATE</div>
+    <h1>www.canplaychess.com — Club Rating</h1>
+    <p>This certificate is not an official FIDE record or title.</p>
     <div class="meta">
-      <div><strong>Applicant Name:</strong> ${applicantName}</div>
-      <div><strong>Official FIDE ID:</strong> #${fideId}</div>
-      <div><strong>National Federation:</strong> ${fed} (Birth Year: ${birthYear})</div>
-      <div><strong>Official FIDE Title:</strong> ${title}</div>
-      <div><strong>Verified FIDE Rating:</strong> ${rating} FIDE ELO</div>
-      <div><strong>Application Status:</strong> APPROVED &amp; ACTIVE</div>
+      <div><strong>Player Name:</strong> ${escapeHTML(applicantName)}</div>
+      <div><strong>Club ID:</strong> #${escapeHTML(fideId)}</div>
+      <div><strong>Country:</strong> ${escapeHTML(fed)} (Birth Year: ${escapeHTML(birthYear)})</div>
+      <div><strong>Site Rating:</strong> ${rating}</div>
       <div><strong>Issued Date:</strong> ${new Date().toUTCString()}</div>
     </div>
   </div>
@@ -10086,7 +10073,7 @@ function initEventListeners() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `FIDE-Application-Certificate-${fideId}.html`;
+    a.download = `CanPlayChess-Club-Certificate-${String(fideId).replace(/[^a-zA-Z0-9_-]/g, '')}.html`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -10094,7 +10081,7 @@ function initEventListeners() {
 
     const notice = document.getElementById('tournamentNoticeBox');
     if (notice) {
-      notice.textContent = `📄 Downloaded Official FIDE Application & Rating Certificate (FIDE-Application-Certificate-${fideId}.html)!`;
+      notice.textContent = `📄 Downloaded CanPlayChess Club Rating Certificate (${a.download})!`;
       notice.classList.remove('hidden');
     }
   });
