@@ -3213,11 +3213,13 @@ function CanPlayChessReactNavbar() {
         React.createElement(
           'a',
           {
-            href: 'https://canplaychess.com/',
+            href: window.location.href,
             className: 'brand-title',
             id: 'homeBrandLogo',
-            title: 'Can Play Chess — Home',
-            onClick: (e) => handleTabClick(e, 'home')
+            'aria-current': 'page',
+            onClick: (e) => {
+              if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) e.preventDefault();
+            }
           },
           React.createElement(
             'svg',
@@ -6779,14 +6781,6 @@ async function loadMatchHistory() {
 // =========================================================
 
 function initEventListeners() {
-  document.getElementById('homeBrandLogo')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (window.location.hash) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-    navigateToRoute('home');
-  });
-
   document.getElementById('appBrandLogo')?.addEventListener('click', (e) => {
     e.preventDefault();
     navigateToRoute('home');
