@@ -7249,25 +7249,32 @@ function initEventListeners() {
     renderClocks();
   });
 
-  document.getElementById('resignBtn')?.addEventListener('click', async () => {
+  document.getElementById('resignBtn')?.addEventListener('click', async (event) => {
     if (state.arenaGame?.isGameOver || state.chess.isGameOver()) return;
     const previousRating = state.user?.rating;
     state.aiThinkAbortId += 1;
     state.aiThinking = false;
-    showBoardCenterGameResult('loss', 'Resigned');
     if (state.mode === 'online' && state.socket && state.onlineRoomId) {
+      showBoardCenterGameResult('loss', 'Resigned');
       state.socket.emit('resign', { roomId: state.onlineRoomId });
       return;
     }
+    const resignButton = event.currentTarget;
+    resignButton.disabled = true;
+    const timerWasRunning = state.timerRunning;
+    state.timerRunning = false;
     try {
       const data = await apiFetch('/api/arena/resign', {
         method: 'POST',
         body: JSON.stringify({ gameId: state.arenaGameId || 'arena_static' })
       });
-      state.timerRunning = false;
-      if (data.game) {
-        syncFromBackendArena(data.game);
-      }
+      if (!data.game?.isGameOver) throw new Error('The game result was not confirmed.');
+      setBoardResultRating(
+        previousRating,
+        data.user && data.token && data.match ? data.user.rating : undefined,
+        data.match ? data.match.mode === 'Casual' || data.match.mode === 'local' : data.game.engine === 'learned'
+      );
+      syncFromBackendArena(data.game);
       if (data.user && data.token) {
         if (state.arenaGame?.bottomPlayer) {
           state.arenaGame.bottomPlayer.rating = data.user.rating;
@@ -7277,23 +7284,22 @@ function initEventListeners() {
         }
         state.user = data.user;
         localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-        setBoardResultRating(previousRating, data.match ? data.user.rating : undefined, data.match ? data.match.mode === 'Casual' || data.match.mode === 'local' : data.game?.engine === 'learned');
         updateAuthUI();
         updatePlayerBars();
         const delta = data.match?.ratingDelta ?? 0;
         const sign = delta >= 0 ? `+${delta}` : String(delta);
         const winnerName = state.activeOnlinePerson?.name || state.arenaGame?.topPlayer?.name || 'Opponent';
         showFideGameResultBanner(`🏳️ Game Resigned — Winner: ${winnerName} • Your FIDE Rating: ${data.user.rating} FIDE (${sign})`);
-      } else {
-        setBoardResultRating(undefined, undefined, data.game?.engine === 'learned');
       }
       renderBoard();
       renderClocks();
       appendChatSystemMessage('🏳️ You resigned the game.');
     } catch (err) {
-      hideBoardCenterGameResult();
+      state.timerRunning = timerWasRunning;
       console.error('Unable to resign the game:', err);
       window.alert(`Unable to resign the game: ${err.message}`);
+    } finally {
+      resignButton.disabled = false;
     }
   });
 
