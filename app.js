@@ -5,7 +5,7 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import { explainLearningMove } from './learning-lesson.mjs';
-import { grandmasterGames } from './grandmaster-games.mjs?v=20261220gm50';
+import { grandmasterGames } from './grandmaster-games.mjs?v=20261220gmtext1';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
@@ -2933,7 +2933,7 @@ function startTeachingGame() {
     const suggestion = game ? game.moves[chess.history().length] : await getStockfishMove(chess, 20);
     if (generation !== learningGeneration) return;
     const move = chess.move(suggestion);
-    if (!move) throw new Error('Stockfish returned an invalid move.');
+    if (!move) throw new Error(game ? 'The recorded game contains an invalid move.' : 'Stockfish returned an invalid move.');
     renderLearningBoard(chess, move);
     explanation.textContent = explainLearningMove(chess, move);
     if (game) {

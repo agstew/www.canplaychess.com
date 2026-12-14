@@ -38,7 +38,7 @@ export const grandmasterGames = [
     id: 'R0tXcLA9',
     white: 'Fabiano Caruana',
     black: 'Magnus Carlsen',
-    event: '12th Norway Chess 2024, 2024',
+    event: '12th Norway Chess 2024',
     result: 'Black won',
     moves: `e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 O-O d6 c3 a6 a4 Ba7 h3 h6 Be3 Bxe3 fxe3 Be6 Bxe6 fxe6 Nbd2
       O-O Rf2 Qe7 Qb3 Rab8 Raf1 Nd8 Qd1 b5 axb5 axb5 Nh2 Nf7 Ng4 Nd7 d4 c5 Qe2 c4 Nh2 Nf6 Ng4
@@ -52,7 +52,7 @@ export const grandmasterGames = [
     id: 'Ofa2rCMW',
     white: 'Magnus Carlsen',
     black: 'Fabiano Caruana',
-    event: '12th Norway Chess 2024, 2024',
+    event: '12th Norway Chess 2024',
     result: 'Draw',
     moves: `e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 Nc3 Bc5 O-O b5 Bb3 O-O a4 Rb8 axb5 axb5 d3 h6 h3 d6 Ne2 Ne7
       Ng3 Ng6 c3 Bb6 d4 Bb7 Bc2 c5 Re1 Re8 dxe5 dxe5 Qxd8 Rexd8 Be3 Bc8 Nf5 Be6 Ra6 Bc8 Raa1 Be6
@@ -62,7 +62,7 @@ export const grandmasterGames = [
     id: 'JB5IPFFh',
     white: 'Hikaru Nakamura',
     black: 'Magnus Carlsen',
-    event: 'TechM GCL 2024, 2024',
+    event: 'TechM GCL 2024',
     result: 'Draw',
     moves: `b3 e5 Bb2 Nc6 e3 g6 d4 exd4 Nf3 Bb4+ Nbd2 Nf6 Nxd4 Ne4 Nf3 O-O Qc1 d5 c3 Be7 c4 Nxd2 Qxd2
       dxc4 Bxc4 Bb4 Bc3 Qxd2+ Bxd2 Bg4 a3 Bxd2+ Kxd2 Na5 Ne5 Nxc4+ bxc4 Bf5 Kc3 f6 Nf3 c5 Rhd1
@@ -74,7 +74,7 @@ export const grandmasterGames = [
     id: 'QqQ2PBDy',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: 'TechM GCL 2024, 2024',
+    event: 'TechM GCL 2024',
     result: 'Draw',
     moves: `e4 c5 Nf3 g6 d4 cxd4 Nxd4 Bg7 c4 Nc6 Be3 Qb6 Nb5 Qa5+ N5c3 Qb4 Qc1 d6 Nd2 Be6 Be2 Bd4 Bxd4
       Nxd4 Bd3 Rc8 O-O Nf6 Re1 Ng4 h3 Ne5 Bf1 O-O a3 Qb6 Nd5 Bxd5 exd5 e6 Ne4 f5 c5 dxc5 Ng5 Qd6
@@ -87,7 +87,7 @@ export const grandmasterGames = [
     id: 'qA1UriE0',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: 'Casablanca Chess 2024, 2024',
+    event: 'Casablanca Chess 2024',
     result: 'Draw',
     moves: `e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 d6 Bg5 e6 Qd2 a6 O-O-O Nxd4 Qxd4 Be7 f4 b5 Bxf6 gxf6 e5
       d5 Kb1 Bd7 Qe3 f5 g4 fxg4 h3 gxh3 Rxh3 Qc7 Qg1 b4 Qg7 Rf8 Ne2 Rc8 Nd4 Bc5 Qxh7 Bxd4 Rxd4
@@ -98,7 +98,7 @@ export const grandmasterGames = [
     id: 'lZp3dXWZ',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: '12th Norway Chess 2024, 2024',
+    event: '12th Norway Chess 2024',
     result: 'Draw',
     moves: `e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Bc5 c3 Nge7 O-O Ng6 d4 Ba7 Re1 O-O Be3 Qf6 Bxc6 exd4 Bxd4 Bxd4
       Qxd4 Qxd4 Nxd4 dxc6 Nd2 c5 Nf5 Be6 Nf3 Rad8 g3 Rfe8 Kg2 f6 Re3 Nh8 h3 g6 N5h4 Nf7 g4 Bd7
@@ -109,7 +109,7 @@ export const grandmasterGames = [
     id: '6orK3Aik',
     white: 'Magnus Carlsen',
     black: 'Alireza Firouzja',
-    event: 'SpeedChess Final 2024, 2024',
+    event: 'SpeedChess Final 2024',
     result: 'Black won',
     moves: `d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O h6 Qc2 Nc6 d5 Nd4 Qd1 Re8 Be3 Nxe2+ Qxe2 Nh5
       Ne1 Nf4 Qd2 f5 f3 g5 c5 b6 cxd6 cxd6 Rc1 fxe4 fxe4 Ba6 Rf2 Rc8 b4 Qd7 a4 Bc4 b5 Rc7 Nd1
@@ -159,7 +159,7 @@ export const grandmasterGames = [
     id: 'dq0gohtF',
     white: 'Viswanathan Anand',
     black: 'Magnus Carlsen',
-    event: '3rd Norway Chess 2015, 2015',
+    event: '3rd Norway Chess 2015',
     result: 'White won',
     moves: `e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 d3 d6 c3 O-O Nbd2 Re8 Re1 b5 Bc2 Bf8 Nf1 g6 h3 Bb7
       Ng3 Nb8 d4 Nbd7 a4 c5 d5 c4 Bg5 Bg7 Qd2 Rb8 Nh2 Bc8 Ng4 Nc5 Nh6+ Bxh6 Bxh6 bxa4 Ra2 a3
@@ -171,7 +171,7 @@ export const grandmasterGames = [
     id: 'nBtNHsCU',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: '3rd Norway Blitz 2015, 2015',
+    event: '3rd Norway Blitz 2015',
     result: 'White won',
     moves: `Nf3 g6 e4 Bg7 d4 d6 Bc4 c6 Bb3 d5 Qe2 dxe4 Qxe4 Nf6 Qh4 h6 Ne5 e6 c3 Nbd7 Nc4 Nb6 Nba3
       Nxc4 Nxc4 Qe7 O-O Nd5 Qg3 O-O Re1 c5 Nd6 Qc7 Bxd5 exd5 Bf4 g5 Be3 c4 h4 f6 Nxc8 Raxc8 Qg4
@@ -184,7 +184,7 @@ export const grandmasterGames = [
     id: 'RxhRsNmg',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: '3rd Norway Chess 2015, 2015',
+    event: '3rd Norway Chess 2015',
     result: 'Draw',
     moves: `d4 d5 c4 e6 Nf3 Nf6 Nc3 Be7 Bg5 h6 Bh4 O-O e3 Ne4 Bxe7 Qxe7 Rc1 c6 Qc2 Nxc3 Qxc3 dxc4 Bxc4
       b6 O-O Nd7 Rfd1 Bb7 h3 c5 d5 exd5 Bxd5 Bxd5 Rxd5 Nf6 Rd3 Rad8 Rcd1 Rxd3 Qxd3 Rc8 a4 c4 Qc2
@@ -200,7 +200,7 @@ export const grandmasterGames = [
     id: 'IyXf8bOi',
     white: 'Magnus Carlsen',
     black: 'Veselin Topalov',
-    event: '3rd Norway Chess 2015, 2015',
+    event: '3rd Norway Chess 2015',
     result: 'Black won',
     moves: `d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 Bg5 h6 Bxf6 Qxf6 e3 Nd7 Rc1 g6 Be2 Bg7 cxd5 exd5 b4 a6 a4 O-O
       b5 axb5 axb5 Qd6 O-O Nb6 Qb3 Rb8 Nd1 Bf5 Nb2 Rfc8 Nd3 Bxd3 Qxd3 c5 dxc5 Rxc5 h4 Na4 h5
@@ -213,7 +213,7 @@ export const grandmasterGames = [
     id: 'ou3TQZzU',
     white: 'Magnus Carlsen',
     black: 'Hikaru Nakamura',
-    event: '3rd Sinquefield Cup 2015, 2015',
+    event: '3rd Sinquefield Cup 2015',
     result: 'Draw',
     moves: `d4 d5 c4 e6 Nc3 Be7 Bf4 Nf6 e3 O-O a3 c5 dxc5 Bxc5 Nf3 Nc6 Qc2 Qa5 Rd1 Be7 Be2 Ne4 cxd5
       Nxc3 Qxc3 Qxc3+ bxc3 exd5 Rxd5 Bxa3 Nd4 Nxd4 exd4 b6 Kd2 Be6 Rb5 Bd7 Rb3 Be7 Bf3 Ba4 Rb2
@@ -229,7 +229,7 @@ export const grandmasterGames = [
     id: 'YSvU3Ibw',
     white: 'Fabiano Caruana',
     black: 'Magnus Carlsen',
-    event: 'Vugar Gashimov Mem 2015, 2015',
+    event: 'Vugar Gashimov Mem 2015',
     result: 'Black won',
     moves: `d4 f5 g3 Nf6 Bg2 e6 c4 c6 Nf3 d5 O-O Bd6 b3 Qe7 Bb2 b6 Ne5 Bb7 Nd2 O-O Rc1 a5 e3 Na6 Nb1
       Bxe5 dxe5 Ne4 Qe2 a4 Nc3 axb3 axb3 Qb4 Nxe4 dxe4 Qc2 Nc5 Bc3 Qxb3 Qxb3 Nxb3 Rb1 Nc5 Rxb6
@@ -241,7 +241,7 @@ export const grandmasterGames = [
     id: 'jMVMo1Ua',
     white: 'Magnus Carlsen',
     black: 'Alexander Grischuk',
-    event: '3rd Norway Chess 2015, 2015',
+    event: '3rd Norway Chess 2015',
     result: 'White won',
     moves: `Nf3 c5 e4 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 g3 e5 Nde2 Be7 Bg2 b5 Nd5 Nbd7 Nec3 Bb7 a4 Nxd5 Nxd5
       Nf6 axb5 Nxd5 exd5 axb5 Rxa8 Qxa8 Qd3 O-O O-O Bc8 Be3 Bd7 Rc1 h6 Qd1 Qb7 Ra1 Ra8 h4 Ra6 b3
