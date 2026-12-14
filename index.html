@@ -1933,6 +1933,13 @@ body:not(.is-admin) .admin-only {
               <input type="number" id="fideBirthYearInput" class="input-text" min="1920" max="2024" value="1985" style="width:105px;" required />
             </div>
             <div>
+              <label class="field-label" for="fideSexSelect">Sex</label>
+              <select id="fideSexSelect" class="input-select">
+                <option value="M" selected>Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+            <div>
               <label class="field-label" for="fideFederationSelect">Country / Federation Flag</label>
               <select id="fideFederationSelect" class="input-select">
                 <option value="USA" selected>🇺🇸 USA (United States)</option>
@@ -1950,6 +1957,24 @@ body:not(.is-admin) .admin-only {
                 <option value="fide_title">🏅 Arena Rating Certificate</option>
                 <option value="foa_arena">🌐 Online Arena Division Certificate</option>
               </select>
+            </div>
+            <div>
+              <label class="field-label" for="fideClubTitleSelect">Club Title (club label only, not an official FIDE title)</label>
+              <select id="fideClubTitleSelect" class="input-select">
+                <option value="" selected>None</option>
+                <option value="CM">CM</option>
+                <option value="FM">FM</option>
+                <option value="IM">IM</option>
+                <option value="GM">GM</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="fideReferenceIdInput">FIDE ID (optional reference, not verified)</label>
+              <input type="text" id="fideReferenceIdInput" class="input-text" placeholder="e.g. 1234567" style="width: 140px;" />
+            </div>
+            <div>
+              <label class="field-label" for="fideRapidRatingInput">Rapid Rating (optional, club only)</label>
+              <input type="number" id="fideRapidRatingInput" class="input-text" min="1400" max="3000" placeholder="Optional" style="width: 140px;" />
             </div>
             <div>
               <label class="field-label" for="fideCurrentEloInput">Arena ELO Rating (1400–3000)</label>

@@ -1534,7 +1534,11 @@ async function handleStaticFallback(url, options = {}) {
       fideApplicationType: appType,
       fideTitle,
       fideVerified: true,
-      fideId
+      fideId,
+      fideSex: body.sex === 'F' ? 'F' : 'M',
+      fideClubTitle: String(body.clubTitle || ''),
+      fideReferenceId: String(body.referenceId || ''),
+      rapidRating: Number(body.rapidRating) ? Math.max(1400, Math.min(3000, Number(body.rapidRating))) : null
     };
     saveStaticRating(updatedUser);
     return {
@@ -10044,6 +10048,10 @@ function initEventListeners() {
     const birthYear = document.getElementById('fideBirthYearInput')?.value.trim() || u.fideBirthYear || '1985';
     const fed = document.getElementById('fideFederationSelect')?.value || u.fideFederation || 'USA';
     const rating = Number(document.getElementById('fideCurrentEloInput')?.value || u.rating || 1400);
+    const sex = document.getElementById('fideSexSelect')?.value === 'F' ? 'Female' : 'Male';
+    const clubTitle = document.getElementById('fideClubTitleSelect')?.value || 'None';
+    const referenceId = document.getElementById('fideReferenceIdInput')?.value.trim() || 'Not provided';
+    const rapidRating = document.getElementById('fideRapidRatingInput')?.value.trim() || 'Not provided';
     const fideId = u.fideId || '88952442';
     const certHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -10064,7 +10072,11 @@ function initEventListeners() {
       <div><strong>Player Name:</strong> ${escapeHTML(applicantName)}</div>
       <div><strong>Club ID:</strong> #${escapeHTML(fideId)}</div>
       <div><strong>Country:</strong> ${escapeHTML(fed)} (Birth Year: ${escapeHTML(birthYear)})</div>
+      <div><strong>Sex:</strong> ${escapeHTML(sex)}</div>
+      <div><strong>Club Title:</strong> ${escapeHTML(clubTitle)}</div>
+      <div><strong>FIDE ID (reference):</strong> ${escapeHTML(referenceId)}</div>
       <div><strong>Site Rating:</strong> ${rating}</div>
+      <div><strong>Rapid Rating:</strong> ${escapeHTML(rapidRating)}</div>
       <div><strong>Issued Date:</strong> ${new Date().toUTCString()}</div>
     </div>
   </div>
@@ -10093,11 +10105,15 @@ function initEventListeners() {
     const federation = document.getElementById('fideFederationSelect')?.value || 'USA';
     const applicationType = document.getElementById('fideAppTypeSelect')?.value || 'new_fide_id';
     const currentElo = Number(document.getElementById('fideCurrentEloInput')?.value || state.user?.rating || 1400);
+    const sex = document.getElementById('fideSexSelect')?.value || 'M';
+    const clubTitle = document.getElementById('fideClubTitleSelect')?.value || '';
+    const referenceId = document.getElementById('fideReferenceIdInput')?.value.trim() || '';
+    const rapidRating = document.getElementById('fideRapidRatingInput')?.value.trim() || '';
     const notice = document.getElementById('tournamentNoticeBox');
     try {
       const data = await apiFetch('/api/fide/rate', {
         method: 'POST',
-        body: JSON.stringify({ applicantName, birthYear, federation, applicationType, currentElo })
+        body: JSON.stringify({ applicantName, birthYear, federation, applicationType, currentElo, sex, clubTitle, referenceId, rapidRating })
       });
       setSession(data.token, data.user);
       if (notice) {
