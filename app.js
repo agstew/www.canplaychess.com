@@ -1,3 +1,5 @@
+"use strict";
+
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
