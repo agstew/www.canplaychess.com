@@ -10492,12 +10492,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   learningGameSelect.addEventListener('change', startLearningGame);
   loadRemoteGrandmasterGames().catch(() => {});
-  document.getElementById('learningForwardBtn')?.addEventListener('click', () => {
-    const nextIndex = Math.min(learningGameSelect.selectedIndex + 1, learningGameSelect.options.length - 1);
+  const stepLearningGame = (delta) => {
+    const nextIndex = Math.min(Math.max(learningGameSelect.selectedIndex + delta, 0), learningGameSelect.options.length - 1);
     if (nextIndex === learningGameSelect.selectedIndex) return;
     learningGameSelect.selectedIndex = nextIndex;
     startLearningGame();
-  });
+  };
+  document.getElementById('learningBackBtn')?.addEventListener('click', () => stepLearningGame(-1));
+  document.getElementById('learningForwardBtn')?.addEventListener('click', () => stepLearningGame(1));
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
