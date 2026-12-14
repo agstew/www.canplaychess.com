@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261220lesson2';
+      var LATEST_VER = '20261220gmlessons1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261220lesson2" />
+  <link rel="modulepreload" href="./app.js?v=20261220gmlessons1" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -873,18 +873,23 @@ body:not(.is-admin) .admin-only {
         <div class="learning-board-layout">
           <div class="learning-board-info">
             <h2>Learn</h2>
-            <p>Learn chess one move at a time with Stockfish.</p>
+            <p>Learn chess one move at a time with Stockfish or a grandmaster game.</p>
             <p id="learningStatus" role="status" aria-live="polite">Starting game...</p>
             <p id="learningExplanation" aria-live="polite"></p>
+            <a id="learningGameSource" href="#" target="_blank" rel="noopener noreferrer" hidden>Game record from Lichess</a>
           </div>
           <div id="learningBoard" class="chessboard theme-emerald" role="img" aria-label="Learning chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
           <div class="learning-board-controls">
+            <label for="learningGameSelect" class="field-label">Choose a lesson</label>
+            <select id="learningGameSelect" class="input-select" style="margin-bottom:0.75rem;">
+              <option value="">Stockfish suggestions</option>
+            </select>
             <button type="button" class="btn btn-secondary" id="learningTeach">Teach a Move</button>
             <div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="learningRestart">New game</button>
               <button type="button" class="btn btn-outline" id="learningStop">Stop</button>
             </div>
-            <p class="text-muted" style="margin-top:0.75rem;">Choose Teach a Move for one Stockfish suggestion and a chess tip. Press again for the next move.</p>
+            <p class="text-muted" style="margin-top:0.75rem;">Each lesson starts with one move. Choose Teach a Move for the next move and a chess tip.</p>
           </div>
         </div>
         <p class="text-muted" style="margin-top:0.75rem;">Lessons are experimental and unrated.</p>
@@ -2904,6 +2909,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261220lesson2"></script>
+  <script type="module" src="./app.js?v=20261220gmlessons1"></script>
 </body>
 </html>

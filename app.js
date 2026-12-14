@@ -5,6 +5,7 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import { explainLearningMove } from './learning-lesson.mjs';
+import { grandmasterGames } from './grandmaster-games.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
@@ -2842,6 +2843,7 @@ function loadAdminData() {
 let learningGeneration = 0;
 let learningTask = Promise.resolve();
 let learningChess = null;
+let learningGame = null;
 
 function updateLearningAccess() {
   const allowed = canUseLearning(AppState.user);
@@ -2890,6 +2892,11 @@ function startLearningGame() {
     return;
   }
   learningChess = new Chess();
+  const gameId = document.getElementById('learningGameSelect').value;
+  learningGame = grandmasterGames.find((game) => game.id === gameId) || null;
+  const source = document.getElementById('learningGameSource');
+  source.hidden = !learningGame;
+  if (learningGame) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
   document.getElementById('learningExplanation').textContent = '';
   renderLearningBoard(learningChess, null);
   startTeachingGame();
@@ -2905,28 +2912,40 @@ function startTeachingGame() {
   const previousTask = learningTask;
   if (!learningChess) learningChess = new Chess();
   const chess = learningChess;
+  const game = learningGame;
   const status = document.getElementById('learningStatus');
   const explanation = document.getElementById('learningExplanation');
   const teachButton = document.getElementById('learningTeach');
-  if (chess.isGameOver()) {
+  if (game && chess.history().length >= game.moves.length) {
+    status.textContent = `Game complete: ${game.result}. Choose New game to replay.`;
+    return;
+  }
+  if (!game && chess.isGameOver()) {
     status.textContent = 'Game over. Choose New game to start again.';
     return;
   }
   teachButton.disabled = true;
-  status.textContent = 'Stockfish is finding a move...';
+  status.textContent = game ? 'Loading the next move...' : 'Stockfish is finding a move...';
   explanation.textContent = '';
   learningTask = (async () => {
     await previousTask;
     if (generation !== learningGeneration) return;
-    const suggestion = await getStockfishMove(chess, 20);
+    const suggestion = game ? game.moves[chess.history().length] : await getStockfishMove(chess, 20);
     if (generation !== learningGeneration) return;
     const move = chess.move(suggestion);
     if (!move) throw new Error('Stockfish returned an invalid move.');
     renderLearningBoard(chess, move);
     explanation.textContent = explainLearningMove(chess, move);
-    status.textContent = chess.isGameOver()
-      ? `Stockfish suggests ${move.san}. Game over; choose New game to start again.`
-      : `Stockfish suggests ${move.san}. Choose Teach a Move for the next move.`;
+    if (game) {
+      const player = move.color === 'w' ? game.white : game.black;
+      status.textContent = chess.history().length === game.moves.length
+        ? `${player} played ${move.san}. Game complete: ${game.result}. Choose New game to replay.`
+        : `${player} played ${move.san}. Choose Teach a Move for the next move.`;
+    } else {
+      status.textContent = chess.isGameOver()
+        ? `Stockfish suggests ${move.san}. Game over; choose New game to start again.`
+        : `Stockfish suggests ${move.san}. Choose Teach a Move for the next move.`;
+    }
     teachButton.disabled = false;
   })().catch((error) => {
     if (generation === learningGeneration) {
@@ -10306,6 +10325,14 @@ window.addEventListener('hashchange', () => {
 
 // Boot app on load
 window.addEventListener('DOMContentLoaded', async () => {
+  const learningGameSelect = document.getElementById('learningGameSelect');
+  for (const game of grandmasterGames) {
+    const option = document.createElement('option');
+    option.value = game.id;
+    option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
+    learningGameSelect.appendChild(option);
+  }
+  learningGameSelect.addEventListener('change', startLearningGame);
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
