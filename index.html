@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261220teach2';
+      var LATEST_VER = '20261220teach3';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261220boardstyles1" as="style" />
+  <link rel="preload" href="./styles.css?v=20261220teach3" as="style" />
   <link rel="modulepreload" href="./app.js?v=20261220teach2" />
-  <link rel="stylesheet" href="./styles.css?v=20261220boardstyles1" />
+  <link rel="stylesheet" href="./styles.css?v=20261220teach3" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -874,7 +874,10 @@ body:not(.is-admin) .admin-only {
         <p>Watch the experimental Learning AI play White against Stockfish. Stockfish teaches it one position each turn.</p>
         <p id="learningStatus" role="status" aria-live="polite">Starting game...</p>
         <p id="learningPositions" class="text-muted"></p>
-        <div id="learningBoard" class="chessboard theme-emerald" role="group" aria-label="Learning AI versus Stockfish chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
+        <div class="learning-board-layout">
+          <div id="learningBoard" class="chessboard theme-emerald" role="group" aria-label="Learning AI versus Stockfish chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
+          <button type="button" class="btn btn-secondary" id="learningTeach">Teach a Move</button>
+        </div>
         <div id="learningPromotionControl" hidden style="margin-top:0.75rem;">
           <label class="field-label" for="learningPromotionSelect">Pawn promotion</label>
           <select id="learningPromotionSelect" class="input-select">
@@ -886,7 +889,6 @@ body:not(.is-admin) .admin-only {
         </div>
         <div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="learningRestart">New game</button>
-          <button type="button" class="btn btn-secondary" id="learningTeach">Teach a Move</button>
           <button type="button" class="btn btn-outline" id="learningStop">Stop</button>
         </div>
         <p class="text-muted" style="margin-top:0.75rem;">Choose Teach a Move to select White's moves. Each move trains the Learning AI; Stockfish replies as Black.</p>
