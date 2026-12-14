@@ -2984,11 +2984,11 @@ function startTeachingGame() {
       const player = move.color === 'w' ? game.white : game.black;
       status.textContent = chess.history().length === game.moves.length
         ? `${player} played ${move.san}. Game complete: ${game.result}. Choose New game to replay.`
-        : `${player} played ${move.san}. Choose Teach a Move for the next move.`;
+        : `${player} played ${move.san}. Choose Move for the next move.`;
     } else {
       status.textContent = chess.isGameOver()
         ? `Stockfish suggests ${move.san}. Game over; choose New game to start again.`
-        : `Stockfish suggests ${move.san}. Choose Teach a Move for the next move.`;
+        : `Stockfish suggests ${move.san}. Choose Move for the next move.`;
     }
     teachButton.disabled = false;
   })().catch((error) => {
