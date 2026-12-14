@@ -1,0 +1,5 @@
+Stockfish.js 19.0.2 Lite single-threaded WebAssembly build
+Copyright Stockfish contributors; licensed under GPL version 3.
+License: stockfish-COPYING.txt
+Corresponding source: https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Neural network: https://tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue

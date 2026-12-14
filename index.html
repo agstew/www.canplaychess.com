@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261216guestnav';
+      var LATEST_VER = '20261219learning5';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -91,13 +91,13 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
+  <meta name="description" content="Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://canplaychess.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Can Play Chess" />
   <meta property="og:title" content="www.canplaychess.com — Play Chess Online, vs ELO 3000 AI &amp; Live Players" />
-  <meta property="og:description" content="Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
+  <meta property="og:description" content="Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
   <meta property="og:url" content="https://canplaychess.com/" />
   <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
   <script type="application/ld+json">
@@ -110,7 +110,7 @@
         "url": "https://canplaychess.com/",
         "name": "Can Play Chess",
         "alternateName": "www.canplaychess.com",
-        "description": "Play rated chess online at www.canplaychess.com against our Stockfish 16.1 NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts.",
+        "description": "Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts.",
         "publisher": {
           "@type": "Person",
           "name": "Allen Stewart"
@@ -119,7 +119,7 @@
       {
         "@type": "WebApplication",
         "@id": "https://canplaychess.com/#webapp",
-        "name": "Can Play Chess — Stockfish 16.1 NNUE 3000 ELO Arena",
+        "name": "Can Play Chess — Stockfish 19 Lite NNUE 3000 ELO Arena",
         "url": "https://canplaychess.com/",
         "applicationCategory": "GameApplication",
         "genre": "Chess",
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216brandlinks" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216guestnav" />
+  <link rel="modulepreload" href="./app.js?v=20261219learning5" />
   <link rel="stylesheet" href="./styles.css?v=20261216brandlinks" />
   <style>
 body {
@@ -208,7 +208,7 @@ body:not(.is-admin) .admin-only {
   background: rgba(56, 189, 248, 0.3);
 }
 
-/* Board Page Layout: Left Side in the Center (Stockfish 16.1 AI + Allen Stewart) | Chessboard | Match Actions | Sponsored Ad */
+/* Board Page Layout: Left Side in the Center (Stockfish 19 Lite AI + Allen Stewart) | Chessboard | Match Actions | Sponsored Ad */
 .container {
   max-width: 100% !important;
   padding-right: 8px !important;
@@ -604,22 +604,22 @@ body:not(.is-admin) .admin-only {
               </div>
             </div>
 
-            <!-- Stockfish 16.1 NNUE & Neural Network Evaluation Engine Specifications -->
+            <!-- Stockfish 19 Lite NNUE & Neural Network Evaluation Engine Specifications -->
             <div id="homeStockfishSpecsCard" style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.55);border-radius:10px;padding:0.8rem 0.95rem;margin-bottom:0.65rem;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-                <h3 style="font-size:0.92rem;color:#38bdf8;margin:0;display:flex;align-items:center;gap:0.35rem;">🧠 Stockfish 16.1 NNUE &amp; Neural Network Evaluation Engine Specs</h3>
-                <span class="online-pill" style="font-size:0.7rem;">⚡ Stockfish 16.1 • nn-1a298aa575a0.nnue • 3000 ELO</span>
+                <h3 style="font-size:0.92rem;color:#38bdf8;margin:0;display:flex;align-items:center;gap:0.35rem;">🧠 Stockfish 19 Lite NNUE &amp; Neural Network Evaluation Engine Specs</h3>
+                <span class="online-pill" style="font-size:0.7rem;">⚡ Stockfish 19 Lite • nn-61e7af4bb97d.nnue • 3000 ELO</span>
               </div>
               <ul style="margin:0;padding-left:1.1rem;font-size:0.79rem;line-height:1.5;color:#e2e8f0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.35rem 0.75rem;">
-                <li><strong style="color:#fbbf24;">Underlying Engine Version:</strong> <strong>Stockfish 16.1 UCI</strong> (<code>daylen/stockfish-mac</code> native ARM64/x86-64 BMI2 &amp; <code>stockfish.js</code> WebAssembly/WebWorker engine).</li>
-                <li><strong style="color:#fbbf24;">Neural Network (NNUE):</strong> Dual-Network <strong>SFNNv8</strong> (<code>nn-1a298aa575a0.nnue</code> • <code>HalfKAv2_hm</code> 256×2-32-32 accumulator architecture).</li>
-                <li><strong style="color:#fbbf24;">Evaluation &amp; Search Engine:</strong> Principal Variation Search (PVS), Alpha-Beta Pruning, Late Move Reductions (LMR), &amp; 6-Piece Syzygy Tablebase probing.</li>
-                <li><strong style="color:#fbbf24;">Adjustable Depth &amp; Strength:</strong> Search Depth <strong>12–24 Plies</strong>, UCI <code>Skill Level 0–20</code> (<code>UCI_LimitStrength</code> <strong>1400–3000 FIDE ELO</strong>), MultiPV &amp; WDL centipawn (<code>cp</code>) telemetry.</li>
+                <li><strong style="color:#fbbf24;">Engine:</strong> Stockfish 19 Lite running in a browser Web Worker with WebAssembly.</li>
+                <li><strong style="color:#fbbf24;">Neural Network (NNUE):</strong> <code>nn-61e7af4bb97d.nnue</code>.</li>
+                <li><strong style="color:#fbbf24;">Search:</strong> AI moves use a one-second search; actual depth varies with the position and device.</li>
+                <li><strong style="color:#fbbf24;">Strength:</strong> UCI <code>Skill Level 0–20</code>; displayed ratings are approximate, not official FIDE ratings.</li>
               </ul>
             </div>
 
             <div style="font-size:0.74rem;line-height:1.45;color:#94a3b8;background:rgba(15,23,42,0.65);border-left:3px solid #38bdf8;padding:0.45rem 0.65rem;border-radius:6px;">
-              <strong>Live Stockfish UCI Status:</strong> <span id="homeStockfishStatusText" style="color:#34d399;font-weight:700;">Stockfish 16.1 NNUE (nn-1a298aa575a0.nnue) Active • Depth 18 • Skill Level 20 (3000 FIDE ELO)</span> — Test the engine directly inside the <a href="https://canplaychess.com/#arena" data-route="arena" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Play Arena</a>!
+              <strong>Stockfish:</strong> <span id="homeStockfishStatusText" style="color:#34d399;font-weight:700;">Stockfish 19 Lite NNUE • Browser engine</span> — Test the engine directly inside the <a href="https://canplaychess.com/#arena" data-route="arena" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Play Arena</a>!
             </div>
           </div>
 
@@ -868,19 +868,43 @@ body:not(.is-admin) .admin-only {
       </div>
     </section>
 
+    <section id="tab-learn" class="tab-panel view" data-view="learn" hidden>
+      <div class="panel" style="max-width:620px;margin:1rem auto;padding:1rem;">
+        <h2>Learn</h2>
+        <p>Watch the experimental Learning AI play White against Stockfish. Stockfish teaches it one position each turn.</p>
+        <p id="learningStatus" role="status" aria-live="polite">Starting game...</p>
+        <p id="learningPositions" class="text-muted"></p>
+        <div id="learningBoard" class="chessboard theme-emerald" role="img" aria-label="Learning AI versus Stockfish chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
+        <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+          <button type="button" class="btn btn-primary" id="learningRestart">New game</button>
+          <button type="button" class="btn btn-outline" id="learningStop">Stop</button>
+        </div>
+        <p class="text-muted" style="margin-top:0.75rem;">Training is saved in this browser on this device. Games are experimental and unrated.</p>
+      </div>
+    </section>
+
     <!-- 5D. PLAY AI PAGE ("YOU can play chess?") — Placed Above Play Arena so Board Sits Right Below Play AI Controls -->
     <section id="tab-play-ai" class="tab-panel view" data-view="play-ai" hidden>
       <div class="panel full-panel" style="max-width:780px;margin:0.75rem auto;border:2px solid rgba(251,191,36,0.55);background:rgba(15,23,42,0.95);border-radius:14px;padding:1.35rem;">
         <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid rgba(255,255,255,0.12);">
           <div>
             <h2 style="margin:0;font-size:1.55rem;color:#fbbf24;">🤖 YOU can play chess?</h2>
-            <p class="text-muted" style="margin:0.25rem 0 0;font-size:0.86rem;">Play against the <strong>Stockfish 16.1 NNUE AI Engine</strong> (<code>nn-1a298aa575a0.nnue</code>). Choose the rate of the AI and click <strong>Go</strong> to bring up the board and play!</p>
+            <p class="text-muted" style="margin:0.25rem 0 0;font-size:0.86rem;">Play against the <strong>Stockfish 19 Lite NNUE AI Engine</strong> (<code>nn-61e7af4bb97d.nnue</code>). Choose the rate of the AI and click <strong>Go</strong> to bring up the board and play!</p>
           </div>
           <span class="online-pill" id="playAiSelectedRateBadge" style="font-size:0.82rem;padding:0.3rem 0.7rem;">🤖 AI Rate: 3000 FIDE ELO</span>
         </div>
 
+        <div style="margin-bottom:1rem;">
+          <label class="field-label" for="playAiEngineSelect">Opponent</label>
+          <select id="playAiEngineSelect" class="input-select">
+            <option value="default">Default AI</option>
+            <option value="learned" disabled>Experimental Learning AI (local server, unrated)</option>
+          </select>
+          <small class="text-muted">The experimental model learns from Stockfish training positions. Train it on your computer with <code>npm run train:chess</code>; games against it are unrated and not saved.</small>
+        </div>
+
         <!-- 1. Choose the Rate of the AI (Smooth Continuous Slider for All Ratings in Between) -->
-        <div style="background:rgba(30,41,59,0.75);border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+        <div id="playAiStrengthBox" style="background:rgba(30,41,59,0.75);border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:1rem;margin-bottom:1rem;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">
             <label class="field-label" for="playAiRatingSlider" style="color:#38bdf8;font-weight:800;font-size:0.92rem;margin:0;">⭐ Slide to Any AI Rating (1400 Club – 2450 IM – 3000 Max &amp; All In Between):</label>
             <strong id="playAiSliderValueLabel" style="color:#fbbf24;font-size:0.95rem;font-weight:900;">3000 FIDE (Max Stockfish NNUE)</strong>
@@ -904,16 +928,16 @@ body:not(.is-admin) .admin-only {
 
           <div style="display:grid;grid-template-columns:1fr 140px;gap:0.6rem;align-items:center;">
             <select id="playAiRatingSelect" class="input-select" style="margin:0;font-size:0.86rem;font-weight:700;">
-              <option value="1400">🤖 1400 FIDE — Club AI (Skill 4 • Depth 10)</option>
-              <option value="1600">🤖 1600 FIDE — Tournament AI (Skill 7 • Depth 12)</option>
-              <option value="1800">🤖 1800 FIDE — Class A AI (Skill 10 • Depth 12)</option>
-              <option value="2000">🤖 2000 FIDE — Expert AI (Skill 12 • Depth 14)</option>
-              <option value="2200">🧠 2200 FIDE — Candidate Master AI (Skill 15 • Depth 15)</option>
-              <option value="2350">🧠 2350 FIDE — FIDE Master AI (Skill 16 • Depth 16)</option>
-              <option value="2450">🏅 2450 FIDE — International Master AI (Skill 17 • Depth 17)</option>
-              <option value="2600">🏅 2600 FIDE — Grandmaster AI (Skill 18 • Depth 18)</option>
-              <option value="2800">👑 2800 FIDE — Super GM AI (Skill 19 • Depth 20)</option>
-              <option value="3000" selected>🔥 3000 FIDE — Max Stockfish 16.1 NNUE (Skill 20 • Depth 22)</option>
+              <option value="1400">🤖 1400 FIDE — Club AI</option>
+              <option value="1600">🤖 1600 FIDE — Tournament AI</option>
+              <option value="1800">🤖 1800 FIDE — Class A AI</option>
+              <option value="2000">🤖 2000 FIDE — Expert AI</option>
+              <option value="2200">🧠 2200 FIDE — Candidate Master AI</option>
+              <option value="2350">🧠 2350 FIDE — FIDE Master AI</option>
+              <option value="2450">🏅 2450 FIDE — International Master AI</option>
+              <option value="2600">🏅 2600 FIDE — Grandmaster AI</option>
+              <option value="2800">👑 2800 FIDE — Super GM AI</option>
+              <option value="3000" selected>🔥 3000 — Max Stockfish 19 Lite NNUE (Skill 20)</option>
             </select>
             <input type="number" id="playAiRatingInput" class="input-text" min="1000" max="3000" value="3000" title="Custom AI ELO Rating (1000–3000)" style="margin:0;font-size:0.88rem;font-weight:800;text-align:center;" />
           </div>
@@ -956,7 +980,7 @@ body:not(.is-admin) .admin-only {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.55rem;">
             <div>
               <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
-              <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
+              <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 19 Lite NNUE (<code>nn-61e7af4bb97d.nnue</code> • 3000 ELO) &amp; Live Players</small>
             </div>
           </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
@@ -1680,7 +1704,7 @@ body:not(.is-admin) .admin-only {
       <div id="activeBoardWrapper" class="board-standalone-view board-with-right-ad board-page-mode">
         <div class="hidden" hidden style="display:none !important;">
           <span id="topAvatar">🤖</span>
-          <strong id="topPlayerName">Stockfish 16.1 AI</strong>
+          <strong id="topPlayerName">Stockfish 19 Lite AI</strong>
           <span id="topPlayerElo">3000 FIDE</span>
           <span id="topAiThinkingBadge"></span>
           <span id="topCaptured"></span>
@@ -1772,7 +1796,7 @@ body:not(.is-admin) .admin-only {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
               <div>
                 <h3 style="font-size:0.92rem;margin:0;color:#fff;">🌐 Play Online</h3>
-                <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 16.1 NNUE (<code>nn-1a298aa575a0.nnue</code> • 3000 ELO) &amp; Live Players</small>
+                <small class="text-muted" style="font-size:0.72rem;">15 + 10 • 10 min • 30 min • Stockfish 19 Lite NNUE (<code>nn-61e7af4bb97d.nnue</code> • 3000 ELO) &amp; Live Players</small>
               </div>
             </div>
 
@@ -2274,7 +2298,7 @@ body:not(.is-admin) .admin-only {
         </div>
 
         <div id="leaderboardAiCheckNotice" class="room-status" style="margin-bottom:0.85rem;font-weight:700;border-color:rgba(52,211,153,0.55);color:#34d399;">
-          🤖 Stockfish 16.1 NNUE AI Leaderboard Audit Active — Automatically checks &amp; verifies all ELO ratings, W/D/L records, and fair-play standings every 24 hours.
+          🤖 Stockfish 19 Lite NNUE AI Leaderboard Audit Active — Automatically checks &amp; verifies all ELO ratings, W/D/L records, and fair-play standings every 24 hours.
         </div>
 
         <div class="table-responsive">
@@ -2536,6 +2560,14 @@ body:not(.is-admin) .admin-only {
         </details>
 
         <div id="playerAdminStatusNotice" class="room-status hidden" role="status" aria-live="polite" style="margin-bottom:1rem;font-weight:700;"></div>
+
+        <div class="panel" style="margin-bottom:1rem;padding:0.85rem 1.1rem;background:rgba(15,23,42,0.96);border:2px solid rgba(56,189,248,0.65);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;font-size:1rem;color:#fff;">Learning AI</h3>
+            <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Watch the AI learn from Stockfish in this browser.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" data-route="learn">Learn</button>
+        </div>
 
         <!-- 🏛️ / ☕ CASUAL BUTTON BOX INSIDE PLAYER ADMIN (All Games Rated Until Casual Clicked; Click Again so All Games Use Rating) -->
         <div class="panel" id="paCasualToggleCard" style="margin-bottom:1rem;padding:0.85rem 1.1rem;background:rgba(15,23,42,0.96);border:2px solid rgba(56,189,248,0.65);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
@@ -2829,6 +2861,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216guestnav"></script>
+  <script type="module" src="./app.js?v=20261219learning5"></script>
 </body>
 </html>

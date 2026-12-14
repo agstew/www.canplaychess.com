@@ -1,5 +1,7 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
+import { getStockfishMove } from './stockfish-client.mjs';
+import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
 Clarity.initialize('zrjt082290', {
@@ -674,7 +676,7 @@ function setAiThinkTimerLevel(sec) {
 }
 
 // =========================================================
-// Stockfish UCI Engine Integration (daylen/stockfish-mac + stockfish.js WebWorker)
+// Stockfish UCI Engine Integration
 // =========================================================
 let stockfishWorker = null;
 let stockfishReady = false;
@@ -686,7 +688,7 @@ let currentStockfishSearchFen = '';
 function initStockfishEngineWorker() {
   if (stockfishWorker || typeof Worker === 'undefined') return;
   try {
-    stockfishWorker = new Worker('./vendor/stockfish.js');
+    stockfishWorker = new Worker('./vendor/stockfish-19-lite-single.js');
     stockfishWorker.onmessage = (ev) => {
       const line = typeof ev.data === 'string' ? ev.data : '';
       if (!line) return;
@@ -707,7 +709,7 @@ function initStockfishEngineWorker() {
         const pvStr = pvMatch ? ` • Best: ${pvMatch[1]}` : '';
         const readoutEl = document.getElementById('stockfishLiveSpecsReadout');
         if (readoutEl) {
-          readoutEl.textContent = `SF 16.1 NNUE • Depth ${dVal}/${stockfishTargetDepth} • Eval ${evalStr}${pvStr}`;
+          readoutEl.textContent = `SF 19 Lite • Depth ${dVal}/${stockfishTargetDepth} • Eval ${evalStr}${pvStr}`;
         }
       }
       if (line.startsWith('bestmove ')) {
@@ -900,7 +902,7 @@ function createClientJwtToken(user) {
   return `${header}.${payload}.${sig}`;
 }
 
-function handleStaticFallback(url, options = {}) {
+async function handleStaticFallback(url, options = {}) {
   const cleanUrl = url.split('?')[0];
   const method = (options.method || 'GET').toUpperCase();
   const body = options.body ? JSON.parse(options.body) : {};
@@ -1218,7 +1220,7 @@ function handleStaticFallback(url, options = {}) {
           }
         : gameMode === 'local'
         ? { avatar: pColor === 'w' ? '♚' : '♔', name: 'Player 2 (FIDE Rated)', rating: state.user?.rating || 1400 }
-        : { avatar: '🤖', name: 'Stockfish 16.1 AI', rating: thinkInfo.rating || 3000 };
+        : { avatar: '🤖', name: 'Stockfish 19 Lite AI', rating: thinkInfo.rating || 3000 };
     let bottomPlayer = {
       avatar: pColor === 'w' ? '♔' : '♚',
       name: state.user?.username || 'Allen Stewart',
@@ -1306,8 +1308,20 @@ function handleStaticFallback(url, options = {}) {
     let aiMove = null;
     // Opponent goes next automatically after the player's move (or when triggered on Black's turn)
     if (!c.isGameOver() && state.mode !== 'local' && (playerMove || c.turn() === 'b')) {
-      const best = computeStaticEngineMove(c, body.aiThinkSeconds || state.aiThinkSeconds || 3);
-      if (best) aiMove = c.move(best);
+      const searchFen = c.fen();
+      const searchAbortId = state.aiThinkAbortId;
+      try {
+        const best = await getStockfishMove(c, stockfishSkillLevel);
+        if (STATIC_FALLBACK_STATE.arenaChess !== c || c.fen() !== searchFen ||
+            state.aiThinkAbortId !== searchAbortId || state.arenaGame?.isGameOver) {
+          throw new Error('The game changed while Stockfish was thinking.');
+        }
+        if (best) aiMove = c.move(best);
+      } catch (error) {
+        if (playerMove && STATIC_FALLBACK_STATE.arenaChess === c && c.fen() === searchFen &&
+            state.aiThinkAbortId === searchAbortId && !state.arenaGame?.isGameOver) c.undo();
+        throw error;
+      }
     }
     const isOver = c.isGameOver();
     let matchPayload = {};
@@ -1788,7 +1802,14 @@ const STATIC_HOST =
   (window.location.hostname.includes('canplaychess.com') || window.location.hostname.includes('github.io'));
 
 async function apiFetch(endpoint, options = {}) {
+  const arenaStart = endpoint === '/api/arena/start';
+  const requiresBackend = endpoint.startsWith('/api/learning/') || endpoint.startsWith('/api/arena/') && (
+    arenaStart
+      ? Boolean(options.body && JSON.parse(options.body).engine === 'learned')
+      : state.arenaGame?.engine === 'learned'
+  );
   if (STATIC_HOST) {
+    if (requiresBackend) throw new Error('The experimental learning AI requires the local server.');
     return handleStaticFallback(endpoint, options);
   }
   const headers = {
@@ -1807,6 +1828,7 @@ async function apiFetch(endpoint, options = {}) {
     const response = await fetch(bustedUrl, { ...options, headers });
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
+      if (requiresBackend) throw new Error('The local learning AI server is unavailable.');
       return handleStaticFallback(endpoint, options);
     }
     const data = await response.json().catch(() => ({}));
@@ -1815,6 +1837,7 @@ async function apiFetch(endpoint, options = {}) {
     }
     return data;
   } catch (err) {
+    if (requiresBackend) throw err;
     if (
       err.message &&
       !err.message.includes('Failed to fetch') &&
@@ -2789,7 +2812,86 @@ function loadAdminData() {
   loadApiSpecification();
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+let learningGeneration = 0;
+let learningTask = Promise.resolve();
+
+function stopLearningGame() {
+  learningGeneration++;
+  const status = document.getElementById('learningStatus');
+  if (status) status.textContent = 'Learning stopped.';
+}
+
+function renderLearningBoard(chess, lastMove) {
+  const board = document.getElementById('learningBoard');
+  board.replaceChildren();
+  chess.board().forEach((row, rowIndex) => {
+    row.forEach((piece, colIndex) => {
+      const square = document.createElement('div');
+      const name = `${'abcdefgh'[colIndex]}${8 - rowIndex}`;
+      square.className = `square ${(rowIndex + colIndex) % 2 ? 'dark' : 'light'}`;
+      if (lastMove && (lastMove.from === name || lastMove.to === name)) square.classList.add('last-move');
+      if (piece) {
+        const pieceElement = document.createElement('div');
+        pieceElement.className = 'piece';
+        pieceElement.innerHTML = PIECE_SVGS[`${piece.color}${piece.type.toUpperCase()}`];
+        square.appendChild(pieceElement);
+      }
+      board.appendChild(square);
+    });
+  });
+}
+
+function startLearningGame() {
+  stopLearningGame();
+  const generation = learningGeneration;
+  const previousTask = learningTask;
+  const chess = new Chess();
+  const status = document.getElementById('learningStatus');
+  const positions = document.getElementById('learningPositions');
+  positions.textContent = '';
+  status.textContent = 'Starting game...';
+  renderLearningBoard(chess, null);
+  learningTask = (async () => {
+    await previousTask;
+    while (generation === learningGeneration && !chess.isGameOver()) {
+      status.textContent = 'Stockfish is teaching the Learning AI...';
+      const teacherMove = await getStockfishMove(chess, 20);
+      if (generation !== learningGeneration) return;
+      const core = window.CanPlayChessLearning;
+      const saved = localStorage.getItem('canplaychess_learning_model_v1');
+      const model = saved === null ? core.createModel() : core.validateModel(JSON.parse(saved));
+      const choice = core.chooseMove(chess, model);
+      core.trainExample(model, chess, teacherMove);
+      model.positions += 1;
+      localStorage.setItem('canplaychess_learning_model_v1', JSON.stringify(model));
+      const learnedMove = chess.move(choice);
+      if (!learnedMove) throw new Error('The learning AI returned an invalid move.');
+      positions.textContent = `Training positions: ${model.positions}`;
+      status.textContent = `Learning AI played ${learnedMove.san}.`;
+      renderLearningBoard(chess, learnedMove);
+      if (chess.isGameOver()) break;
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      if (generation !== learningGeneration) return;
+      status.textContent = 'Stockfish is thinking...';
+      const stockfishMove = await getStockfishMove(chess, 20);
+      if (generation !== learningGeneration) return;
+      const reply = chess.move(stockfishMove);
+      if (!reply) throw new Error('Stockfish returned an invalid move.');
+      status.textContent = `Stockfish played ${reply.san}.`;
+      renderLearningBoard(chess, reply);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+    if (generation === learningGeneration) {
+      status.textContent = chess.isCheckmate()
+        ? `Checkmate. ${chess.turn() === 'w' ? 'Stockfish' : 'Learning AI'} wins.`
+        : 'Game over: draw.';
+    }
+  })().catch((error) => {
+    if (generation === learningGeneration) status.textContent = `Learning stopped: ${error.message}`;
+  });
+}
+
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
@@ -2863,6 +2965,8 @@ function navigateTo(viewName, updateHash = true) {
     }
   });
 
+  const previousView = AppState.currentView;
+  if (previousView === 'learn' && viewName !== 'learn') stopLearningGame();
   AppState.currentView = viewName;
   if (updateHash && !window.location.hash.includes('google')) {
     window.location.hash = viewName;
@@ -2894,6 +2998,10 @@ function navigateTo(viewName, updateHash = true) {
   if (viewName === 'play-ai') {
     state.hideSearchIconOnArena = true;
     showBoardAfterPlayerMatched(false);
+  }
+  if (viewName === 'learn') {
+    showBoardAfterPlayerMatched(false);
+    if (previousView !== 'learn') startLearningGame();
   }
   if (viewName === 'arena' || viewName === 'board') {
     showBoardAfterPlayerMatched(true);
@@ -3545,7 +3653,7 @@ function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
     `⏳ ${oppTitle} (⚪ White) stopping for 5s before 1st move (${rem}s — not part of match timer)...`
   );
 
-  const iv = setInterval(() => {
+  const iv = setInterval(async () => {
     if (
       state.aiThinkAbortId !== abortId ||
       state.chess.history().length > 0 ||
@@ -3578,8 +3686,21 @@ function scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, abortId) {
     if (state.aiThinkAbortId !== abortId || state.chess.history().length > 0 || state.chess.isGameOver()) {
       return;
     }
-    const whiteBest =
-      computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+    const searchFen = state.chess.fen();
+    let whiteBest;
+    state.aiThinking = true;
+    try {
+      whiteBest = await getStockfishMove(state.chess, stockfishSkillLevel);
+    } catch (error) {
+      if (state.aiThinkAbortId === abortId) {
+        console.error('Stockfish opening move failed:', error);
+        window.alert(error.message);
+      }
+      return;
+    } finally {
+      if (state.aiThinkAbortId === abortId) state.aiThinking = false;
+    }
+    if (state.aiThinkAbortId !== abortId || state.chess.fen() !== searchFen || state.arenaGame?.isGameOver) return;
     if (whiteBest) {
       const wMove = state.chess.move({
         from: whiteBest.from,
@@ -3677,6 +3798,7 @@ async function startNewBackendArenaGame(options = {}) {
       method: 'POST',
       body: JSON.stringify({
         mode: state.mode,
+        engine: options.engine || 'default',
         aiDifficulty: state.aiDifficulty,
         aiThinkSeconds: state.aiThinkSeconds,
         playerColor: prefColor,
@@ -3701,14 +3823,17 @@ async function startNewBackendArenaGame(options = {}) {
       state.arenaGameId = data.game.gameId;
       updatePlayerBars();
     }
-    const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
+    const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 19 Lite AI';
     if (prefColor === 'b' && state.chess.turn() === 'w' && state.mode !== 'local') {
       const myStartAbortId = state.aiThinkAbortId;
       scheduleAiWhiteOpeningMoveIn10Sec(oppTitle, myStartAbortId);
     }
+    return true;
   } catch (err) {
     state.aiThinking = false;
     appendChatSystemMessage(`Error starting Arena game: ${err.message}`);
+    if (options.engine === 'learned') window.alert(err.message);
+    return false;
   }
 }
 window.startNewBackendArenaGame = startNewBackendArenaGame;
@@ -4074,6 +4199,10 @@ async function executeMove(from, to, promotion = 'q') {
   }
 
   // Send move to Backend Play Arena (White moves 1st, Black goes 2nd)
+  let myAbortId;
+  let fenBeforeMove;
+  let previewFen;
+  let moveSubmitted = false;
   try {
     if (!state.opponentPicked && !state.activeOnlinePerson) {
       const aiEloVal =
@@ -4081,20 +4210,21 @@ async function executeMove(from, to, promotion = 'q') {
         3000;
       state.mode = 'ai';
       state.opponentPicked = true;
-      state.activeOnlinePerson = { name: 'Stockfish 16.1 AI', rating: aiEloVal, tc: state.timeControl || '15|10' };
+      state.activeOnlinePerson = { name: 'Stockfish 19 Lite AI', rating: aiEloVal, tc: state.timeControl || '15|10' };
       if (state.arenaGame) {
-        state.arenaGame.topPlayer = { avatar: '🤖', name: 'Stockfish 16.1 AI', rating: aiEloVal };
+        state.arenaGame.topPlayer = { avatar: '🤖', name: 'Stockfish 19 Lite AI', rating: aiEloVal };
       }
       updatePlayerBars();
     }
     state.aiThinkAbortId += 1;
-    const myAbortId = state.aiThinkAbortId;
+    myAbortId = state.aiThinkAbortId;
     const maxClock = state.initialSeconds || 900;
-    const fenBeforeMove = state.chess.fen();
+    fenBeforeMove = state.chess.fen();
 
     // 1. Show player's move on the board immediately
     const previewMove = state.chess.move({ from, to, promotion });
     if (previewMove) {
+      previewFen = state.chess.fen();
       state.lastMove = { from, to };
       if (typeof window.broadcastLiveMultiplayerEvent === 'function') {
         window.broadcastLiveMultiplayerEvent({
@@ -4247,6 +4377,7 @@ async function executeMove(from, to, promotion = 'q') {
         aiThinkSeconds: activeThinkSecs
       })
     });
+    moveSubmitted = true;
 
     if (state.aiThinkAbortId !== myAbortId) return;
     state.aiThinking = false;
@@ -4289,8 +4420,16 @@ async function executeMove(from, to, promotion = 'q') {
       }
     }
   } catch (err) {
-    state.aiThinking = false;
-    renderBoard();
+    if (state.aiThinkAbortId === myAbortId) {
+      if (!moveSubmitted && previewFen && state.chess.fen() === previewFen) {
+        state.chess.undo();
+        state.lastMove = state.arenaGame?.lastMove || null;
+      }
+      state.aiThinking = false;
+      console.error('Unable to complete the move:', err);
+      window.alert(err.message);
+      renderBoard();
+    }
   }
 }
 
@@ -4412,7 +4551,7 @@ function syncRightSideMatchPlayerCards() {
     rightBottomAvatar.textContent = document.getElementById('bottomAvatar')?.textContent || '♔';
   }
   if (rightTopName) {
-    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || 'Stockfish 16.1 AI';
+    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || 'Stockfish 19 Lite AI';
   }
   if (rightBottomName) {
     rightBottomName.textContent = document.getElementById('bottomPlayerName')?.textContent || AppState.user?.username || 'You';
@@ -4435,7 +4574,7 @@ function updatePlayerBars() {
   const bottomAvatar = document.getElementById('bottomAvatar');
   const topRateBadge = document.getElementById('topPlayerRateBadge');
   const bottomRateBadge = document.getElementById('bottomPlayerRateBadge');
-  const isCasual = state.rateMode === 'casual';
+  const isCasual = state.rateMode === 'casual' || state.arenaGame?.engine === 'learned';
   document.querySelectorAll('.rate-mode-btn').forEach((b) => {
     const active = b.dataset.rate === (isCasual ? 'casual' : 'rated');
     b.classList.toggle('active', active);
@@ -4453,13 +4592,13 @@ function updatePlayerBars() {
   bottomElo.textContent = isCasual ? `${myElo} FIDE (Unrated)` : `${myElo} FIDE`;
   bottomElo.classList.remove('hidden');
 
-  // Show "Stockfish 16.1 AI" on Top Player Bar by default until a specific person/AI is selected
+  // Show "Stockfish 19 Lite AI" on Top Player Bar by default until a specific person/AI is selected
   if (!state.opponentPicked && !state.activeOnlinePerson) {
     const aiEloVal =
       Number(document.getElementById('playAiRatingSlider')?.value || document.getElementById('playAiRatingInput')?.value) ||
       3000;
     if (topAvatar) topAvatar.textContent = '🤖';
-    topName.textContent = 'Stockfish 16.1 AI';
+    topName.textContent = 'Stockfish 19 Lite AI';
     if (topElo) {
       topElo.textContent = isCasual ? `${aiEloVal} FIDE (Unrated)` : `${aiEloVal} FIDE`;
       topElo.classList.remove('hidden');
@@ -4479,7 +4618,9 @@ function updatePlayerBars() {
       String(state.activeOnlinePerson.name || '').includes('Stockfish');
     if (topAvatar) topAvatar.textContent = isAiOpp ? '🤖' : state.playerColor === 'b' ? '♔' : '♚';
     topName.textContent = state.activeOnlinePerson.name;
-    if (topElo) topElo.textContent = isCasual ? `${state.activeOnlinePerson.rating || 3000} FIDE (Unrated)` : `${state.activeOnlinePerson.rating || 3000} FIDE`;
+    if (topElo) topElo.textContent = state.arenaGame?.engine === 'learned'
+      ? 'Unrated'
+      : isCasual ? `${state.activeOnlinePerson.rating || 3000} FIDE (Unrated)` : `${state.activeOnlinePerson.rating || 3000} FIDE`;
     syncRightSideMatchPlayerCards();
     return;
   }
@@ -4660,7 +4801,7 @@ function renderClocks() {
     rightBottomAvatar.textContent = document.getElementById('bottomAvatar')?.textContent || '♔';
   }
   if (rightTopName) {
-    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || state.activeOnlinePerson?.name || 'Stockfish 16.1 AI';
+    rightTopName.textContent = document.getElementById('topPlayerName')?.textContent || state.activeOnlinePerson?.name || 'Stockfish 19 Lite AI';
   }
   if (rightBottomName) {
     rightBottomName.textContent = AppState.user?.username || state.user?.username || document.getElementById('bottomPlayerName')?.textContent || 'You';
@@ -4916,7 +5057,7 @@ async function loadLeaderboard() {
       tbody.querySelectorAll('.leaderboard-player-link').forEach((link) => {
         link.addEventListener('click', (e) => {
           e.preventDefault();
-          const oppName = link.dataset.name || 'Stockfish 16.1 AI';
+          const oppName = link.dataset.name || 'Stockfish 19 Lite AI';
           const oppElo = Number(link.dataset.rating) || 1420;
           state.activeOnlinePerson = { name: oppName, rating: oppElo, tc: state.timeControl || '15|10' };
           state.opponentPicked = true;
@@ -4992,7 +5133,7 @@ async function checkLeaderboardAiEvery24Hours(isManual = false) {
     badgeEl.textContent = `🤖 AI Checked Every 24h • Verified ${verifiedDate} (${timeFormatted})`;
   }
   if (noticeEl) {
-    noticeEl.textContent = `✅ 24-Hour AI Leaderboard Check Complete (${verifiedDate} at ${timeFormatted}) — Stockfish 16.1 NNUE verified ${playerCount} rated players, W/D/L totals & ELO standings. Next automatic check in ${nextCheckHours}h (every 24 hours).`;
+    noticeEl.textContent = `✅ 24-Hour AI Leaderboard Check Complete (${verifiedDate} at ${timeFormatted}) — Stockfish 19 Lite NNUE verified ${playerCount} rated players, W/D/L totals & ELO standings. Next automatic check in ${nextCheckHours}h (every 24 hours).`;
     noticeEl.classList.remove('hidden');
   }
   if (isManual && btnEl) {
@@ -6276,7 +6417,7 @@ function renderOpenChallenges(challenges) {
         updatePlayerBars();
         resetAndStartClocks();
         renderBoard();
-        const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 16.1 AI';
+        const oppTitle = state.activeOnlinePerson?.name || data.game?.topPlayer?.name || 'Stockfish 19 Lite AI';
         showFideGameResultBanner(`🟢 Accepted Open Seek vs ${oppTitle} (${state.timeControl || '15|10'}) — Move any White piece to begin!`);
         appendChatSystemMessage(`🟢 Accepted game request vs ${oppTitle}!`);
       } catch (err) {
@@ -8429,7 +8570,26 @@ function initEventListeners() {
 
     // If it is the AI's turn (e.g. after flipping board to Black or on AI's turn), make the AI move immediately when "Go" is clicked!
     if (state.mode !== 'local' && !state.chess.isGameOver() && state.chess.turn() !== (state.playerColor || 'w') && !state.aiThinking) {
-      const aiBest = computeStaticEngineMove(state.chess, state.aiThinkSeconds || 3) || state.chess.moves({ verbose: true })[0];
+      if (state.arenaGame?.engine === 'learned') {
+        window.alert('The learning AI moves automatically after your move.');
+        return;
+      }
+      const searchFen = state.chess.fen();
+      const abortId = state.aiThinkAbortId;
+      let aiBest;
+      state.aiThinking = true;
+      try {
+        aiBest = await getStockfishMove(state.chess, stockfishSkillLevel);
+      } catch (error) {
+        if (state.aiThinkAbortId === abortId) {
+          console.error('Stockfish move failed:', error);
+          window.alert(error.message);
+        }
+        return;
+      } finally {
+        if (state.aiThinkAbortId === abortId) state.aiThinking = false;
+      }
+      if (state.aiThinkAbortId !== abortId || state.chess.fen() !== searchFen || state.arenaGame?.isGameOver) return;
       if (aiBest) {
         const moved = state.chess.move({ from: aiBest.from, to: aiBest.to, promotion: aiBest.promotion || 'q' });
         if (moved) {
@@ -8742,7 +8902,20 @@ function initEventListeners() {
     });
   });
 
+  const learnedOption = document.querySelector('#playAiEngineSelect option[value="learned"]');
+  if (learnedOption && !STATIC_HOST) learnedOption.disabled = false;
+  document.getElementById('playAiEngineSelect')?.addEventListener('change', (event) => {
+    const learned = event.target.value === 'learned';
+    document.getElementById('playAiStrengthBox')?.classList.toggle('hidden', learned);
+    document.getElementById('playAiSelectedRateBadge')?.classList.toggle('hidden', learned);
+  });
+
   document.getElementById('playAiGoBtn')?.addEventListener('click', async () => {
+    const engine = document.getElementById('playAiEngineSelect')?.value || 'default';
+    if (engine === 'learned' && STATIC_HOST) {
+      window.alert('The experimental learning AI requires the local server.');
+      return;
+    }
     const aiElo = Math.max(1000, Math.min(3000, Number(document.getElementById('playAiRatingInput')?.value) || selectedPlayAiElo || 3000));
     const tcSel = document.getElementById('playAiTimerSelect');
     let tc = tcSel?.value || state.timeControl || '15|10';
@@ -8771,25 +8944,31 @@ function initEventListeners() {
     }
 
     const aiTitle =
+      engine === 'learned' ? 'Experimental Learning AI (Unrated)' :
       aiElo >= 2800
-        ? `Stockfish 16.1 Super GM AI`
+        ? `Stockfish 19 Lite Super GM AI`
         : aiElo >= 2500
-        ? `Stockfish 16.1 GM AI`
+        ? `Stockfish 19 Lite GM AI`
         : aiElo >= 2200
-        ? `Stockfish 16.1 Master AI`
-        : `Stockfish 16.1 AI`;
+        ? `Stockfish 19 Lite Master AI`
+        : `Stockfish 19 Lite AI`;
 
     state.hideSearchIconOnArena = true;
     state.mode = 'ai';
+    if (engine === 'learned') state.rateMode = 'casual';
     state.opponentPicked = true;
     state.activeOnlinePerson = { name: aiTitle, rating: aiElo, tc };
     state.playerColor = chosenColor;
     state.boardOrientation = chosenColor;
     navigateTo('arena');
-    await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColor });
+    const started = await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColor, engine });
+    if (!started) {
+      if (engine === 'learned') navigateTo('play-ai');
+      return;
+    }
     showBoardAfterPlayerMatched(true);
     if (state.arenaGame) {
-      state.arenaGame.topPlayer = { avatar: '🤖', name: aiTitle, rating: aiElo };
+      state.arenaGame.topPlayer = { avatar: '🤖', name: aiTitle, rating: engine === 'learned' ? null : aiElo };
       state.arenaGame.bottomPlayer = {
         avatar: chosenColor === 'w' ? '♔' : '♚',
         name: AppState.user?.username || state.user?.username || 'You',
@@ -10023,6 +10202,8 @@ window.addEventListener('hashchange', () => {
 
 // Boot app on load
 window.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
+  document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   loadPublicRepairNotice();
   const rawHash = window.location.hash.replace('#', '');
   if (rawHash && rawHash !== 'home' && rawHash !== 'auth') {
