@@ -10412,6 +10412,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     learningGameSelect.appendChild(option);
   }
   learningGameSelect.addEventListener('change', startLearningGame);
+  document.getElementById('learningForwardBtn')?.addEventListener('click', () => {
+    const nextIndex = Math.min(learningGameSelect.selectedIndex + 1, learningGameSelect.options.length - 1);
+    if (nextIndex === learningGameSelect.selectedIndex) return;
+    learningGameSelect.selectedIndex = nextIndex;
+    startLearningGame();
+  });
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
