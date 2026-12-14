@@ -880,10 +880,7 @@ body:not(.is-admin) .admin-only {
           </div>
           <div id="learningBoard" class="chessboard theme-emerald" role="img" aria-label="Learning chessboard" style="width:100%;height:auto;aspect-ratio:1;"></div>
           <div class="learning-board-controls">
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-            <button type="button" class="btn btn-outline" id="learningBackToLearningBtn" onclick="if(window.navigateTo){window.navigateTo('learn',true);}">&lt; Back to learning</button>
-            <button type="button" class="btn btn-outline" id="learningBackBtn" onclick="if(window.navigateTo){window.navigateTo('arena',true);}">&lt; Back to the board</button>
-          </div>
+            <button type="button" class="btn btn-outline" id="learningBackBtn" style="margin-bottom:0.75rem;" onclick="if(window.navigateTo){window.navigateTo('arena',true);}">&lt; Back</button>
             <label for="learningGameSelect" class="field-label">Choose a lesson</label>
             <select id="learningGameSelect" class="input-select" style="margin-bottom:0.75rem;">
               <option value="">Stockfish suggestions</option>
