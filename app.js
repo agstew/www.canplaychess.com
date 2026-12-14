@@ -187,7 +187,7 @@ const STATIC_FALLBACK_STATE = {
     { id: 'u_seed_3', username: 'Judit_Tactics', email: 'judit@canplaychess.com', rating: 2735, fideId: '700070', fideVerified: true, fideTitle: 'GM (Grandmaster)', plan: 'noads_yearly', planName: '$59/yr No-Ads VIP', hasAds: false, wins: 15, draws: 4, losses: 4, gamesPlayed: 23 },
     { id: 'u_seed_4', username: 'Steelyman1', email: 'steelyman1@canplaychess.com', rating: 1406, fideId: '2048112', fideVerified: true, fideTitle: 'FIDE Rated Player', plan: 'noads_monthly', planName: '$7.99/mo No-Ads VIP', hasAds: false, wins: 8, draws: 1, losses: 4, gamesPlayed: 13 },
     { id: 'u_seed_5', username: 'viativena1', email: 'viativena1@canplaychess.com', rating: 1400, fideId: '2048119', fideVerified: true, fideTitle: 'FIDE Rated Player', plan: 'inside_monthly', planName: '$4.99/mo Inside Pass', hasAds: true, wins: 5, draws: 2, losses: 6, gamesPlayed: 13 },
-    { id: 'u_admin_allen', username: 'Allen Stewart', email: 'agstew1@gmail.com', rating: 1420, isAdmin: true, fideId: '88952442', fideVerified: true, fideTitle: '🏛️ FIDE Rated (Owner)', plan: 'owner_vip', planName: '👑 Owner / Admin VIP', hasAds: true, wins: 12, draws: 2, losses: 1, gamesPlayed: 15 }
+    { id: 'u_admin_allen', username: 'Allen Stewart', email: 'agstew1@gmail.com', rating: 1416, isAdmin: true, fideId: '88952442', fideVerified: true, fideTitle: '🏛️ FIDE Rated (Owner)', plan: 'owner_vip', planName: '👑 Owner / Admin VIP', hasAds: true, wins: 12, draws: 2, losses: 1, gamesPlayed: 15 }
   ],
   challenges: [
     { id: 'ch_seed_1', username: 'Steelyman1', email: 'steelyman1@canplaychess.com', rating: 1406, colorPref: 'w', boardTheme: 'emerald', timeControl: '15|10', timeLabel: '15 | 10' },
@@ -1031,13 +1031,13 @@ async function handleStaticFallback(url, options = {}) {
       email,
       authProvider: cleanProvider,
       database: 'MongoDB',
-      rating: isAdmin ? 1420 : 1400,
+      rating: isAdmin ? 1416 : 1400,
       isAdmin,
       fideVerified: true,
       fideId: generatedFideId,
       fideFederation: 'USA',
       fideTitle: isAdmin ? '🏛️ FIDE Rated (Owner)' : 'FIDE Rated Player',
-      fideStatusText: `FIDE Rated (${isAdmin ? '🏛️ FIDE Rated (Owner)' : 'FIDE Rated Player'} — #${generatedFideId}, ${isAdmin ? 1420 : 1400} FIDE ELO)`,
+      fideStatusText: `FIDE Rated (${isAdmin ? '🏛️ FIDE Rated (Owner)' : 'FIDE Rated Player'} — #${generatedFideId}, ${isAdmin ? 1416 : 1400} FIDE ELO)`,
       plan: isAdmin ? 'owner_vip' : 'free_ads',
       planName: isAdmin ? '👑 Owner / Admin VIP' : 'Free (With Ads)',
       hasAds: true,
@@ -1165,13 +1165,13 @@ async function handleStaticFallback(url, options = {}) {
       id: 'u_admin_allen',
       username: 'Allen Stewart',
       email: 'agstew1@gmail.com',
-      rating: 1420,
+      rating: 1416,
       isAdmin: true,
       fideVerified: true,
       fideId: '88952442',
       fideFederation: 'USA',
       fideTitle: '🏛️ FIDE Rated (Owner)',
-      fideStatusText: 'FIDE Rated (🏛️ FIDE Rated (Owner) — #88952442, 1420 FIDE ELO)',
+      fideStatusText: 'FIDE Rated (🏛️ FIDE Rated (Owner) — #88952442, 1416 FIDE ELO)',
       plan: 'owner_vip',
       planName: '👑 Owner / Admin VIP',
       hasAds: true,
@@ -1273,7 +1273,7 @@ async function handleStaticFallback(url, options = {}) {
     let bottomPlayer = {
       avatar: pColor === 'w' ? '♔' : '♚',
       name: state.user?.username || 'Allen Stewart',
-      rating: state.user?.rating || 1420
+      rating: state.user?.rating || 1416
     };
 
     if (cleanUrl === '/api/challenges/accept' && body.challengeId) {
@@ -2148,7 +2148,7 @@ function setSession(token, user, { keepHome = false } = {}) {
       user.username = savedName.name;
     }
     user.nameChangeCount = playerNameChangesUsed(user);
-    user.rating = Math.max(1400, Number(user.rating) || 1400);
+    user.rating = Number(user.rating) || 1416;
     user.fideVerified = true;
     user.fideId = user.fideId || '88952442';
     user.fideTitle = user.fideTitle || 'FIDE Rated Player';
@@ -4678,7 +4678,7 @@ function syncRightSideMatchPlayerCards() {
     rightTopElo.textContent = document.getElementById('topPlayerElo')?.textContent || '3000 FIDE';
   }
   if (rightBottomElo) {
-    const clientRating = AppState.user?.rating || state.user?.rating || 1420;
+    const clientRating = AppState.user?.rating || state.user?.rating || 1416;
     rightBottomElo.textContent = document.getElementById('bottomPlayerElo')?.textContent || `${clientRating} FIDE`;
   }
 }
@@ -4703,7 +4703,7 @@ function updatePlayerBars() {
   if (!topName || !bottomName) return;
 
   const myName = (state.user && state.user.username) || (AppState.user && AppState.user.username) || 'Ace1';
-  const myElo = (state.user && state.user.rating) || (AppState.user && AppState.user.rating) || 1420;
+  const myElo = (state.user && state.user.rating) || (AppState.user && AppState.user.rating) || 1416;
 
   bottomAvatar.textContent = state.playerColor === 'b' ? '♚' : '♔';
   bottomName.textContent = myName;
@@ -4928,7 +4928,7 @@ function renderClocks() {
     rightTopElo.textContent = document.getElementById('topPlayerElo')?.textContent || '3000 FIDE';
   }
   if (rightBottomElo) {
-    const clientRating = AppState.user?.rating || state.user?.rating || 1420;
+    const clientRating = AppState.user?.rating || state.user?.rating || 1416;
     rightBottomElo.textContent = document.getElementById('bottomPlayerElo')?.textContent || `${clientRating} FIDE`;
   }
 
@@ -5902,7 +5902,7 @@ async function registerAndPlayTournamentMatch(tournamentIdOrGameKey) {
       startRes.game.bottomPlayer = {
         avatar: '♔',
         name: state.user?.username || 'Allen Stewart',
-        rating: state.user?.rating || 1420
+        rating: state.user?.rating || 1416
       };
       syncFromBackendArena(startRes.game);
       state.playerColor = 'w';
@@ -6303,7 +6303,7 @@ async function loadAdminOverview() {
           u.isAdmin === true ||
           ADMIN_USER_SET.has(unameLower) ||
           ADMIN_USER_SET.has(uemailLower);
-        const effRating = u.rating || (isOwnerRow ? 1420 : 1400);
+        const effRating = u.rating || (isOwnerRow ? 1416 : 1400);
         const effFideId = u.fideId || (isOwnerRow ? '88952442' : '1503014');
         const effPlan = isOwnerRow && (!u.plan || u.plan === 'free_ads') ? 'owner_vip' : (u.plan || 'free_ads');
         const isMonthlyRow = effPlan === 'noads_monthly' || effPlan === 'inside_monthly';
@@ -7796,7 +7796,7 @@ function initEventListeners() {
         data.game.bottomPlayer = {
           avatar: '♔',
           name: state.user?.username || 'Allen Stewart',
-          rating: state.user?.rating || 1420
+          rating: state.user?.rating || 1416
         };
         syncFromBackendArena(data.game);
         state.playerColor = 'w';
@@ -7844,7 +7844,7 @@ function initEventListeners() {
     const paCardBtn = document.getElementById('paCasualToggleBtn');
     const aiRateBadge = document.getElementById('aiSearchRateModeBadge');
     const matchedMeta = document.getElementById('aiSearchMatchedPlayerMeta');
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
     const minElo = Math.max(100, myElo - 100);
     const maxElo = Math.min(3000, myElo + 150);
     const rangeLabel = document.getElementById('aiSearchRangeLabel');
@@ -7968,7 +7968,7 @@ function initEventListeners() {
       leftBox.classList.remove('cpc-search-stopped');
     }
     const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
     const minElo = Math.max(100, myElo - 100);
     const maxElo = Math.min(3000, myElo + 150);
 
@@ -8499,7 +8499,7 @@ function initEventListeners() {
       await startNewBackendArenaGame({ forceNew: true });
       if (state.arenaGame) {
         state.arenaGame.topPlayer = { avatar: chosenColor === 'w' ? '♚' : '♔', name: oppName, rating: oppElo };
-        state.arenaGame.bottomPlayer = { avatar: chosenColor === 'w' ? '♔' : '♚', name: AppState.user?.username || 'Allen Stewart', rating: AppState.user?.rating || 1420 };
+        state.arenaGame.bottomPlayer = { avatar: chosenColor === 'w' ? '♔' : '♚', name: AppState.user?.username || 'Allen Stewart', rating: AppState.user?.rating || 1416 };
         state.playerColor = chosenColor;
         state.boardOrientation = chosenColor;
         updatePlayerBars();
@@ -8892,7 +8892,7 @@ function initEventListeners() {
     renderBoard();
     renderClocks();
     if (chosenColorCode !== 'b') {
-      const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+      const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
       showFideGameResultBanner(
         `🤖 AI Matched Player: ${matchedOpp.name} (${matchedOpp.rating} ELO • within ${myElo - 100}–${myElo + 150}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} — Move your ⚪ White pieces first!`
       );
@@ -10338,7 +10338,7 @@ function handleIncomingLiveMpEvent(msg) {
       window.renderEveryoneMatchmakingLists();
     }
     const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1420);
+    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
     const minElo = Math.max(100, myElo - 100);
     const maxElo = Math.min(3000, myElo + 150);
     const pName = String(msg.person.name || '').trim();
