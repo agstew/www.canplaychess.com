@@ -836,6 +836,26 @@ function computeFideRatingUpdate(ratingA, ratingB, scoreA, gamesPlayedA = 0) {
   return { newRatingA, deltaA };
 }
 
+function saveStaticRating(user) {
+  localStorage.setItem(`canplaychess_static_rating_${user.id}`, JSON.stringify({
+    rating: user.rating,
+    wins: Number(user.wins) || 0,
+    draws: Number(user.draws) || 0,
+    losses: Number(user.losses) || 0
+  }));
+}
+
+function restoreStaticRating(user) {
+  const saved = localStorage.getItem(`canplaychess_static_rating_${user.id}`);
+  if (saved) {
+    const { rating, wins, draws, losses } = JSON.parse(saved);
+    if (![rating, wins, draws, losses].every(Number.isFinite)) {
+      throw new Error('Saved site rating is invalid.');
+    }
+    Object.assign(user, { rating, wins, draws, losses });
+  }
+}
+
 function recordStaticFideMatchResult(result, reason) {
   const currentUser = state.user || STATIC_FALLBACK_STATE.users[0];
   const myOldRating = Math.max(1400, Number(currentUser.rating) || 1400);
@@ -867,6 +887,7 @@ function recordStaticFideMatchResult(result, reason) {
     draws: (currentUser.draws || 0) + (result === 'draw' ? 1 : 0),
     losses: (currentUser.losses || 0) + (result === 'loss' ? 1 : 0)
   };
+  saveStaticRating(updatedUser);
 
   const matchRecord = {
     id: 'm_' + Date.now(),
@@ -1024,6 +1045,7 @@ async function handleStaticFallback(url, options = {}) {
       draws: isAdmin ? 2 : 0,
       losses: isAdmin ? 1 : 0
     };
+    restoreStaticRating(user);
 
     if (typeof localStorage !== 'undefined') {
       try {
@@ -1161,9 +1183,9 @@ async function handleStaticFallback(url, options = {}) {
       user.isAdmin = true;
       user.plan = 'owner_vip';
       user.planName = '👑 Owner / Admin VIP';
-      user.rating = Math.max(1420, Number(user.rating) || 1420);
       user.fideId = user.fideId || '88952442';
     }
+    restoreStaticRating(user);
     return { token: createClientJwtToken(user), user, message: `Signed in — Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})` };
   }
   if (cleanUrl === '/api/auth/me') {
@@ -1514,6 +1536,7 @@ async function handleStaticFallback(url, options = {}) {
       fideVerified: true,
       fideId
     };
+    saveStaticRating(updatedUser);
     return {
       token: state.token || 'static_jwt_token',
       user: updatedUser,
@@ -1555,6 +1578,9 @@ async function handleStaticFallback(url, options = {}) {
     };
   }
   if (cleanUrl === '/api/arena/resign') {
+    if (!state.arenaGame?.fen || state.arenaGame.isGameOver) {
+      throw new Error('Start a game before resigning.');
+    }
     const { updatedUser, matchRecord } = recordStaticFideMatchResult('loss', 'Resignation');
     return {
       user: updatedUser,
@@ -2129,7 +2155,6 @@ function setSession(token, user, { keepHome = false } = {}) {
     if (isCurrentUserAdmin(user)) {
       user.isAdmin = true;
       user.role = 'admin';
-      user.rating = Math.max(1420, Number(user.rating) || 1420);
       if (!user.plan || user.plan === 'free_ads') {
         user.plan = 'owner_vip';
         user.planName = '👑 Owner / Admin VIP';
@@ -9443,6 +9468,7 @@ function initEventListeners() {
       AppState.user.rating = ratingVal;
       state.user = AppState.user;
       localStorage.setItem(USER_KEY, JSON.stringify(AppState.user));
+      saveStaticRating(AppState.user);
       applyAuthUI(AppState.user);
     }
     updatePlayerBars();
