@@ -90,6 +90,27 @@ const PIECE_SVGS = {
   bK: `<svg viewBox="0 0 45 45"><g fill="#1e242b" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>`
 };
 
+let activePieceStyle = 'classic';
+function boardPieceSvg(key) {
+  const svg = PIECE_SVGS[key] || '';
+  if (activePieceStyle === 'classic') return svg;
+  if (activePieceStyle === 'modern') {
+    const symbols = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' };
+    const fill = key[0] === 'w' ? '#ffffff' : '#1e242b';
+    const stroke = key[0] === 'w' ? '#0b1120' : '#ffffff';
+    return `<svg viewBox="0 0 45 45"><text x="22.5" y="36" text-anchor="middle" font-size="38" fill="${fill}" stroke="${stroke}" stroke-width="0.7">${symbols[key[1]] || ''}</text></svg>`;
+  }
+  const palettes = {
+    wood: { w: ['#f3d9a8', '#49301e'], b: ['#754424', '#fff0d6'] },
+    gold: { w: ['#e7b73e', '#573600'], b: ['#bac5d2', '#263344'] },
+    blue: { w: ['#2563eb', '#ffffff'], b: ['#dc2626', '#ffffff'] }
+  };
+  const palette = palettes[activePieceStyle]?.[key[0]];
+  if (!palette) return svg;
+  return svg.replace(/#ffffff|#1e242b/gi, palette[0])
+    .replace(/#0b1120|#f8fafc/gi, palette[1]);
+}
+
 // Pre-rendered SVG Image cache for HTML5 Canvas FIDE TV Broadcast Player (lazily populated when FIDE TV is drawn)
 const CANVAS_PIECE_IMAGES = {};
 function ensureCanvasPieceImagesLoaded() {
@@ -2126,6 +2147,7 @@ function setSession(token, user, { keepHome = false } = {}) {
     localStorage.removeItem(USER_KEY);
   }
   updateAuthUI({ keepHome });
+  window.restoreGameBoardPreferences?.(user);
   if (token) {
     connectSocket();
     loadOpenChallenges();
@@ -3920,7 +3942,7 @@ function renderBoard() {
         const key = `${piece.color}${piece.type.toUpperCase()}`;
         const pieceDiv = document.createElement('div');
         pieceDiv.className = 'piece';
-        pieceDiv.innerHTML = PIECE_SVGS[key] || '';
+        pieceDiv.innerHTML = boardPieceSvg(key);
         sqDiv.appendChild(pieceDiv);
       }
 
@@ -3972,7 +3994,7 @@ function renderBoard() {
           });
 
           const pieceKey = `${clickedPiece.color}${clickedPiece.type.toUpperCase()}`;
-          startBoardPointerDrag(e, sqName, PIECE_SVGS[pieceKey] || '');
+          startBoardPointerDrag(e, sqName, boardPieceSvg(pieceKey));
         } else {
           state.selectedSquare = null;
           state.legalMovesFromSelected = [];
@@ -4183,7 +4205,7 @@ function openPromotionModal(from, to, color) {
   ['q', 'r', 'b', 'n'].forEach((pType) => {
     const btn = document.createElement('button');
     btn.className = 'promo-btn';
-    btn.innerHTML = PIECE_SVGS[`${color}${pType.toUpperCase()}`];
+    btn.innerHTML = boardPieceSvg(`${color}${pType.toUpperCase()}`);
     btn.addEventListener('click', () => {
       overlay.classList.add('hidden');
       const pending = state.pendingPromotion;
@@ -6899,6 +6921,7 @@ function initEventListeners() {
   }
 
   let currentBoardSizePx = computeViewportBoardSize();
+  let preferredBoardSizePx = null;
 
   function syncBoardSizeBadge() {
     const wrap = document.getElementById('boardSquareWrap') || document.querySelector('.board-square-wrap');
@@ -6946,7 +6969,7 @@ function initEventListeners() {
   }
 
   function applyResponsiveBoardSize() {
-    applyCustomBoardSize(computeViewportBoardSize());
+    applyCustomBoardSize(preferredBoardSizePx || computeViewportBoardSize());
   }
   window.applyCustomBoardSize = applyCustomBoardSize;
   window.applyResponsiveBoardSize = applyResponsiveBoardSize;
@@ -8030,7 +8053,7 @@ function initEventListeners() {
         timeControl: state.timeControl || currentOnlinePageTc || '15|10',
         color: currentOnlinePageColor || '⚪ White',
         boardTheme: state.boardTheme || 'emerald',
-        boardSize: Number(localStorage.getItem('canplaychess_board_size')) || 360,
+        boardSize: currentBoardSizePx,
         soundMuted: Boolean(state.soundMuted)
       },
       currentView: AppState.currentView || 'players',
@@ -9214,6 +9237,103 @@ function initEventListeners() {
     handleOneTimePlayerNameSubmit('paPlayerNameInput', 'paPlayerNameError');
   });
 
+  let restoredPreferencesKey = null;
+  let previousPreferencesKey = null;
+  function gameBoardPreferencesKey(user) {
+    const identity = user?.id || user?.email;
+    return identity ? `cpc_game_board_preferences_v1:${encodeURIComponent(String(identity).toLowerCase())}` : null;
+  }
+
+  function applyGameBoardPreferences(prefs) {
+    applySelectedTimeControlEverywhere(prefs.timeControl);
+    currentOnlinePageColor = prefs.color;
+    const colorCode = prefs.color.includes('Black') ? 'b' : prefs.color.includes('Random') ? 'random' : 'w';
+    selectedPlayAiColor = colorCode;
+    const playerColor = document.getElementById('playerColorSelect');
+    if (playerColor) playerColor.value = colorCode;
+    document.querySelectorAll('.online-page-color-btn').forEach((button) => {
+      const active = button.dataset.color === prefs.color;
+      button.classList.toggle('active', active);
+      button.classList.toggle('btn-primary', active);
+      button.classList.toggle('btn-secondary', !active);
+    });
+    document.querySelectorAll('.play-ai-color-btn').forEach((button) => {
+      const active = button.dataset.color === colorCode;
+      button.classList.toggle('active', active);
+      button.classList.toggle('btn-primary', active);
+      button.classList.toggle('btn-secondary', !active);
+    });
+    EXTRA_ONLINE_PEOPLE.forEach((person) => { person.color = prefs.color; });
+    personColorOverrides.clear();
+
+    state.boardTheme = prefs.boardTheme;
+    activePieceStyle = prefs.pieceStyle || 'classic';
+    const pieceStyle = document.getElementById('paPieceStyleSelect');
+    if (pieceStyle) pieceStyle.value = activePieceStyle;
+    const board = document.getElementById('chessboard');
+    if (board) board.className = `chessboard theme-${prefs.boardTheme}`;
+    renderBoard();
+    ['boardThemeSelect', 'challengeBoardSelect', 'paBoardThemeSelect'].forEach((id) => {
+      const select = document.getElementById(id);
+      if (select) select.value = prefs.boardTheme;
+    });
+    preferredBoardSizePx = prefs.boardSize;
+    applyCustomBoardSize(prefs.boardSize);
+    state.soundMuted = prefs.soundMuted;
+    const soundButton = document.getElementById('soundToggleBtn');
+    if (soundButton) soundButton.textContent = prefs.soundMuted ? '🔇 Muted' : '🔊 Sound';
+    const hubSoundButton = document.getElementById('hubSoundToggleBtn');
+    if (hubSoundButton) hubSoundButton.textContent = prefs.soundMuted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+    const values = {
+      paColorSelect: prefs.color,
+      paBoardSizeSelect: String(prefs.boardSize),
+      paSoundSelect: prefs.soundMuted ? 'off' : 'on'
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const element = document.getElementById(id);
+      if (element) element.value = value;
+    }
+    const [mins, inc] = prefs.timeControl.split('|');
+    if (Number(mins) >= 1) document.getElementById('paCustomMins').value = mins;
+    document.getElementById('paCustomInc').value = inc;
+    renderOnlinePeopleDirectory();
+  }
+
+  window.restoreGameBoardPreferences = (user) => {
+    const key = gameBoardPreferencesKey(user);
+    if (key === restoredPreferencesKey) return;
+    restoredPreferencesKey = key;
+    if (!key) return;
+    try {
+      const raw = localStorage.getItem(key);
+      const switchingUsers = previousPreferencesKey && previousPreferencesKey !== key;
+      previousPreferencesKey = key;
+      if (!raw) {
+        if (switchingUsers) {
+          applyGameBoardPreferences({ timeControl: '15|10', color: '⚪ White', boardTheme: 'emerald', pieceStyle: 'classic', boardSize: 720, soundMuted: false });
+        }
+        return;
+      }
+      const prefs = JSON.parse(raw);
+      if (!prefs || !/^(?:\d{1,3})\|(?:\d{1,3})$/.test(prefs.timeControl) ||
+          !['⚪ White', '⚫ Black', '🌓 Random'].includes(prefs.color) ||
+          !['emerald', 'classic', 'midnight', 'blue', 'brown', 'mono', 'purple'].includes(prefs.boardTheme) ||
+          (prefs.pieceStyle !== undefined && !['classic', 'wood', 'gold', 'blue', 'modern'].includes(prefs.pieceStyle)) ||
+          ![360, 480, 560, 640, 720, 800].includes(prefs.boardSize) ||
+          typeof prefs.soundMuted !== 'boolean') {
+        throw new Error('Invalid saved game and board preferences.');
+      }
+      applyGameBoardPreferences(prefs);
+    } catch (error) {
+      console.error('Unable to restore game and board preferences:', error);
+      const notice = document.getElementById('playerAdminStatusNotice');
+      if (notice) {
+        notice.textContent = 'Unable to restore game and board preferences. Please save them again.';
+        notice.classList.remove('hidden');
+      }
+    }
+  };
+
   document.getElementById('paGamePrefsForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const tcVal = document.getElementById('paTimerSelect')?.value || '15|10';
@@ -9223,25 +9343,34 @@ function initEventListeners() {
     const ratingVal = Math.max(1400, Math.min(3000, Number(document.getElementById('paMyRatingInput')?.value) || 1400));
     const soundVal = document.getElementById('paSoundSelect')?.value || 'on';
 
-    if (tcVal !== 'custom') {
-      applySelectedTimeControlEverywhere(tcVal);
+    const key = gameBoardPreferencesKey(AppState.user);
+    const paNotice = document.getElementById('playerAdminStatusNotice');
+    if (!key) {
+      if (paNotice) {
+        paNotice.textContent = 'Sign in to save game and board preferences.';
+        paNotice.classList.remove('hidden');
+      }
+      return;
     }
-    currentOnlinePageColor = colVal;
-    EXTRA_ONLINE_PEOPLE.forEach((p) => {
-      p.color = colVal;
-    });
-    personColorOverrides.clear();
-
-    const boardEl = document.getElementById('chessboard');
-    if (boardEl) boardEl.className = `chessboard theme-${themeVal}`;
-    const mainThemeSel = document.getElementById('boardThemeSelect');
-    if (mainThemeSel) mainThemeSel.value = themeVal;
-
-    if (typeof window.applyCustomBoardSize === 'function') {
-      window.applyCustomBoardSize(sizeVal);
+    const prefs = {
+      timeControl: tcVal === 'custom' ? state.timeControl : tcVal,
+      color: colVal,
+      boardTheme: themeVal,
+      pieceStyle: document.getElementById('paPieceStyleSelect')?.value || 'classic',
+      boardSize: sizeVal,
+      soundMuted: soundVal === 'off'
+    };
+    try {
+      localStorage.setItem(key, JSON.stringify(prefs));
+    } catch (error) {
+      console.error('Unable to save game and board preferences:', error);
+      if (paNotice) {
+        paNotice.textContent = 'Unable to save game and board preferences in this browser.';
+        paNotice.classList.remove('hidden');
+      }
+      return;
     }
-
-    state.soundMuted = soundVal === 'off';
+    applyGameBoardPreferences(prefs);
     if (AppState.user) {
       AppState.user.rating = ratingVal;
       state.user = AppState.user;
@@ -9253,9 +9382,8 @@ function initEventListeners() {
     syncMyPlayerNameOneTimeUI();
     saveStateToMongoDB('Game & Board Preferences Saved', false);
 
-    const paNotice = document.getElementById('playerAdminStatusNotice');
     if (paNotice) {
-      paNotice.textContent = `✅ Saved Game & Board Preferences to MongoDB (${formatTcLabel(state.timeControl)}, ${colVal}, ${themeVal}, ${sizeVal}px, ${ratingVal} FIDE)!`;
+      paNotice.textContent = `✅ Saved game and board preferences in this browser (${formatTcLabel(state.timeControl)}, ${colVal}, ${themeVal}, ${sizeVal}px, ${ratingVal} rating).`;
       paNotice.classList.remove('hidden');
     }
   });
