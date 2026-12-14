@@ -4,6 +4,7 @@ import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
+import { explainLearningMove } from './learning-lesson.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
 
@@ -2841,10 +2842,6 @@ function loadAdminData() {
 let learningGeneration = 0;
 let learningTask = Promise.resolve();
 let learningChess = null;
-let learningLastMove = null;
-let learningTeaching = false;
-let learningBusy = false;
-let learningSelected = null;
 
 function updateLearningAccess() {
   const allowed = canUseLearning(AppState.user);
@@ -2860,39 +2857,21 @@ function updateLearningAccess() {
 
 function stopLearningGame() {
   learningGeneration++;
-  learningTeaching = false;
-  learningBusy = false;
-  learningSelected = null;
-  const promotion = document.getElementById('learningPromotionControl');
-  if (promotion) promotion.hidden = true;
-  if (learningChess) renderLearningBoard(learningChess, learningLastMove);
+  const teachButton = document.getElementById('learningTeach');
+  if (teachButton) teachButton.disabled = false;
   const status = document.getElementById('learningStatus');
   if (status) status.textContent = 'Learning stopped.';
 }
 
 function renderLearningBoard(chess, lastMove) {
-  learningLastMove = lastMove;
   const board = document.getElementById('learningBoard');
-  const focusedSquare = board.contains(document.activeElement) ? document.activeElement.dataset.square : null;
   board.replaceChildren();
-  const legalMoves = learningTeaching && learningSelected
-    ? chess.moves({ square: learningSelected, verbose: true })
-    : [];
   chess.board().forEach((row, rowIndex) => {
     row.forEach((piece, colIndex) => {
       const square = document.createElement('div');
       const name = `${'abcdefgh'[colIndex]}${8 - rowIndex}`;
       square.className = `square ${(rowIndex + colIndex) % 2 ? 'dark' : 'light'}`;
-      square.dataset.square = name;
       if (lastMove && (lastMove.from === name || lastMove.to === name)) square.classList.add('last-move');
-      if (learningTeaching) {
-        square.setAttribute('role', 'button');
-        square.tabIndex = 0;
-        const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-        square.setAttribute('aria-label', `${name}: ${piece ? `${piece.color === 'w' ? 'white' : 'black'} ${pieceNames[piece.type]}` : 'empty'}`);
-        if (learningSelected === name) square.classList.add('selected');
-        if (legalMoves.some((move) => move.to === name)) square.classList.add(piece ? 'legal-capture' : 'legal-move');
-      }
       if (piece) {
         const pieceElement = document.createElement('div');
         pieceElement.className = 'piece';
@@ -2902,7 +2881,6 @@ function renderLearningBoard(chess, lastMove) {
       board.appendChild(square);
     });
   });
-  if (learningTeaching && focusedSquare) board.querySelector(`[data-square="${focusedSquare}"]`)?.focus();
 }
 
 function startLearningGame() {
@@ -2917,6 +2895,7 @@ function startLearningGame() {
   learningChess = chess;
   const status = document.getElementById('learningStatus');
   const positions = document.getElementById('learningPositions');
+  document.getElementById('learningExplanation').textContent = '';
   positions.textContent = '';
   status.textContent = 'Starting game...';
   renderLearningBoard(chess, null);
@@ -2960,42 +2939,6 @@ function startLearningGame() {
   });
 }
 
-async function finishTeachingTurn(chess, generation) {
-  const status = document.getElementById('learningStatus');
-  if (chess.isGameOver()) {
-    status.textContent = chess.isCheckmate() ? 'Checkmate. Game over.' : 'Game over: draw.';
-    learningBusy = false;
-    return;
-  }
-  if (chess.turn() === 'b') {
-    status.textContent = 'Stockfish is thinking...';
-    const move = await getStockfishMove(chess, 20);
-    if (generation !== learningGeneration) return;
-    const reply = chess.move(move);
-    if (!reply) throw new Error('Stockfish returned an invalid move.');
-    renderLearningBoard(chess, reply);
-    if (chess.isGameOver()) {
-      status.textContent = chess.isCheckmate() ? 'Checkmate. Game over.' : 'Game over: draw.';
-      learningBusy = false;
-      return;
-    }
-    status.textContent = `Stockfish played ${reply.san}. Choose a white piece, then its destination.`;
-  } else {
-    status.textContent = 'Choose a white piece, then its destination.';
-  }
-  learningBusy = false;
-}
-
-function reportTeachingError(error) {
-  learningTeaching = false;
-  learningBusy = false;
-  learningSelected = null;
-  document.getElementById('learningPromotionControl').hidden = true;
-  renderLearningBoard(learningChess, learningLastMove);
-  document.getElementById('learningStatus').textContent = `Teaching stopped: ${error.message} Select Teach a Move to retry.`;
-  console.error('Unable to continue teaching:', error);
-}
-
 function startTeachingGame() {
   if (!canUseLearning(AppState.user)) {
     updateLearningAccess();
@@ -3004,68 +2947,38 @@ function startTeachingGame() {
   stopLearningGame();
   const generation = learningGeneration;
   const previousTask = learningTask;
-  if (!learningChess || learningChess.isGameOver()) {
-    learningChess = new Chess();
-    learningLastMove = null;
-  }
-  learningTeaching = true;
-  learningBusy = true;
-  document.getElementById('learningPromotionControl').hidden = false;
-  renderLearningBoard(learningChess, learningLastMove);
+  if (!learningChess) learningChess = new Chess();
   const chess = learningChess;
+  const status = document.getElementById('learningStatus');
+  const explanation = document.getElementById('learningExplanation');
+  const teachButton = document.getElementById('learningTeach');
+  if (chess.isGameOver()) {
+    status.textContent = 'Game over. Choose New game to start again.';
+    return;
+  }
+  teachButton.disabled = true;
+  status.textContent = 'Stockfish is finding a move...';
+  explanation.textContent = '';
   learningTask = (async () => {
     await previousTask;
     if (generation !== learningGeneration) return;
-    await finishTeachingTurn(chess, generation);
+    const suggestion = await getStockfishMove(chess, 20);
+    if (generation !== learningGeneration) return;
+    const move = chess.move(suggestion);
+    if (!move) throw new Error('Stockfish returned an invalid move.');
+    renderLearningBoard(chess, move);
+    explanation.textContent = explainLearningMove(chess, move);
+    status.textContent = chess.isGameOver()
+      ? `Stockfish suggests ${move.san}. Game over; choose New game to start again.`
+      : `Stockfish suggests ${move.san}. Choose Teach a Move for the next move.`;
+    teachButton.disabled = false;
   })().catch((error) => {
-    if (generation === learningGeneration) reportTeachingError(error);
+    if (generation === learningGeneration) {
+      teachButton.disabled = false;
+      status.textContent = `Unable to teach this move: ${error.message}`;
+      console.error('Unable to teach this move:', error);
+    }
   });
-}
-
-function teachLearningMove(square) {
-  if (!learningTeaching || learningBusy || !learningChess || learningChess.turn() !== 'w' ||
-      learningChess.isGameOver() || !canUseLearning(AppState.user)) return;
-  const chess = learningChess;
-  const status = document.getElementById('learningStatus');
-  const piece = chess.get(square);
-  if (piece?.color === 'w') {
-    learningSelected = square;
-    renderLearningBoard(chess, learningLastMove);
-    status.textContent = `Selected ${square}. Choose a highlighted destination.`;
-    return;
-  }
-  if (!learningSelected) {
-    status.textContent = 'Choose a white piece first.';
-    return;
-  }
-  const promotion = document.getElementById('learningPromotionSelect').value;
-  const move = chess.moves({ square: learningSelected, verbose: true })
-    .find((candidate) => candidate.to === square && (!candidate.promotion || candidate.promotion === promotion));
-  if (!move) {
-    status.textContent = 'Choose a white piece and a legal destination.';
-    return;
-  }
-  try {
-    const core = window.CanPlayChessLearning;
-    const saved = localStorage.getItem('canplaychess_learning_model_v1');
-    const model = saved === null ? core.createModel() : core.validateModel(JSON.parse(saved));
-    core.trainExample(model, chess, move);
-    model.positions += 1;
-    localStorage.setItem('canplaychess_learning_model_v1', JSON.stringify(model));
-    const played = chess.move(move);
-    if (!played) throw new Error('The chosen move could not be played.');
-    learningSelected = null;
-    learningBusy = true;
-    document.getElementById('learningPositions').textContent = `Training positions: ${model.positions}`;
-    renderLearningBoard(chess, played);
-    const generation = learningGeneration;
-    learningTask = finishTeachingTurn(chess, generation).catch((error) => {
-      if (generation === learningGeneration) reportTeachingError(error);
-    });
-  } catch (error) {
-    status.textContent = `Unable to teach this move: ${error.message}`;
-    console.error('Unable to teach this move:', error);
-  }
 }
 
 const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
@@ -10440,18 +10353,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
-  document.getElementById('learningBoard')?.addEventListener('click', (event) => {
-    const square = event.target.closest('[data-square]');
-    if (square) teachLearningMove(square.dataset.square);
-  });
-  document.getElementById('learningBoard')?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const square = event.target.closest('[data-square]');
-    if (square) {
-      event.preventDefault();
-      teachLearningMove(square.dataset.square);
-    }
-  });
   loadPublicRepairNotice();
   const rawHash = window.location.hash.replace('#', '');
   if (rawHash && rawHash !== 'home' && rawHash !== 'auth') {
