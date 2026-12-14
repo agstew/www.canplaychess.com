@@ -6206,17 +6206,17 @@ async function loadAdminOverview() {
           <td>
             <div style="display:flex;align-items:center;gap:0.4rem;">
               <strong class="elo-tag">${effRating} FIDE</strong>
-              <input type="number" class="input-text admin-elo-input" data-uid="${u.id}" value="${effRating}" min="100" max="3000" style="width:78px;padding:0.22rem 0.35rem;" />
+              <input type="number" class="input-text admin-elo-input" name="admin-rating-${escapeHTML(u.id)}" aria-label="Rating for ${escapeHTML(u.username)}" data-uid="${u.id}" value="${effRating}" min="100" max="3000" style="width:78px;padding:0.22rem 0.35rem;" />
             </div>
           </td>
           <td>
             <div style="display:flex;align-items:center;gap:0.4rem;">
               <span class="online-pill">#${escapeHTML(effFideId)}</span>
-              <input type="text" class="input-text admin-fide-input" data-uid="${u.id}" value="${escapeHTML(effFideId)}" placeholder="88952442" style="width:88px;padding:0.22rem 0.35rem;" />
+              <input type="text" class="input-text admin-fide-input" name="admin-fide-id-${escapeHTML(u.id)}" aria-label="FIDE ID for ${escapeHTML(u.username)}" data-uid="${u.id}" value="${escapeHTML(effFideId)}" placeholder="88952442" style="width:88px;padding:0.22rem 0.35rem;" />
             </div>
           </td>
           <td>
-            <select class="input-select admin-plan-select" data-uid="${u.id}" style="padding:0.25rem 0.4rem;">
+            <select class="input-select admin-plan-select" name="admin-plan-${escapeHTML(u.id)}" aria-label="Membership plan for ${escapeHTML(u.username)}" data-uid="${u.id}" style="padding:0.25rem 0.4rem;">
               <option value="owner_vip" ${effPlan === 'owner_vip' ? 'selected' : ''}>👑 Owner / Admin VIP (All Access)</option>
               <option value="noads_yearly" ${effPlan === 'noads_yearly' ? 'selected' : ''}>$59/yr No-Ads VIP</option>
               <option value="noads_monthly" ${effPlan === 'noads_monthly' ? 'selected' : ''}>$7.99/mo No-Ads VIP (3-Day Cancel)</option>
