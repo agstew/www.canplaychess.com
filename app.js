@@ -3028,6 +3028,24 @@ async function startLearningGame() {
   startTeachingGame();
 }
 
+function undoLearningMove() {
+  if (!canUseLearning(AppState.user)) {
+    updateLearningAccess();
+    return;
+  }
+  stopLearningGame();
+  const chess = learningChess;
+  const status = document.getElementById('learningStatus');
+  if (!chess || !chess.undo()) {
+    status.textContent = 'Already at the starting position.';
+    return;
+  }
+  const last = chess.history({ verbose: true }).at(-1) || null;
+  renderLearningBoard(chess, last);
+  document.getElementById('learningExplanation').textContent = '';
+  status.textContent = 'Went back one move. Choose Forward > or Move to continue.';
+}
+
 function startTeachingGame() {
   if (!canUseLearning(AppState.user)) {
     updateLearningAccess();
@@ -10492,14 +10510,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   learningGameSelect.addEventListener('change', startLearningGame);
   loadRemoteGrandmasterGames().catch(() => {});
-  const stepLearningGame = (delta) => {
-    const nextIndex = Math.min(Math.max(learningGameSelect.selectedIndex + delta, 0), learningGameSelect.options.length - 1);
-    if (nextIndex === learningGameSelect.selectedIndex) return;
-    learningGameSelect.selectedIndex = nextIndex;
-    startLearningGame();
-  };
-  document.getElementById('learningBackBtn')?.addEventListener('click', () => stepLearningGame(-1));
-  document.getElementById('learningForwardBtn')?.addEventListener('click', () => stepLearningGame(1));
+  document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
+  document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
