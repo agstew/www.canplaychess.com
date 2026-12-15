@@ -3433,6 +3433,7 @@ function CanPlayChessReactNavbar() {
     React.createElement(
       'div',
       { className: 'auth-controls user-bar' },
+      React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
       !user
         ? React.createElement(
             'button',
