@@ -2906,6 +2906,9 @@ function updateLearningAccess() {
   const notice = document.getElementById('learningAccessNotice');
   if (button) button.disabled = !allowed;
   if (notice) notice.hidden = allowed;
+  if (typeof window.syncPlayerAdminCasualUI === 'function') {
+    window.syncPlayerAdminCasualUI();
+  }
   if (!allowed && AppState.currentView === 'learn') {
     stopLearningGame();
     navigateTo(AppState.user ? 'player-admin' : 'home');
@@ -8003,9 +8006,19 @@ function initEventListeners() {
       paCardBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
     }
     if (paCardBtn) {
+      const canSwitchMode = canUseLearning(AppState.user || state.user);
+      paCardBtn.disabled = !canSwitchMode;
       paCardBtn.textContent = isCasual ? 'Switch to Rated' : 'Switch to Casual';
       paCardBtn.classList.toggle('btn-warning', isCasual);
       paCardBtn.classList.toggle('btn-primary', !isCasual);
+    }
+    const paSaveBtn = document.getElementById('paCasualSaveBtn');
+    if (paSaveBtn) {
+      paSaveBtn.disabled = !canUseLearning(AppState.user || state.user);
+    }
+    const paAccessNotice = document.getElementById('paCasualAccessNotice');
+    if (paAccessNotice) {
+      paAccessNotice.hidden = canUseLearning(AppState.user || state.user);
     }
     if (aiRateBadge) {
       aiRateBadge.textContent = isCasual ? '☕ Casual' : '🏛️ Rated';
@@ -8044,6 +8057,15 @@ function initEventListeners() {
   window.setGameRateMode = setGameRateMode;
 
   function togglePlayerAdminCasualBtn() {
+    if (!canUseLearning(AppState.user || state.user)) {
+      syncPlayerAdminCasualUI();
+      const paNotice = document.getElementById('playerAdminStatusNotice');
+      if (paNotice) {
+        paNotice.textContent = 'Requires Inside Arena ($39/year) or No-Ads VIP ($59/year) to switch between Rated and Casual.';
+        paNotice.classList.remove('hidden');
+      }
+      return;
+    }
     const nextMode = state.rateMode === 'casual' ? 'rated' : 'casual';
     setGameRateMode(nextMode);
     const paNotice = document.getElementById('playerAdminStatusNotice');
@@ -8056,6 +8078,34 @@ function initEventListeners() {
     }
   }
   window.togglePlayerAdminCasualBtn = togglePlayerAdminCasualBtn;
+
+  function savePlayerAdminCasualBtn() {
+    if (!canUseLearning(AppState.user || state.user)) {
+      syncPlayerAdminCasualUI();
+      const paNotice = document.getElementById('playerAdminStatusNotice');
+      if (paNotice) {
+        paNotice.textContent = 'Requires Inside Arena ($39/year) or No-Ads VIP ($59/year) to save Rated or Casual mode.';
+        paNotice.classList.remove('hidden');
+      }
+      return;
+    }
+    const cleanMode = state.rateMode === 'casual' ? 'casual' : 'rated';
+    try {
+      localStorage.setItem('canplaychess_rate_mode', cleanMode);
+    } catch {}
+    if (typeof window.saveStateToMongoDB === 'function') {
+      window.saveStateToMongoDB(`Player Admin: Save ${cleanMode} mode`, true);
+    }
+    const paNotice = document.getElementById('playerAdminStatusNotice');
+    if (paNotice) {
+      paNotice.textContent =
+        cleanMode === 'casual'
+          ? '✅ Saved game mode: Casual (Unrated).'
+          : '✅ Saved game mode: Rated (Uses your rating).';
+      paNotice.classList.remove('hidden');
+    }
+  }
+  window.savePlayerAdminCasualBtn = savePlayerAdminCasualBtn;
 
   // 🌐 Play Online People Directory Box & List (Registered, Wants a Game, Played a Match)
   let currentPeopleFilter = 'all';
