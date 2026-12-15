@@ -1204,6 +1204,7 @@ async function handleStaticFallback(url, options = {}) {
     }
     if (savedUser) {
       savedUser.rating = Math.max(1400, Number(savedUser.rating) || 1400);
+      correctStaleOwnerRating(savedUser);
       savedUser.fideVerified = true;
       savedUser.fideId = savedUser.fideId || '88952442';
       savedUser.fideTitle = savedUser.fideTitle || 'FIDE Rated Player';
@@ -2141,8 +2142,15 @@ const AppState = {
 };
 window.AppState = AppState;
 
+// Browsers still holding the owner's old stored 1420 must show the corrected 1416.
+function correctStaleOwnerRating(user) {
+  if (user && user.id === 'u_admin_allen' && user.rating === 1420) user.rating = 1416;
+  return user;
+}
+
 function setSession(token, user, { keepHome = false } = {}) {
   if (user) {
+    correctStaleOwnerRating(user);
     const nameKey = playerNameChangeKey(user);
     let savedName = storedPlayerNameChange(user);
     if (nameKey && localStorage.getItem('cpc_player_name_changed_once') === 'true') {
