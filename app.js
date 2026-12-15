@@ -3113,10 +3113,15 @@ const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', '
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function scrollAuthCardIntoView(authCard) {
   if (!authCard) return;
-  const header = document.querySelector('header.top-nav, header.navbar, header');
-  const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
-  authCard.style.scrollMarginTop = `${headerHeight + 16}px`;
-  authCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const doScroll = () => {
+    const header = document.querySelector('header.top-nav, header.navbar, header');
+    const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
+    authCard.style.scrollMarginTop = `${headerHeight + 16}px`;
+    authCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  doScroll();
+  requestAnimationFrame(doScroll);
+  setTimeout(doScroll, 120);
 }
 
 function navigateTo(viewName, updateHash = true) {
