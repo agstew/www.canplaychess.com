@@ -143,7 +143,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216visitorcount1" />
+  <link rel="modulepreload" href="./app.js?v=20261216paypal1" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -2630,7 +2630,7 @@ body:not(.is-admin) .admin-only {
           <div>
             <h3 style="margin:0;font-size:1rem;color:#fff;">Chess Lessons</h3>
             <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Learn chess one move at a time with Stockfish or grandmaster games.</p>
-            <p id="learningAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
+            <p id="learningAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires PayPal payment for Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
           </div>
           <button type="button" class="btn btn-primary btn-lg" id="playerAdminLearnBtn" data-route="learn" disabled>Learn</button>
         </div>
@@ -2641,7 +2641,7 @@ body:not(.is-admin) .admin-only {
             <span class="fide-badge">GAME MODE</span>
             <h3 style="margin:0.3rem 0 0;font-size:1rem;color:#fff;">Rated or Casual <span style="color:#fbbf24;font-size:1.15rem;font-weight:900;margin-left:0.45rem;">Required*</span></h3>
             <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;" id="paCasualDescriptionText">Rated games use your rating. Casual games are unrated.</p>
-            <p id="paCasualAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
+            <p id="paCasualAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires PayPal payment for Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
           </div>
           <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
             <span class="online-pill" id="paCasualCardBadge" style="font-size:0.85rem;font-weight:900;border:1.5px solid #34d399;color:#34d399;">🏛️ All Games: Rated</span>
@@ -2952,6 +2952,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216visitorcount1"></script>
+  <script type="module" src="./app.js?v=20261216paypal1"></script>
 </body>
 </html>

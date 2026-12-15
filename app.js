@@ -3,7 +3,7 @@
 import { Chess } from './vendor/chess.js';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
-import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
+import { canUseLearning } from './learning-access.mjs?v=20261215paypal1';
 import { explainLearningMove } from './learning-lesson.mjs';
 import { grandmasterGames } from './grandmaster-games.mjs?v=20261214gmdel1';
 import { formatSiteRating } from './site-rating.mjs';
@@ -1445,6 +1445,10 @@ async function handleStaticFallback(url, options = {}) {
       free_ads: 0
     };
     const amt = amountMap[plan] || 0;
+    const isOwner = state.user?.plan === 'owner_vip';
+    if (amt > 0 && !isOwner && !body.paypalPaid && !body.paypalOrderId) {
+      throw new Error('PayPal payment is required before activating a paid plan.');
+    }
     const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
     if (amt > 0) {
       STATIC_FALLBACK_STATE.payments.unshift({
