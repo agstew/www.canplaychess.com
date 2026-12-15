@@ -3448,17 +3448,21 @@ function CanPlayChessReactNavbar() {
     React.createElement(
       'div',
       { className: 'auth-controls user-bar' },
-      React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
       !user
         ? React.createElement(
-            'button',
-            {
-              type: 'button',
-              id: 'homeNavSignInBtn',
-              className: 'btn btn-primary',
-              onClick: (e) => handleTabClick(e, 'auth')
-            },
-            'Sign In / Register'
+            React.Fragment,
+            null,
+            React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                id: 'homeNavSignInBtn',
+                className: 'btn btn-primary',
+                onClick: (e) => handleTabClick(e, 'auth')
+              },
+              'Sign In / Register'
+            )
           )
         : React.createElement(
             React.Fragment,
