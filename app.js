@@ -3272,8 +3272,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
-  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
-  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' }
+  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' }
 ];
 
 function CanPlayChessReactNavbar() {
