@@ -3111,7 +3111,16 @@ function startTeachingGame() {
 const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
+function scrollAuthCardIntoView(authCard) {
+  if (!authCard) return;
+  const header = document.querySelector('header.top-nav, header.navbar, header');
+  const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
+  authCard.style.scrollMarginTop = `${headerHeight + 16}px`;
+  authCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function navigateTo(viewName, updateHash = true) {
+
   if (viewName === 'board') {
     viewName = 'arena';
   }
@@ -3200,7 +3209,7 @@ function navigateTo(viewName, updateHash = true) {
     const authCard = document.getElementById('homeAuthCard');
     authCard?.classList.remove('hidden');
     document.querySelector('.home-hero')?.classList.add('with-auth-open');
-    authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollAuthCardIntoView(authCard);
     return;
   }
   if (viewName === 'home') {
@@ -3319,42 +3328,6 @@ function CanPlayChessReactNavbar() {
     }
   };
 
-  const renderNavLink = (item, outside = false) => {
-    if (item.adminOnly && !adminAllowed) return null;
-    if (item.externalHref) {
-      return React.createElement(
-        'a',
-        {
-          key: item.route,
-          href: item.externalHref,
-          id: outside ? undefined : item.id,
-          className: 'nav-tab'
-        },
-        item.label
-      );
-    }
-    const isActive =
-      currentView === item.route ||
-      (currentView === 'board' && item.route === 'arena') ||
-      (currentView === 'online' && item.route === 'players');
-    return React.createElement(
-      'a',
-      {
-        key: item.route,
-        href: `?v=20261216z#${item.route}`,
-        id: outside ? undefined : item.id,
-        'data-route': item.route,
-        'data-tab': item.route,
-        className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-        onMouseDown: (e) => {
-          if (e.button === 0) handleTabClick(e, item.route);
-        },
-        onClick: (e) => handleTabClick(e, item.route)
-      },
-      item.label
-    );
-  };
-
   return React.createElement(
     React.Fragment,
     null,
@@ -3429,12 +3402,45 @@ function CanPlayChessReactNavbar() {
     React.createElement(
       'nav',
       { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
-      REACT_NAV_ITEMS.map((item) => renderNavLink(item))
+      REACT_NAV_ITEMS.map((item) => {
+        if (item.adminOnly && !adminAllowed) return null;
+        if (item.externalHref) {
+          return React.createElement(
+            'a',
+            {
+              key: item.route,
+              href: item.externalHref,
+              id: item.id,
+              className: 'nav-tab'
+            },
+            item.label
+          );
+        }
+        const isActive =
+          currentView === item.route ||
+          (currentView === 'board' && item.route === 'arena') ||
+          (currentView === 'online' && item.route === 'players');
+        return React.createElement(
+          'a',
+          {
+            key: item.route,
+            href: `?v=20261216z#${item.route}`,
+            id: item.id,
+            'data-route': item.route,
+            'data-tab': item.route,
+            className: `nav-tab${isActive ? ' active active-tab' : ''}`,
+            onMouseDown: (e) => {
+              if (e.button === 0) handleTabClick(e, item.route);
+            },
+            onClick: (e) => handleTabClick(e, item.route)
+          },
+          item.label
+        );
+      })
     ),
     React.createElement(
       'div',
       { className: 'auth-controls user-bar' },
-      ...REACT_NAV_ITEMS.map((item) => renderNavLink(item, true)),
       React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
       !user
         ? React.createElement(
@@ -7659,7 +7665,7 @@ function initEventListeners() {
       loginForm.classList.add('hidden');
     }
     setTimeout(() => {
-      authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      scrollAuthCardIntoView(authCard);
     }, 40);
   }
 
