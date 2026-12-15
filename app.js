@@ -3319,6 +3319,42 @@ function CanPlayChessReactNavbar() {
     }
   };
 
+  const renderNavLink = (item, outside = false) => {
+    if (item.adminOnly && !adminAllowed) return null;
+    if (item.externalHref) {
+      return React.createElement(
+        'a',
+        {
+          key: item.route,
+          href: item.externalHref,
+          id: outside ? undefined : item.id,
+          className: 'nav-tab'
+        },
+        item.label
+      );
+    }
+    const isActive =
+      currentView === item.route ||
+      (currentView === 'board' && item.route === 'arena') ||
+      (currentView === 'online' && item.route === 'players');
+    return React.createElement(
+      'a',
+      {
+        key: item.route,
+        href: `?v=20261216z#${item.route}`,
+        id: outside ? undefined : item.id,
+        'data-route': item.route,
+        'data-tab': item.route,
+        className: `nav-tab${isActive ? ' active active-tab' : ''}`,
+        onMouseDown: (e) => {
+          if (e.button === 0) handleTabClick(e, item.route);
+        },
+        onClick: (e) => handleTabClick(e, item.route)
+      },
+      item.label
+    );
+  };
+
   return React.createElement(
     React.Fragment,
     null,
@@ -3393,45 +3429,12 @@ function CanPlayChessReactNavbar() {
     React.createElement(
       'nav',
       { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
-      REACT_NAV_ITEMS.map((item) => {
-        if (item.adminOnly && !adminAllowed) return null;
-        if (item.externalHref) {
-          return React.createElement(
-            'a',
-            {
-              key: item.route,
-              href: item.externalHref,
-              id: item.id,
-              className: 'nav-tab'
-            },
-            item.label
-          );
-        }
-        const isActive =
-          currentView === item.route ||
-          (currentView === 'board' && item.route === 'arena') ||
-          (currentView === 'online' && item.route === 'players');
-        return React.createElement(
-          'a',
-          {
-            key: item.route,
-            href: `?v=20261216z#${item.route}`,
-            id: item.id,
-            'data-route': item.route,
-            'data-tab': item.route,
-            className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-            onMouseDown: (e) => {
-              if (e.button === 0) handleTabClick(e, item.route);
-            },
-            onClick: (e) => handleTabClick(e, item.route)
-          },
-          item.label
-        );
-      })
+      REACT_NAV_ITEMS.map((item) => renderNavLink(item))
     ),
     React.createElement(
       'div',
       { className: 'auth-controls user-bar' },
+      ...REACT_NAV_ITEMS.map((item) => renderNavLink(item, true)),
       React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
       !user
         ? React.createElement(
