@@ -3396,7 +3396,7 @@ function CanPlayChessReactNavbar() {
               strokeLinecap: 'round'
             })
           ),
-          React.createElement('span', null, 'Can Play Chess')
+          React.createElement('span', null, 'You Can Play Chess')
         ),
         React.createElement('a', {
           className: 'brand-subtitle',
