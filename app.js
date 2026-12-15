@@ -3332,7 +3332,9 @@ function CanPlayChessReactNavbar() {
           href: 'https://canplaychess.com/',
           className: 'brand-logo',
           'aria-label': 'Can Play Chess — Home',
-          onClick: (e) => handleTabClick(e, 'home')
+          onClick: (e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) e.preventDefault();
+          }
         },
         React.createElement(
           'svg',
