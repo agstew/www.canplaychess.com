@@ -3033,7 +3033,7 @@ async function startLearningGame() {
   if (learningGame) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
   document.getElementById('learningExplanation').textContent = '';
   renderLearningBoard(learningChess, null);
-  startTeachingGame();
+  document.getElementById('learningStatus').textContent = 'Ready. Click Go to start.';
 }
 
 function undoLearningMove() {
@@ -10544,6 +10544,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
+  document.getElementById('learningGoBtn')?.addEventListener('click', startTeachingGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
   loadPublicRepairNotice();
   const rawHash = window.location.hash.replace('#', '');
