@@ -136,6 +136,7 @@ const state = {
   pendingTournamentPlay: null,
 
   mode: 'ai', // 'ai' | 'local' | 'online'
+  rateMode: localStorage.getItem('canplaychess_rate_mode') === 'casual' ? 'casual' : 'rated',
   arenaGameId: null,
   arenaGame: null,
   startingArenaGame: false,
