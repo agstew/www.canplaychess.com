@@ -3265,7 +3265,15 @@ window.navigateToRoute = navigateToRoute;
 // =========================================================
 // React 18 Navbar & View Switcher Component
 // =========================================================
-const REACT_NAV_ITEMS = [];
+const REACT_NAV_ITEMS = [
+  { id: 'tabBtnArena', route: 'arena', label: 'Play Arena' },
+  { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
+  { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
+  { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
+  { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
+  { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
+  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' }
+];
 
 function CanPlayChessReactNavbar() {
   const [snap, setSnap] = useState(() => ({
