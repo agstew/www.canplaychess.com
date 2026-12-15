@@ -1435,7 +1435,9 @@ async function handleStaticFallback(url, options = {}) {
       ...(state.user || STATIC_FALLBACK_STATE.users[0]),
       plan,
       planName,
-      hasAds
+      hasAds,
+      paypalPaid: Boolean(body.paypalPaid || body.paypalOrderId || state.user?.paypalPaid),
+      paypalSubscriptionId: body.paypalOrderId || state.user?.paypalSubscriptionId || null
     };
     const amountMap = {
       noads_yearly: 59.0,
@@ -3241,6 +3243,11 @@ function navigateTo(viewName, updateHash = true) {
   if (viewName === 'play-ai') {
     state.hideSearchIconOnArena = true;
     showBoardAfterPlayerMatched(false);
+  }
+  if (viewName === 'plans') {
+    if (typeof window.initPayPalSubscriptionButtons === 'function') {
+      window.initPayPalSubscriptionButtons();
+    }
   }
   if (viewName === 'learn') {
     showBoardAfterPlayerMatched(false);
@@ -7850,14 +7857,101 @@ function initEventListeners() {
     });
   });
 
+  let pendingPaypalPlan = 'inside_yearly';
+  let paypalButtonsRendered = false;
+  let paypalSdkLoading = false;
+
+  function renderPayPalButtonsIfReady() {
+    const container = document.getElementById('paypal-button-container-P-2Y94787741530484XNMQRFDY');
+    if (!container || paypalButtonsRendered || !window.paypal?.Buttons) return;
+    paypalButtonsRendered = true;
+    window.paypal.Buttons({
+      style: {
+        shape: 'rect',
+        color: 'gold',
+        layout: 'vertical',
+        label: 'subscribe'
+      },
+      createSubscription: function (data, actions) {
+        return actions.subscription.create({
+          plan_id: 'P-2Y94787741530484XNMQRFDY',
+          quantity: 1
+        });
+      },
+      onApprove: async function (data) {
+        const notice = document.getElementById('planUpdateNotice');
+        try {
+          const res = await apiFetch('/api/subscription/select', {
+            method: 'POST',
+            body: JSON.stringify({
+              plan: pendingPaypalPlan || 'inside_yearly',
+              paypalPaid: true,
+              paypalOrderId: data.subscriptionID
+            })
+          });
+          setSession(res.token, res.user);
+          updateLearningAccess();
+          renderTotalPaymentsEverywhere();
+          if (notice) {
+            notice.textContent = `✅ PayPal subscription active (${data.subscriptionID})! ${res.message}`;
+            notice.classList.remove('hidden');
+          }
+          appendChatSystemMessage(`💳 PayPal subscription active (${data.subscriptionID})`);
+        } catch (err) {
+          if (notice) {
+            notice.textContent = `❌ ${err.message}`;
+            notice.classList.remove('hidden');
+          }
+        }
+      }
+    }).render('#paypal-button-container-P-2Y94787741530484XNMQRFDY');
+  }
+
+  function initPayPalSubscriptionButtons() {
+    if (paypalButtonsRendered) return;
+    if (window.paypal?.Buttons) {
+      renderPayPalButtonsIfReady();
+      return;
+    }
+    if (paypalSdkLoading) return;
+    paypalSdkLoading = true;
+    const script = document.createElement('script');
+    script.src = 'https://www.paypal.com/sdk/js?client-id=BAAo2jn5iabyH2TF1N8d5pTUq_iw_Vkbfxe3UthIcOIuKC_b-jxT-mBQ4a-h9FxM6bgDiQVrTSkd3PM3SI&vault=true&intent=subscription';
+    script.dataset.sdkIntegrationSource = 'button-factory';
+    script.async = true;
+    script.onload = () => {
+      paypalSdkLoading = false;
+      renderPayPalButtonsIfReady();
+    };
+    script.onerror = () => {
+      paypalSdkLoading = false;
+    };
+    document.head.appendChild(script);
+  }
+  window.initPayPalSubscriptionButtons = initPayPalSubscriptionButtons;
+  if (AppState.currentView === 'plans') initPayPalSubscriptionButtons();
+
   document.querySelectorAll('.select-plan-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const plan = btn.dataset.plan;
       const notice = document.getElementById('planUpdateNotice');
+      const isPaidPlan = plan !== 'free_ads';
+      const isOwner = (AppState.user || state.user)?.plan === 'owner_vip';
+      const alreadyPaypalPaid = Boolean((AppState.user || state.user)?.paypalPaid);
+      if (isPaidPlan && !isOwner && !alreadyPaypalPaid) {
+        pendingPaypalPlan = plan;
+        initPayPalSubscriptionButtons();
+        document.getElementById('paypalCheckoutBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (notice) {
+          notice.textContent = '💳 Click the PayPal Subscribe button above to complete payment and activate your plan.';
+          notice.classList.remove('hidden');
+        }
+        return;
+      }
       try {
         const data = await apiFetch('/api/subscription/select', {
           method: 'POST',
-          body: JSON.stringify({ plan })
+          body: JSON.stringify({ plan, paypalPaid: alreadyPaypalPaid })
         });
         setSession(data.token, data.user);
         renderTotalPaymentsEverywhere();
