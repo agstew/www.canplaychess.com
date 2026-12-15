@@ -3406,42 +3406,44 @@ function CanPlayChessReactNavbar() {
     ),
     React.createElement(
       'nav',
-      { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
-      REACT_NAV_ITEMS.map((item) => {
-        if (item.adminOnly && !adminAllowed) return null;
-        if (item.externalHref) {
-          return React.createElement(
-            'a',
-            {
-              key: item.route,
-              href: item.externalHref,
-              id: item.id,
-              className: 'nav-tab'
-            },
-            item.label
-          );
-        }
-        const isActive =
-          currentView === item.route ||
-          (currentView === 'board' && item.route === 'arena') ||
-          (currentView === 'online' && item.route === 'players');
-        return React.createElement(
-          'a',
-          {
-            key: item.route,
-            href: `?v=20261216z#${item.route}`,
-            id: item.id,
-            'data-route': item.route,
-            'data-tab': item.route,
-            className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-            onMouseDown: (e) => {
-              if (e.button === 0) handleTabClick(e, item.route);
-            },
-            onClick: (e) => handleTabClick(e, item.route)
-          },
-          item.label
-        );
-      })
+      { className: 'nav-links nav-tabs auth-only', 'aria-label': 'Main Navigation' },
+      user
+        ? REACT_NAV_ITEMS.map((item) => {
+            if (item.adminOnly && !adminAllowed) return null;
+            if (item.externalHref) {
+              return React.createElement(
+                'a',
+                {
+                  key: item.route,
+                  href: item.externalHref,
+                  id: item.id,
+                  className: 'nav-tab'
+                },
+                item.label
+              );
+            }
+            const isActive =
+              currentView === item.route ||
+              (currentView === 'board' && item.route === 'arena') ||
+              (currentView === 'online' && item.route === 'players');
+            return React.createElement(
+              'a',
+              {
+                key: item.route,
+                href: `?v=20261216z#${item.route}`,
+                id: item.id,
+                'data-route': item.route,
+                'data-tab': item.route,
+                className: `nav-tab${isActive ? ' active active-tab' : ''}`,
+                onMouseDown: (e) => {
+                  if (e.button === 0) handleTabClick(e, item.route);
+                },
+                onClick: (e) => handleTabClick(e, item.route)
+              },
+              item.label
+            );
+          })
+        : null
     ),
     React.createElement(
       'div',

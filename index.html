@@ -138,7 +138,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216authscroll2" />
+  <link rel="modulepreload" href="./app.js?v=20261216navauth1" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -530,7 +530,7 @@ body:not(.is-admin) .admin-only {
     </div>
     <a href="https://canplaychess.com/" id="appBrandLogo" class="hidden" hidden></a>
 
-    <nav class="nav-links nav-tabs" aria-label="Main Navigation">
+    <nav class="nav-links nav-tabs auth-only" aria-label="Main Navigation">
       <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">Play Arena</a>
       <a href="#play-ai" class="nav-tab" data-route="play-ai" data-tab="play-ai" id="tabBtnPlayAi" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('play-ai',true);}">🤖 Play AI</a>
       <a href="#players" class="nav-tab" data-route="players" data-tab="players" id="tabBtnPlayers" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('players',true);}">🌐 Play Online</a>
@@ -2940,6 +2940,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216authscroll2"></script>
+  <script type="module" src="./app.js?v=20261216navauth1"></script>
 </body>
 </html>
