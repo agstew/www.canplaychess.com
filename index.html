@@ -138,7 +138,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216brandtitle1" />
+  <link rel="modulepreload" href="./app.js?v=20261216visitorcount1" />
   <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
   <style>
 body {
@@ -571,7 +571,10 @@ body:not(.is-admin) .admin-only {
     <section id="authGateScreen" class="view active home-page" data-view="home">
       <div class="home-hero with-auth-open" aria-label="Welcome &amp; Registration">
         <div class="home-hero-content">
-          <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to www.canplaychess.com</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to www.canplaychess.com</span>
+            <span class="online-pill" id="homeVisitorCountBadge" style="font-size:0.8rem;border:1px solid rgba(56,189,248,0.5);color:#38bdf8;">👥 Visitors: …</span>
+          </div>
           <h1 class="hero-headline">Master the Royal Game against ELO 3000 AI &amp; Live Players</h1>
 
           <!-- Top UI & UX Showcase Card: Super GM 3000 Engine Overview -->
@@ -2944,6 +2947,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216brandtitle1"></script>
+  <script type="module" src="./app.js?v=20261216visitorcount1"></script>
 </body>
 </html>

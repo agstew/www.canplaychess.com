@@ -10580,8 +10580,35 @@ window.addEventListener('hashchange', () => {
   }
 });
 
+async function updateHomeVisitorCount() {
+  const badge = document.getElementById('homeVisitorCountBadge');
+  if (!badge) return;
+  let alreadyCounted = false;
+  try {
+    alreadyCounted = sessionStorage.getItem('cpc_visit_counted') === '1';
+  } catch {}
+  const endpoint = alreadyCounted
+    ? 'https://countapi.mileshilliard.com/api/v1/get/canplaychess-com-visits'
+    : 'https://countapi.mileshilliard.com/api/v1/hit/canplaychess-com-visits';
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const count = Number(data?.value);
+    if (Number.isFinite(count)) {
+      badge.textContent = `👥 Visitors: ${count.toLocaleString()}`;
+      try {
+        sessionStorage.setItem('cpc_visit_counted', '1');
+      } catch {}
+    }
+  } catch {
+    badge.textContent = '👥 Visitors: —';
+  }
+}
+
 // Boot app on load
 window.addEventListener('DOMContentLoaded', async () => {
+  updateHomeVisitorCount();
   const learningGameSelect = document.getElementById('learningGameSelect');
   for (const game of grandmasterGames) {
     const option = document.createElement('option');
