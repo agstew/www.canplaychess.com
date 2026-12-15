@@ -65,16 +65,6 @@
   </script>
   <!-- Clarity tracking code for https://www.canplaychess.com/ -->
   <script>
-      (function(c,l,a,r,i,t,y){
-          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "zrjpzrs4o3");
-      (function(c,l,a,r,i,t,y){
-          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "zrjt082290");
       window.ClarityPlugin = window.ClarityPlugin || {
           LogLevel: { Verbose: "Verbose", Debug: "Debug", Info: "Info", Warning: "Warning", Error: "Error", None: "None" },
           initialize: function(projectId, successCb, failureCb, config) {
@@ -84,12 +74,32 @@
       var success = function(message) {}
       var failure = function(message) {}
       let clarityConfig = {
-          logLevel: ClarityPlugin.LogLevel.None, // Note: Use "LogLevel.Verbose" value while testing to debug initialization issues.
+          logLevel: ClarityPlugin.LogLevel.None,
           allowMeteredNetworkUsage: true
       }
 
       ClarityPlugin.initialize("zrjt082290", success, failure, clarityConfig);
       ClarityPlugin.initialize("fwof4hmuvb", success, failure, clarityConfig);
+
+      window.addEventListener('load', function() {
+          var loadClarity = function() {
+              (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+              })(window, document, "clarity", "script", "zrjpzrs4o3");
+              (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+              })(window, document, "clarity", "script", "zrjt082290");
+          };
+          if (typeof requestIdleCallback === 'function') {
+              requestIdleCallback(loadClarity, { timeout: 2000 });
+          } else {
+              setTimeout(loadClarity, 200);
+          }
+      });
   </script>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -142,9 +152,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261220learnlayout1" as="style" />
+  <link rel="preload" href="./styles.css?v=20261216perf1" as="style" />
   <link rel="modulepreload" href="./app.js?v=20261216paypal1" />
-  <link rel="stylesheet" href="./styles.css?v=20261220learnlayout1" />
+  <link rel="stylesheet" href="./styles.css?v=20261216perf1" />
   <style>
 body {
   background-color: #0b1120 !important;
