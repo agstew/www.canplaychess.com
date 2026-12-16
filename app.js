@@ -2911,8 +2911,10 @@ let learningGame = null;
 function updateLearningAccess() {
   const allowed = canUseLearning(AppState.user);
   const button = document.getElementById('playerAdminLearnBtn');
+  const openingsBtn = document.getElementById('playerAdminOpeningsBtn');
   const notice = document.getElementById('learningAccessNotice');
   if (button) button.disabled = !allowed;
+  if (openingsBtn) openingsBtn.disabled = !allowed;
   if (notice) notice.hidden = allowed;
   if (typeof window.syncPlayerAdminCasualUI === 'function') {
     window.syncPlayerAdminCasualUI();
@@ -3068,6 +3070,111 @@ async function loadWikidataOpenings() {
     const gameSelect = document.getElementById('learningGameSelect');
     if (gameSelect) gameSelect.value = '';
     if (AppState.currentView === 'learn') startLearningGame();
+  }
+  if (AppState.currentView === 'openings') renderOpeningsGrid();
+}
+
+const MINI_BOARD_PIECES = {
+  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚'
+};
+
+function renderOpeningsGrid() {
+  const grid = document.getElementById('openingsGrid');
+  const status = document.getElementById('openingsGridStatus');
+  if (!grid) return;
+  const allOpenings = [...OPENING_LESSONS, ...wikidataOpenings];
+  grid.innerHTML = '';
+
+  for (const op of allOpenings) {
+    const card = document.createElement('article');
+    card.className = 'opening-board-card';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'opening-board-trigger';
+    btn.addEventListener('click', () => {
+      const opSelect = document.getElementById('learningOpeningSelect');
+      const gmSelect = document.getElementById('learningGameSelect');
+      if (opSelect) opSelect.value = op.id;
+      if (gmSelect) gmSelect.value = '';
+      navigateTo('learn', true);
+      startLearningGame();
+    });
+
+    const chess = new Chess();
+    for (const san of op.moves) {
+      try {
+        if (!chess.move(san)) break;
+      } catch {
+        break;
+      }
+    }
+    const board = chess.board();
+    const mini = document.createElement('div');
+    mini.className = 'mini-chessboard';
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement('div');
+        sq.className = `mini-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+        const piece = board[r][c];
+        if (piece) {
+          const span = document.createElement('span');
+          span.className = piece.color === 'w' ? 'pc-w' : 'pc-b';
+          span.textContent = MINI_BOARD_PIECES[`${piece.color}${piece.type}`] || '';
+          sq.appendChild(span);
+        }
+        mini.appendChild(sq);
+      }
+    }
+    btn.appendChild(mini);
+
+    const title = document.createElement('h3');
+    title.className = 'opening-card-title';
+    title.textContent = op.name;
+    btn.appendChild(title);
+
+    const moveParts = [];
+    for (let i = 0; i < Math.min(op.moves.length, 10); i += 2) {
+      moveParts.push(`${i / 2 + 1}. ${op.moves[i]}${op.moves[i + 1] ? ' ' + op.moves[i + 1] : ''}`);
+    }
+    const movesEl = document.createElement('div');
+    movesEl.className = 'opening-card-moves';
+    movesEl.textContent = moveParts.join(' ');
+    btn.appendChild(movesEl);
+
+    card.appendChild(btn);
+
+    const cleanLabel = op.name.replace(/\s*\([^)]*\)\s*$/, '');
+    const encoded = encodeURIComponent(cleanLabel);
+    const wikiLinks = document.createElement('div');
+    wikiLinks.className = 'opening-wiki-links';
+
+    const wdLink = document.createElement('a');
+    wdLink.href = op.qid ? `https://www.wikidata.org/wiki/${op.qid}` : `https://www.wikidata.org/w/index.php?search=${encoded}`;
+    wdLink.target = '_blank';
+    wdLink.rel = 'noopener noreferrer';
+    wdLink.textContent = 'Wikidata';
+
+    const wbLink = document.createElement('a');
+    wbLink.href = `https://en.wikibooks.org/w/index.php?search=${encodeURIComponent('Chess Opening Theory ' + cleanLabel)}`;
+    wbLink.target = '_blank';
+    wbLink.rel = 'noopener noreferrer';
+    wbLink.textContent = 'Wikibooks';
+
+    const wtLink = document.createElement('a');
+    wtLink.href = `https://en.wiktionary.org/w/index.php?search=${encoded}`;
+    wtLink.target = '_blank';
+    wtLink.rel = 'noopener noreferrer';
+    wtLink.textContent = 'Wiktionary';
+
+    wikiLinks.append(wdLink, wbLink, wtLink);
+    card.appendChild(wikiLinks);
+    grid.appendChild(card);
+  }
+
+  if (status) {
+    status.textContent = `Showing ${allOpenings.length} openings (${OPENING_LESSONS.length} built-in + ${wikidataOpenings.length} from Wikidata). Click any board to study it.`;
   }
 }
 
@@ -3257,7 +3364,7 @@ function startTeachingGame() {
   });
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'openings', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function scrollAuthCardIntoView(authCard) {
@@ -3301,7 +3408,7 @@ function navigateTo(viewName, updateHash = true) {
   if (AppState.user && viewName === 'auth') {
     viewName = 'players';
   }
-  if (viewName === 'learn' && !canUseLearning(AppState.user)) {
+  if ((viewName === 'learn' || viewName === 'openings') && !canUseLearning(AppState.user)) {
     viewName = 'player-admin';
     updateHash = true;
   }
@@ -3387,6 +3494,9 @@ function navigateTo(viewName, updateHash = true) {
     if (typeof window.initPayPalSubscriptionButtons === 'function') {
       window.initPayPalSubscriptionButtons();
     }
+  }
+  if (viewName === 'openings') {
+    renderOpeningsGrid();
   }
   if (viewName === 'learn') {
     showBoardAfterPlayerMatched(false);

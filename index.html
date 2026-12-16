@@ -152,9 +152,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216opgrid1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261216opgrid1" />
-  <link rel="stylesheet" href="./styles.css?v=20261216opgrid1" />
+  <link rel="preload" href="./styles.css?v=20261216opgrid2" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261216opgrid2" />
+  <link rel="stylesheet" href="./styles.css?v=20261216opgrid2" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -905,7 +905,7 @@ body:not(.is-admin) .admin-only {
             <button type="button" class="btn btn-outline" id="learningBackBtn">&lt; Back</button>
             <button type="button" class="btn btn-outline" id="learningForwardBtn">Forward &gt;</button>
           </div>
-            <a href="./openings.html" class="btn btn-secondary btn-sm" id="openOpeningsGridLink" style="display:inline-block;margin-bottom:0.65rem;text-decoration:none;">♟️ All Openings Grid (4-Wide) →</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="openOpeningsGridBtn" data-route="openings" style="display:inline-block;margin-bottom:0.65rem;">♟️ All Openings →</button>
             <label for="learningOpeningSelect" class="field-label">Choose an opening</label>
             <select id="learningOpeningSelect" class="input-select" style="margin-bottom:0.75rem;">
               <option value="">All openings (select one)...</option>
@@ -925,6 +925,26 @@ body:not(.is-admin) .admin-only {
             <p class="text-muted" style="margin-top:0.75rem;">Click Go to start. Choose Move for the next move and a chess tip.</p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="tab-openings" class="tab-panel view" data-view="openings" hidden>
+      <div class="panel" style="max-width:1360px;margin:1rem auto;padding:1.25rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <span class="fide-badge">CHESS OPENINGS</span>
+            <h2 style="margin:0.35rem 0 0.2rem;color:#fff;">All Chess Openings — Click Any Board to Study</h2>
+            <p class="text-muted" style="margin:0;font-size:0.86rem;">Click any board in the 4-column grid to load it on the Learn board.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <a href="https://www.wikidata.org/wiki/Q103632" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wikidata</a>
+            <a href="https://en.wikibooks.org/wiki/Chess_Opening_Theory" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wikibooks Free textbooks</a>
+            <a href="https://en.wiktionary.org/wiki/Category:en:Chess_openings" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wiktionary Free dictionary</a>
+            <button type="button" class="btn btn-primary btn-sm" data-route="learn">← Back to Learn</button>
+          </div>
+        </div>
+        <p id="openingsGridStatus" class="text-muted" style="margin:0.75rem 0 0;font-size:0.85rem;">Loading openings...</p>
+        <div id="openingsGrid" class="openings-grid-4"></div>
       </div>
     </section>
 
@@ -2558,7 +2578,10 @@ body:not(.is-admin) .admin-only {
             <p class="text-muted" style="font-size:0.8rem;margin:0.2rem 0 0;">Learn chess one move at a time with Stockfish or grandmaster games.</p>
             <p id="learningAccessNotice" class="text-muted" style="font-size:0.8rem;margin:0.35rem 0 0;">Requires PayPal payment for Inside Arena ($39/year) or No-Ads VIP ($59/year). <a href="#plans" data-route="plans">See memberships</a>.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-lg" id="playerAdminLearnBtn" data-route="learn" disabled>Learn</button>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-lg" id="playerAdminLearnBtn" data-route="learn" disabled>Learn</button>
+            <button type="button" class="btn btn-secondary btn-lg" id="playerAdminOpeningsBtn" data-route="openings" disabled>♟️ All Openings →</button>
+          </div>
         </div>
 
         <!-- 🏛️ / ☕ CASUAL BUTTON BOX INSIDE PLAYER ADMIN (All Games Rated Until Casual Clicked; Click Again so All Games Use Rating) -->
@@ -2880,6 +2903,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261216opgrid1"></script>
+  <script type="module" src="./app.js?v=20261216opgrid2"></script>
 </body>
 </html>
