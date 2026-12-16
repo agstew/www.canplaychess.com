@@ -2907,6 +2907,7 @@ let learningGeneration = 0;
 let learningTask = Promise.resolve();
 let learningChess = null;
 let learningGame = null;
+let learningFlipped = false;
 
 function updateLearningAccess() {
   const allowed = canUseLearning(AppState.user);
@@ -3056,12 +3057,76 @@ function updateLearningStrategyCard(chess) {
           </div>`;
       }
       if (contEl && Array.isArray(data.moves) && data.moves.length) {
-        for (const m of data.moves.slice(0, 4)) {
+        for (const m of data.moves.slice(0, 6)) {
           const mt = (Number(m.white) || 0) + (Number(m.draws) || 0) + (Number(m.black) || 0);
-          const chip = document.createElement('span');
-          chip.style.cssText = 'padding:0.15rem 0.45rem;border-radius:6px;font-size:0.72rem;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;';
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.style.cssText = 'cursor:pointer;padding:0.2rem 0.5rem;border-radius:6px;font-size:0.74rem;font-weight:700;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;';
           chip.textContent = `${m.san} (${mt.toLocaleString()})`;
+          chip.title = `Play ${m.san} on the board`;
+          chip.addEventListener('click', () => {
+            if (!learningChess) learningChess = new Chess();
+            try {
+              const playedMove = learningChess.move(m.san);
+              if (playedMove) {
+                renderLearningBoard(learningChess, playedMove);
+                const statusEl = document.getElementById('learningStatus');
+                const expEl = document.getElementById('learningExplanation');
+                if (statusEl) statusEl.textContent = `Played continuation ${playedMove.san}.`;
+                if (expEl) expEl.textContent = explainLearningMove(learningChess, playedMove);
+              }
+            } catch {}
+          });
           contEl.appendChild(chip);
+        }
+      }
+      const gamesEl = document.getElementById('learningExampleGames');
+      if (gamesEl) {
+        gamesEl.innerHTML = '';
+        const topGames = Array.isArray(data.topGames)
+          ? data.topGames.filter((g) => g?.id && !DELETED_LICHESS_GAME_IDS.has(g.id)).slice(0, 4)
+          : [];
+        if (topGames.length) {
+          const hdr = document.createElement('div');
+          hdr.style.cssText = 'font-size:0.74rem;font-weight:800;color:#94a3b8;margin-top:0.2rem;';
+          hdr.textContent = '🏆 Master Example Games (click to load)';
+          gamesEl.appendChild(hdr);
+          for (const g of topGames) {
+            const wName = formatExplorerPlayerName(g.white?.name || 'White');
+            const bName = formatExplorerPlayerName(g.black?.name || 'Black');
+            const resLabel = g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'text-align:left;cursor:pointer;padding:0.3rem 0.5rem;border-radius:6px;font-size:0.74rem;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;';
+            btn.textContent = `⚪ ${wName} vs ⚫ ${bName} (${g.year || ''}) • ${resLabel}`;
+            btn.addEventListener('click', async () => {
+              const statusEl = document.getElementById('learningStatus');
+              if (statusEl) statusEl.textContent = 'Loading master game...';
+              try {
+                const resp = await fetch(`https://explorer.lichess.ovh/masters/pgn/${g.id}`);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const moves = parseMastersPgnMoves(await resp.text());
+                learningGame = {
+                  id: g.id,
+                  white: wName,
+                  black: bName,
+                  event: `Masters, ${g.year || ''}`,
+                  result: resLabel,
+                  moves
+                };
+                learningChess = new Chess();
+                const playersEl = document.getElementById('learningPlayers');
+                if (playersEl) playersEl.textContent = `⚪ ${wName} vs ⚫ ${bName}`;
+                const expEl = document.getElementById('learningExplanation');
+                if (expEl) expEl.textContent = '';
+                renderLearningBoard(learningChess, null);
+                if (statusEl) statusEl.textContent = 'Master game loaded. Click Forward > to step through.';
+              } catch (err) {
+                if (statusEl) statusEl.textContent = `Unable to load game: ${err.message}`;
+              }
+            });
+            gamesEl.appendChild(btn);
+          }
         }
       }
     })
@@ -3072,13 +3137,31 @@ function renderLearningBoard(chess, lastMove) {
   renderLearningMovePills(chess);
   updateLearningStrategyCard(chess);
   const board = document.getElementById('learningBoard');
+  if (!board) return;
   board.replaceChildren();
-  chess.board().forEach((row, rowIndex) => {
-    row.forEach((piece, colIndex) => {
+  const grid = chess.board();
+  const rowIndices = learningFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colIndices = learningFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  rowIndices.forEach((rowIndex, vr) => {
+    colIndices.forEach((colIndex, vc) => {
+      const piece = grid[rowIndex][colIndex];
       const square = document.createElement('div');
       const name = `${'abcdefgh'[colIndex]}${8 - rowIndex}`;
       square.className = `square ${(rowIndex + colIndex) % 2 ? 'dark' : 'light'}`;
+      square.style.position = 'relative';
       if (lastMove && (lastMove.from === name || lastMove.to === name)) square.classList.add('last-move');
+      if (vc === 0) {
+        const rankLbl = document.createElement('span');
+        rankLbl.textContent = String(8 - rowIndex);
+        rankLbl.style.cssText = 'position:absolute;top:2px;left:3px;font-size:10px;font-weight:700;opacity:0.7;pointer-events:none;';
+        square.appendChild(rankLbl);
+      }
+      if (vr === 7) {
+        const fileLbl = document.createElement('span');
+        fileLbl.textContent = 'abcdefgh'[colIndex];
+        fileLbl.style.cssText = 'position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:700;opacity:0.7;pointer-events:none;';
+        square.appendChild(fileLbl);
+      }
       if (piece) {
         const pieceElement = document.createElement('div');
         pieceElement.className = 'piece';
@@ -11248,6 +11331,21 @@ window.addEventListener('DOMContentLoaded', async () => {
   loadRemoteGrandmasterGames().catch(() => {});
   document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
   document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
+  document.getElementById('learningFlipBtn')?.addEventListener('click', () => {
+    learningFlipped = !learningFlipped;
+    const chess = learningChess || new Chess();
+    const last = chess.history({ verbose: true }).at(-1) || null;
+    renderLearningBoard(chess, last);
+  });
+  document.getElementById('learningResetBtn')?.addEventListener('click', startLearningGame);
+  document.getElementById('learningCopyFenBtn')?.addEventListener('click', async () => {
+    const fen = (learningChess || new Chess()).fen();
+    try {
+      await navigator.clipboard.writeText(fen);
+      const statusEl = document.getElementById('learningStatus');
+      if (statusEl) statusEl.textContent = `Copied FEN: ${fen}`;
+    } catch {}
+  });
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
   document.getElementById('learningGoBtn')?.addEventListener('click', startTeachingGame);
