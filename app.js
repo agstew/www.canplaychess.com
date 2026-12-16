@@ -378,7 +378,8 @@ const STATIC_FALLBACK_STATE = {
     { id: 'pay_seed_5', username: 'viativena1', email: 'viativena1@canplaychess.com', plan: 'inside_monthly', planName: 'Inside Arena — Monthly ($4.99/mo)', interval: 'month', amount: 4.99, cancelPolicy: '📧 Email Cancel 3 Days (Monthly Client)', status: 'Active Monthly (3-Day Email Cancel)', createdAt: '2026-12-09T11:45:00.000Z' }
   ],
   adsense: { enabled: true, publisherId: 'ca-pub-9780378328307996', adSlotId: '8678438813' },
-  siteStatus: { repairsNoticeEnabled: true, title: "Don't Worry!", message: "We are still open. We're doing repairs." },
+  // Site-wide default every visitor gets; the admin switch only overrides it in that browser's localStorage.
+  siteStatus: { repairsNoticeEnabled: false, title: "Don't Worry!", message: "We are still open. We're doing repairs." },
   arenaChess: new Chess()
 };
 
@@ -2508,7 +2509,7 @@ function ensureAdminDomMounted() {
           <div style="flex:1 1 320px;">
             <span class="fide-badge">🛡️ ALLEN STEWART ADMIN • WEBSITE COPY PROTECTION</span>
             <h3 style="margin-top: 0.35rem;">Stop or Start Website Copy Code (<code>www.canplaychess.com</code>)</h3>
-            <p class="text-muted">Click the button on the right to immediately <strong>Stop Copy Code</strong> (so you can highlight, right-click, and copy text or code) or turn Copy Protection back on.</p>
+            <p class="text-muted">Click the button on the right to immediately <strong>Stop Copy Code</strong> (so you can highlight, right-click, and copy text or code) or turn Copy Protection back on. This setting is saved in this browser only; other visitors always get Copy Protection.</p>
           </div>
           <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
             <span class="online-pill" id="adminCopyCodeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">🔒 Copy Code: ACTIVE (Website Cannot Be Copied)</span>
@@ -2522,7 +2523,7 @@ function ensureAdminDomMounted() {
           <div style="flex:1 1 320px;">
             <span class="fide-badge">🤖 AI SITE STATUS • REPAIR NOTICE</span>
             <h3 style="margin-top:0.35rem;">Repairs Announcement Switch</h3>
-            <p class="text-muted">Turn this switch off to stop displaying the public repairs notice. The notice reads: <strong>Don't Worry! We are still open. We're doing repairs.</strong></p>
+            <p class="text-muted">Use this switch to hide or show the repairs notice in this browser only. What other visitors see is the site default set in the site code. The notice reads: <strong>Don't Worry! We are still open. We're doing repairs.</strong></p>
           </div>
           <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
             <span class="online-pill" id="adminRepairNoticeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">⚠️ Repairs Notice: ON</span>
