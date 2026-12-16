@@ -9747,7 +9747,7 @@ function initEventListeners() {
       previousPreferencesKey = key;
       if (!raw) {
         if (switchingUsers) {
-          applyGameBoardPreferences({ timeControl: '15|10', color: '⚪ White', boardTheme: 'emerald', pieceStyle: 'classic', boardSize: 720, soundMuted: false });
+          applyGameBoardPreferences({ timeControl: '15|10', color: '⚪ White', boardTheme: 'emerald', pieceStyle: 'classic', boardSize: 800, soundMuted: false });
         }
         return;
       }
@@ -9756,7 +9756,7 @@ function initEventListeners() {
           !['⚪ White', '⚫ Black', '🌓 Random'].includes(prefs.color) ||
           !['emerald', 'classic', 'midnight', 'blue', 'brown', 'mono', 'purple'].includes(prefs.boardTheme) ||
           (prefs.pieceStyle !== undefined && !['classic', 'wood', 'gold', 'blue', 'modern'].includes(prefs.pieceStyle)) ||
-          ![360, 480, 560, 640, 720, 800].includes(prefs.boardSize) ||
+          ![360, 480, 560, 640, 720, 800, 880, 960].includes(prefs.boardSize) ||
           typeof prefs.soundMuted !== 'boolean') {
         throw new Error('Invalid saved game and board preferences.');
       }

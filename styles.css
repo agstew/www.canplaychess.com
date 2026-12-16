@@ -1585,9 +1585,14 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .learning-board-layout {
   display: grid;
-  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) minmax(0, 200px);
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 220px);
   align-items: center;
-  gap: 1rem;
+  gap: 1.25rem;
+}
+
+#learningBoard {
+  max-width: 720px;
+  margin: 0 auto;
 }
 
 @media (max-width: 800px) {
