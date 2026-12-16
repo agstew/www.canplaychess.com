@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Openings — You Can Play Chess (www.canplaychess.com)</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css?v=20261216bigboard1" />
+  <style>
+    .openings-page-wrap {
+      max-width: 1360px;
+      margin: 1.25rem auto;
+      padding: 0 1rem 2rem;
+    }
+    .openings-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    @media (max-width: 1100px) {
+      .openings-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .openings-grid-4 { grid-template-columns: 1fr; }
+    }
+    .opening-board-card {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .opening-board-card:hover {
+      transform: translateY(-2px);
+      border-color: #fbbf24;
+    }
+    .opening-board-link {
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .mini-chessboard {
+      width: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .mini-sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(12px, 1.5vw, 20px);
+      line-height: 1;
+      user-select: none;
+    }
+    .mini-sq.light { background: #eeeed2; color: #111827; }
+    .mini-sq.dark { background: #4f7d4b; color: #111827; }
+    .mini-sq .pc-w { color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+    .mini-sq .pc-b { color: #111827; text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35); }
+    .opening-card-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #fbbf24;
+      line-height: 1.3;
+    }
+    .opening-card-moves {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .opening-wiki-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: auto;
+      padding-top: 0.4rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.74rem;
+    }
+    .opening-wiki-links a {
+      color: #38bdf8;
+      text-decoration: none;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .opening-wiki-links a:hover {
+      background: rgba(56, 189, 248, 0.25);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="home-page">
+  <header class="topbar navbar">
+    <div class="brand">
+      <a href="./index.html" class="brand-logo" aria-label="Can Play Chess — Home">
+        <svg class="brand-logo-svg" viewBox="0 0 45 45" width="24" height="24" aria-hidden="true">
+          <g fill="#ffffff" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+            <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>
+            <circle cx="15.5" cy="14.5" r="1.2" fill="#111111"/>
+          </g>
+        </svg>
+      </a>
+      <div>
+        <a href="./index.html" class="brand-title" title="You Can Play Chess — Home">
+          <svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="28" height="28" aria-hidden="true">
+            <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>You Can Play Chess</span>
+        </a>
+        <a href="./openings.html" class="brand-subtitle" aria-current="page" onclick="if (!event.metaKey &amp;&amp; !event.ctrlKey &amp;&amp; !event.shiftKey &amp;&amp; !event.altKey) event.preventDefault();">www.canplaychess.com</a>
+      </div>
+    </div>
+    <div class="auth-controls user-bar">
+      <a href="./index.html#learn" class="btn btn-secondary" style="text-decoration:none;">🎓 Back to Learn</a>
+      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
+    </div>
+  </header>
+
+  <main class="openings-page-wrap">
+    <section class="panel" style="padding:1.25rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <div>
+          <span class="fide-badge">CHESS OPENINGS LIBRARY</span>
+          <h1 style="margin:0.4rem 0 0.25rem;font-size:1.6rem;color:#fff;">All Chess Openings — Click Any Board to Study</h1>
+          <p class="text-muted" style="margin:0;">
+            Browse every opening in a 4-column board grid. Click any board to open and step through it on the Learn board.
+          </p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;font-size:0.82rem;">
+          <a href="https://www.wikidata.org/wiki/Q103632" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wikidata</a>
+          <a href="https://en.wikibooks.org/wiki/Chess_Opening_Theory" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wikibooks Free textbooks</a>
+          <a href="https://en.wiktionary.org/wiki/Category:en:Chess_openings" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Wiktionary Free dictionary</a>
+        </div>
+      </div>
+
+      <p id="openingsGridStatus" class="text-muted" style="margin:0.75rem 0 0;font-size:0.85rem;">Loading built-in and Wikidata openings...</p>
+      <div id="openingsGrid" class="openings-grid-4"></div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <span>&copy; 2026 <strong>www.canplaychess.com</strong> — You Can Play Chess • <a href="./about.html" class="footer-legal-link">About</a> • <a href="./terms-of-use.html" class="footer-legal-link">Terms of Use</a> • <a href="./fair-play-policy.html" class="footer-legal-link">Fair Play Policy</a></span>
+  </footer>
+
+  <script type="module">
+    import { Chess } from './vendor/chess.js';
+    import { OPENING_LESSONS } from './openings.mjs?v=20261215op1';
+
+    const PIECE_UNICODE = {
+      wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+      bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚'
+    };
+
+    function createMiniBoard(moves) {
+      const chess = new Chess();
+      for (const san of moves) {
+        try {
+          if (!chess.move(san)) break;
+        } catch {
+          break;
+        }
+      }
+      const board = chess.board();
+      const el = document.createElement('div');
+      el.className = 'mini-chessboard';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          sq.className = `mini-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          const piece = board[r][c];
+          if (piece) {
+            const span = document.createElement('span');
+            span.className = piece.color === 'w' ? 'pc-w' : 'pc-b';
+            span.textContent = PIECE_UNICODE[`${piece.color}${piece.type}`] || '';
+            sq.appendChild(span);
+          }
+          el.appendChild(sq);
+        }
+      }
+      return el;
+    }
+
+    function formatMovesLine(moves) {
+      const parts = [];
+      for (let i = 0; i < Math.min(moves.length, 10); i += 2) {
+        parts.push(`${i / 2 + 1}. ${moves[i]}${moves[i + 1] ? ' ' + moves[i + 1] : ''}`);
+      }
+      return parts.join(' ');
+    }
+
+    function renderCard(op) {
+      const card = document.createElement('article');
+      card.className = 'opening-board-card';
+
+      const link = document.createElement('a');
+      link.className = 'opening-board-link';
+      link.href = `./index.html?opening=${encodeURIComponent(op.id)}#learn`;
+      link.appendChild(createMiniBoard(op.moves));
+
+      const title = document.createElement('h2');
+      title.className = 'opening-card-title';
+      title.textContent = op.name;
+      link.appendChild(title);
+
+      const movesEl = document.createElement('div');
+      movesEl.className = 'opening-card-moves';
+      movesEl.textContent = formatMovesLine(op.moves);
+      link.appendChild(movesEl);
+
+      card.appendChild(link);
+
+      const cleanLabel = op.rawLabel || op.name.replace(/\s*\([^)]*\)\s*$/, '');
+      const encoded = encodeURIComponent(cleanLabel);
+      const wikiLinks = document.createElement('div');
+      wikiLinks.className = 'opening-wiki-links';
+
+      const wdLink = document.createElement('a');
+      wdLink.href = op.qid ? `https://www.wikidata.org/wiki/${op.qid}` : `https://www.wikidata.org/w/index.php?search=${encoded}`;
+      wdLink.target = '_blank';
+      wdLink.rel = 'noopener noreferrer';
+      wdLink.textContent = 'Wikidata';
+
+      const wbLink = document.createElement('a');
+      wbLink.href = `https://en.wikibooks.org/w/index.php?search=${encodeURIComponent('Chess Opening Theory ' + cleanLabel)}`;
+      wbLink.target = '_blank';
+      wbLink.rel = 'noopener noreferrer';
+      wbLink.textContent = 'Wikibooks';
+
+      const wtLink = document.createElement('a');
+      wtLink.href = `https://en.wiktionary.org/w/index.php?search=${encoded}`;
+      wtLink.target = '_blank';
+      wtLink.rel = 'noopener noreferrer';
+      wtLink.textContent = 'Wiktionary';
+
+      wikiLinks.append(wdLink, wbLink, wtLink);
+      card.appendChild(wikiLinks);
+      return card;
+    }
+
+    const grid = document.getElementById('openingsGrid');
+    const status = document.getElementById('openingsGridStatus');
+    for (const op of OPENING_LESSONS) {
+      grid.appendChild(renderCard(op));
+    }
+    status.textContent = `Showing ${OPENING_LESSONS.length} built-in openings. Loading Wikidata openings...`;
+
+    (async function loadWikidataGrid() {
+      const sparql = `SELECT ?item ?label ?eco ?ordinal ?moves WHERE {
+  ?item wdt:P31 wd:Q103632 ;
+        rdfs:label ?label ;
+        p:P5286 ?stmt .
+  FILTER(LANG(?label) = "en")
+  ?stmt ps:P5286 ?moves .
+  OPTIONAL { ?stmt pq:P1545 ?ordinal . }
+  OPTIONAL { ?item wdt:P9838 ?eco . }
+} LIMIT 600`;
+      try {
+        const res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, {
+          headers: { Accept: 'application/sparql-results+json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const byId = new Map();
+        for (const row of data?.results?.bindings || []) {
+          const qid = (row?.item?.value || '').split('/').pop();
+          const label = row?.label?.value || '';
+          const rawMoves = row?.moves?.value || '';
+          if (!qid || !label || !rawMoves) continue;
+          if (!byId.has(qid)) byId.set(qid, { qid, label, eco: row?.eco?.value || '', steps: [] });
+          const ord = row?.ordinal?.value && /^\d+$/.test(row.ordinal.value) ? Number(row.ordinal.value) : 999;
+          byId.get(qid).steps.push({ ord, rawMoves });
+        }
+        const existingNames = new Set(OPENING_LESSONS.map((o) => o.name.toLowerCase()));
+        const wdList = [];
+        for (const info of byId.values()) {
+          if (existingNames.has(info.label.toLowerCase())) continue;
+          info.steps.sort((a, b) => a.ord - b.ord);
+          const tokens = info.steps
+            .flatMap((s) => s.rawMoves.replace(/\b0-0-0\b/g, 'O-O-O').replace(/\b0-0\b/g, 'O-O').split(/\s+/))
+            .map((t) => t.trim())
+            .filter((t) => t && !/^\d+\.(\.\.)?$/.test(t));
+          if (tokens.length < 2) continue;
+          const test = new Chess();
+          let ok = true;
+          for (const san of tokens) {
+            try {
+              if (!test.move(san)) { ok = false; break; }
+            } catch { ok = false; break; }
+          }
+          if (!ok) continue;
+          wdList.push({
+            id: `wd_${info.qid}`,
+            qid: info.qid,
+            rawLabel: info.label,
+            name: info.eco ? `${info.label} (${info.eco})` : info.label,
+            moves: tokens
+          });
+        }
+        wdList.sort((a, b) => a.name.localeCompare(b.name));
+        for (const op of wdList) {
+          grid.appendChild(renderCard(op));
+        }
+        status.textContent = `Showing ${OPENING_LESSONS.length + wdList.length} openings (${OPENING_LESSONS.length} built-in + ${wdList.length} from Wikidata). Click any board to practice it.`;
+      } catch {
+        status.textContent = `Showing ${OPENING_LESSONS.length} openings. Click any board to practice it.`;
+      }
+    })();
+  </script>
+</body>
+</html>

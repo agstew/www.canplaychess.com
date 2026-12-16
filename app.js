@@ -3062,6 +3062,13 @@ async function loadWikidataOpenings() {
     option.textContent = op.name;
     select.appendChild(option);
   }
+  const requestedOpening = new URLSearchParams(window.location.search).get('opening');
+  if (requestedOpening && requestedOpening.startsWith('wd_') && wikidataOpenings.some((o) => o.id === requestedOpening)) {
+    select.value = requestedOpening;
+    const gameSelect = document.getElementById('learningGameSelect');
+    if (gameSelect) gameSelect.value = '';
+    if (AppState.currentView === 'learn') startLearningGame();
+  }
 }
 
 function formatExplorerPlayerName(name) {
@@ -10912,6 +10919,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (learningOpeningSelect.value && learningGameSelect) learningGameSelect.value = '';
       startLearningGame();
     });
+    const requestedOpening = new URLSearchParams(window.location.search).get('opening');
+    if (requestedOpening && OPENING_LESSONS.some((o) => o.id === requestedOpening)) {
+      learningOpeningSelect.value = requestedOpening;
+    }
   }
   for (const game of grandmasterGames) {
     const option = document.createElement('option');
