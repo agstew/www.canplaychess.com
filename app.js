@@ -3159,6 +3159,18 @@ function renderOpeningsGrid(page = openingsGridPage) {
     const wikiLinks = document.createElement('div');
     wikiLinks.className = 'opening-wiki-links';
 
+    const wpLink = document.createElement('a');
+    wpLink.href = `https://en.wikipedia.org/w/index.php?search=${encoded}`;
+    wpLink.target = '_blank';
+    wpLink.rel = 'noopener noreferrer';
+    wpLink.textContent = 'Wikipedia';
+
+    const cmLink = document.createElement('a');
+    cmLink.href = `https://commons.wikimedia.org/w/index.php?search=${encoded}`;
+    cmLink.target = '_blank';
+    cmLink.rel = 'noopener noreferrer';
+    cmLink.textContent = 'Commons';
+
     const wdLink = document.createElement('a');
     wdLink.href = op.qid ? `https://www.wikidata.org/wiki/${op.qid}` : `https://www.wikidata.org/w/index.php?search=${encoded}`;
     wdLink.target = '_blank';
@@ -3177,7 +3189,13 @@ function renderOpeningsGrid(page = openingsGridPage) {
     wtLink.rel = 'noopener noreferrer';
     wtLink.textContent = 'Wiktionary';
 
-    wikiLinks.append(wdLink, wbLink, wtLink);
+    const wvLink = document.createElement('a');
+    wvLink.href = `https://en.wikivoyage.org/w/index.php?search=${encoded}`;
+    wvLink.target = '_blank';
+    wvLink.rel = 'noopener noreferrer';
+    wvLink.textContent = 'Wikivoyage';
+
+    wikiLinks.append(wpLink, cmLink, wdLink, wbLink, wtLink, wvLink);
     card.appendChild(wikiLinks);
     grid.appendChild(card);
   }
@@ -3317,6 +3335,30 @@ async function startLearningGame() {
       : learningGame
       ? `⚪ ${learningGame.white} vs ⚫ ${learningGame.black}`
       : '⚪ You vs ⚫ Stockfish';
+  }
+  const learnWiki = document.getElementById('learningWikiLinks');
+  if (learnWiki) {
+    learnWiki.innerHTML = '';
+    const topic = learningGame?.name
+      ? learningGame.name.replace(/\s*\([^)]*\)\s*$/, '')
+      : 'Chess opening';
+    const enc = encodeURIComponent(topic);
+    const links = [
+      ['Wikipedia', `https://en.wikipedia.org/w/index.php?search=${enc}`],
+      ['Commons', `https://commons.wikimedia.org/w/index.php?search=${enc}`],
+      ['Wiktionary', `https://en.wiktionary.org/w/index.php?search=${enc}`],
+      ['Wikivoyage', `https://en.wikivoyage.org/w/index.php?search=${enc}`],
+      ['Wikibooks', `https://en.wikibooks.org/w/index.php?search=${encodeURIComponent('Chess Opening Theory ' + topic)}`],
+      ['Wikidata', learningGame?.qid ? `https://www.wikidata.org/wiki/${learningGame.qid}` : `https://www.wikidata.org/w/index.php?search=${enc}`]
+    ];
+    for (const [label, href] of links) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = label;
+      learnWiki.appendChild(a);
+    }
   }
   const source = document.getElementById('learningGameSource');
   if (learningGame?.qid) {
