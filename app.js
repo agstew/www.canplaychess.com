@@ -3004,7 +3004,12 @@ async function loadWikidataOpenings() {
     const testChess = new Chess();
     let ok = true;
     for (const san of tokens) {
-      if (!testChess.move(san)) {
+      try {
+        if (!testChess.move(san)) {
+          ok = false;
+          break;
+        }
+      } catch {
         ok = false;
         break;
       }
