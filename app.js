@@ -2958,8 +2958,119 @@ function renderLearningMovePills(chess) {
   }
 }
 
+let learningNotesGen = 0;
+
+function updateLearningStrategyCard(chess) {
+  const barEl = document.getElementById('learningWinRateBar');
+  const summaryEl = document.getElementById('learningWikiSummary');
+  const bulletsEl = document.getElementById('learningPositionBullets');
+  const contEl = document.getElementById('learningContinuations');
+  if (!summaryEl || !bulletsEl) return;
+
+  const activeChess = chess || new Chess();
+  const board = activeChess.board();
+  const centerSquares = [
+    ['d4', board[4][3]],
+    ['e4', board[4][4]],
+    ['d5', board[3][3]],
+    ['e5', board[3][4]]
+  ];
+  const occupiedCenter = centerSquares
+    .filter(([, p]) => p)
+    .map(([sq, p]) => `${sq} (${p.color === 'w' ? 'White' : 'Black'} ${p.type.toUpperCase()})`);
+
+  let whiteDev = 0;
+  let blackDev = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p || (p.type !== 'n' && p.type !== 'b')) continue;
+      if (p.color === 'w' && r < 7) whiteDev++;
+      if (p.color === 'b' && r > 0) blackDev++;
+    }
+  }
+
+  const history = activeChess.history();
+  const whiteCastled = history.some((m, i) => i % 2 === 0 && (m === 'O-O' || m === 'O-O-O'));
+  const blackCastled = history.some((m, i) => i % 2 === 1 && (m === 'O-O' || m === 'O-O-O'));
+
+  bulletsEl.innerHTML = '';
+  const notes = [
+    occupiedCenter.length
+      ? `Center control: ${occupiedCenter.join(', ')}.`
+      : 'Center squares (e4, d4, e5, d5) are open for pawn breaks.',
+    `Minor pieces developed — White: ${whiteDev}/4, Black: ${blackDev}/4.`,
+    `King safety — White: ${whiteCastled ? 'Castled' : 'Not castled yet'}, Black: ${blackCastled ? 'Castled' : 'Not castled yet'}.`
+  ];
+  for (const text of notes) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    bulletsEl.appendChild(li);
+  }
+
+  const gen = ++learningNotesGen;
+  const rawTitle = learningGame?.name
+    ? learningGame.name.replace(/\s*\([^)]*\)\s*$/, '')
+    : 'Chess opening';
+
+  if (barEl) barEl.innerHTML = '';
+  if (contEl) contEl.innerHTML = '';
+
+  const wikiSlug = encodeURIComponent(rawTitle.split(',')[0].trim().replace(/\s+/g, '_'));
+  fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${wikiSlug}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (gen !== learningNotesGen) return;
+      if (data?.extract) {
+        summaryEl.textContent = data.extract.length > 260 ? `${data.extract.slice(0, 257)}...` : data.extract;
+      } else {
+        summaryEl.textContent = `${rawTitle} — step through the opening moves with Forward > and < Back to study the resulting structure.`;
+      }
+    })
+    .catch(() => {
+      if (gen === learningNotesGen) {
+        summaryEl.textContent = `${rawTitle} — step through the opening moves with Forward > and < Back.`;
+      }
+    });
+
+  fetch(`https://explorer.lichess.ovh/masters?fen=${encodeURIComponent(activeChess.fen())}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (gen !== learningNotesGen || !data) return;
+      const w = Number(data.white) || 0;
+      const d = Number(data.draws) || 0;
+      const b = Number(data.black) || 0;
+      const total = w + d + b;
+      if (barEl && total > 0) {
+        const wp = Math.round((w / total) * 100);
+        const dp = Math.round((d / total) * 100);
+        const bp = Math.max(0, 100 - wp - dp);
+        barEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#cbd5e1;margin-bottom:0.2rem;">
+            <span>⚪ White ${wp}%</span><span>🤝 Draw ${dp}%</span><span>⚫ Black ${bp}%</span>
+          </div>
+          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
+            <div style="width:${wp}%;background:#f8fafc;"></div>
+            <div style="width:${dp}%;background:#64748b;"></div>
+            <div style="width:${bp}%;background:#0f172a;"></div>
+          </div>`;
+      }
+      if (contEl && Array.isArray(data.moves) && data.moves.length) {
+        for (const m of data.moves.slice(0, 4)) {
+          const mt = (Number(m.white) || 0) + (Number(m.draws) || 0) + (Number(m.black) || 0);
+          const chip = document.createElement('span');
+          chip.style.cssText = 'padding:0.15rem 0.45rem;border-radius:6px;font-size:0.72rem;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;';
+          chip.textContent = `${m.san} (${mt.toLocaleString()})`;
+          contEl.appendChild(chip);
+        }
+      }
+    })
+    .catch(() => {});
+}
+
 function renderLearningBoard(chess, lastMove) {
   renderLearningMovePills(chess);
+  updateLearningStrategyCard(chess);
   const board = document.getElementById('learningBoard');
   board.replaceChildren();
   chess.board().forEach((row, rowIndex) => {
