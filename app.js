@@ -6,6 +6,7 @@ import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261215paypal1';
 import { explainLearningMove } from './learning-lesson.mjs';
 import { grandmasterGames } from './grandmaster-games.mjs?v=20261215gmdel2';
+import { OPENING_LESSONS } from './openings.mjs?v=20261215op1';
 import { formatSiteRating } from './site-rating.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
@@ -3019,8 +3020,11 @@ async function startLearningGame() {
     return;
   }
   learningChess = new Chess();
+  const openingId = document.getElementById('learningOpeningSelect')?.value || '';
   const gameId = document.getElementById('learningGameSelect').value;
-  learningGame = grandmasterGames.find((game) => game.id === gameId) || null;
+  learningGame = openingId
+    ? OPENING_LESSONS.find((op) => op.id === openingId) || null
+    : grandmasterGames.find((game) => game.id === gameId) || null;
   if (!learningGame) {
     const remoteGame = remoteGrandmasterGames.find((game) => game.id === gameId) || null;
     if (remoteGame && !remoteGame.moves) {
@@ -3042,13 +3046,15 @@ async function startLearningGame() {
   }
   const playersEl = document.getElementById('learningPlayers');
   if (playersEl) {
-    playersEl.textContent = learningGame
+    playersEl.textContent = learningGame?.name
+      ? `📖 Opening: ${learningGame.name}`
+      : learningGame
       ? `⚪ ${learningGame.white} vs ⚫ ${learningGame.black}`
       : '⚪ You vs ⚫ Stockfish';
   }
   const source = document.getElementById('learningGameSource');
-  source.hidden = !learningGame;
-  if (learningGame) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
+  source.hidden = !learningGame || Boolean(learningGame?.name);
+  if (learningGame && !learningGame.name) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
   document.getElementById('learningExplanation').textContent = '';
   renderLearningBoard(learningChess, null);
   document.getElementById('learningStatus').textContent = 'Ready. Click Go to start.';
@@ -10775,14 +10781,30 @@ async function updateHomeVisitorCount() {
 // Boot app on load
 window.addEventListener('DOMContentLoaded', async () => {
   updateHomeVisitorCount();
+  const learningOpeningSelect = document.getElementById('learningOpeningSelect');
   const learningGameSelect = document.getElementById('learningGameSelect');
+  if (learningOpeningSelect) {
+    for (const op of OPENING_LESSONS) {
+      const option = document.createElement('option');
+      option.value = op.id;
+      option.textContent = op.name;
+      learningOpeningSelect.appendChild(option);
+    }
+    learningOpeningSelect.addEventListener('change', () => {
+      if (learningOpeningSelect.value && learningGameSelect) learningGameSelect.value = '';
+      startLearningGame();
+    });
+  }
   for (const game of grandmasterGames) {
     const option = document.createElement('option');
     option.value = game.id;
     option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
     learningGameSelect.appendChild(option);
   }
-  learningGameSelect.addEventListener('change', startLearningGame);
+  learningGameSelect.addEventListener('change', () => {
+    if (learningOpeningSelect) learningOpeningSelect.value = '';
+    startLearningGame();
+  });
   loadRemoteGrandmasterGames().catch(() => {});
   document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
   document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
