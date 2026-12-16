@@ -2988,14 +2988,14 @@ let wikidataOpenings = [];
 
 async function loadWikidataOpenings() {
   const sparql = `SELECT ?item ?label ?eco ?ordinal ?moves WHERE {
-  ?item wdt:P31 wd:Q103632 ;
+  ?item wdt:P31/wdt:P279* wd:Q103632 ;
         rdfs:label ?label ;
         p:P5286 ?stmt .
   FILTER(LANG(?label) = "en")
   ?stmt ps:P5286 ?moves .
   OPTIONAL { ?stmt pq:P1545 ?ordinal . }
   OPTIONAL { ?item wdt:P9838 ?eco . }
-} LIMIT 600`;
+} LIMIT 3000`;
   const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
   const res = await fetch(url, { headers: { Accept: 'application/sparql-results+json' } });
   if (!res.ok) return;
@@ -3079,14 +3079,22 @@ const MINI_BOARD_PIECES = {
   bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚'
 };
 
-function renderOpeningsGrid() {
+let openingsGridPage = 1;
+const OPENINGS_PER_PAGE = 24;
+
+function renderOpeningsGrid(page = openingsGridPage) {
   const grid = document.getElementById('openingsGrid');
   const status = document.getElementById('openingsGridStatus');
+  const pager = document.getElementById('openingsPagination');
   if (!grid) return;
   const allOpenings = [...OPENING_LESSONS, ...wikidataOpenings];
+  const totalPages = Math.max(1, Math.ceil(allOpenings.length / OPENINGS_PER_PAGE));
+  openingsGridPage = Math.max(1, Math.min(totalPages, Number(page) || 1));
+  const startIdx = (openingsGridPage - 1) * OPENINGS_PER_PAGE;
+  const pageItems = allOpenings.slice(startIdx, startIdx + OPENINGS_PER_PAGE);
   grid.innerHTML = '';
 
-  for (const op of allOpenings) {
+  for (const op of pageItems) {
     const card = document.createElement('article');
     card.className = 'opening-board-card';
 
@@ -3175,7 +3183,38 @@ function renderOpeningsGrid() {
   }
 
   if (status) {
-    status.textContent = `Showing ${allOpenings.length} openings (${OPENING_LESSONS.length} built-in + ${wikidataOpenings.length} from Wikidata). Click any board to study it.`;
+    status.textContent = `Showing ${startIdx + 1}–${startIdx + pageItems.length} of ${allOpenings.length} openings (${OPENING_LESSONS.length} built-in + ${wikidataOpenings.length} from Wikidata) • Page ${openingsGridPage} of ${totalPages}. Click any board to study it.`;
+  }
+
+  if (pager) {
+    pager.innerHTML = '';
+    if (totalPages > 1) {
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'btn btn-outline btn-sm';
+      prevBtn.textContent = '← Prev';
+      prevBtn.disabled = openingsGridPage <= 1;
+      prevBtn.addEventListener('click', () => {
+        renderOpeningsGrid(openingsGridPage - 1);
+        document.getElementById('tab-openings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      const infoSpan = document.createElement('span');
+      infoSpan.className = 'online-pill';
+      infoSpan.textContent = `Page ${openingsGridPage} of ${totalPages}`;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'btn btn-outline btn-sm';
+      nextBtn.textContent = 'Next →';
+      nextBtn.disabled = openingsGridPage >= totalPages;
+      nextBtn.addEventListener('click', () => {
+        renderOpeningsGrid(openingsGridPage + 1);
+        document.getElementById('tab-openings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      pager.append(prevBtn, infoSpan, nextBtn);
+    }
   }
 }
 
@@ -3213,6 +3252,7 @@ async function loadRemoteGrandmasterGames() {
   }
   remoteGrandmasterGames = [...byId.values()];
   const select = document.getElementById('learningGameSelect');
+  if (!select) return;
   for (const game of remoteGrandmasterGames) {
     const option = document.createElement('option');
     option.value = game.id;
@@ -3243,7 +3283,7 @@ async function startLearningGame() {
   }
   learningChess = new Chess();
   const openingId = document.getElementById('learningOpeningSelect')?.value || '';
-  const gameId = document.getElementById('learningGameSelect').value;
+  const gameId = document.getElementById('learningGameSelect')?.value || '';
   learningGame = openingId
     ? OPENING_LESSONS.find((op) => op.id === openingId) ||
       wikidataOpenings.find((op) => op.id === openingId) ||
@@ -3333,7 +3373,7 @@ function startTeachingGame() {
     status.textContent = 'Game over. Choose New game to start again.';
     return;
   }
-  teachButton.disabled = true;
+  if (teachButton) teachButton.disabled = true;
   status.textContent = game ? 'Loading the next move...' : 'Stockfish is finding a move...';
   explanation.textContent = '';
   learningTask = (async () => {
@@ -11035,16 +11075,18 @@ window.addEventListener('DOMContentLoaded', async () => {
       learningOpeningSelect.value = requestedOpening;
     }
   }
-  for (const game of grandmasterGames) {
-    const option = document.createElement('option');
-    option.value = game.id;
-    option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
-    learningGameSelect.appendChild(option);
+  if (learningGameSelect) {
+    for (const game of grandmasterGames) {
+      const option = document.createElement('option');
+      option.value = game.id;
+      option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
+      learningGameSelect.appendChild(option);
+    }
+    learningGameSelect.addEventListener('change', () => {
+      if (learningOpeningSelect) learningOpeningSelect.value = '';
+      startLearningGame();
+    });
   }
-  learningGameSelect.addEventListener('change', () => {
-    if (learningOpeningSelect) learningOpeningSelect.value = '';
-    startLearningGame();
-  });
   loadWikidataOpenings().catch(() => {});
   loadRemoteGrandmasterGames().catch(() => {});
   document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
