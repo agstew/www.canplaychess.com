@@ -3120,8 +3120,9 @@ function renderOpeningsGrid() {
         const piece = board[r][c];
         if (piece) {
           const span = document.createElement('span');
-          span.className = piece.color === 'w' ? 'pc-w' : 'pc-b';
-          span.textContent = MINI_BOARD_PIECES[`${piece.color}${piece.type}`] || '';
+          span.className = 'piece';
+          span.style.cssText = 'width:94%;height:94%;';
+          span.innerHTML = PIECE_SVGS[`${piece.color}${piece.type.toUpperCase()}`] || '';
           sq.appendChild(span);
         }
         mini.appendChild(sq);
