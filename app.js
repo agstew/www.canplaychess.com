@@ -2931,7 +2931,33 @@ function stopLearningGame() {
   if (status) status.textContent = 'Learning stopped.';
 }
 
+function renderLearningMovePills(chess) {
+  const container = document.getElementById('learningOpeningMovesList');
+  if (!container) return;
+  container.innerHTML = '';
+  const played = chess ? chess.history() : [];
+  const planned = learningGame?.moves || [];
+  const total = Math.max(played.length, planned.length);
+  if (!total) return;
+  const maxShow = Math.min(total, 24);
+  for (let i = 0; i < maxShow; i++) {
+    const san = played[i] || planned[i];
+    if (!san) break;
+    const isPlayed = i < played.length;
+    const isCurrent = i === played.length - 1;
+    const pill = document.createElement('span');
+    pill.textContent = i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ${san}` : san;
+    pill.style.cssText = isCurrent
+      ? 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;font-weight:800;background:rgba(251,191,36,0.22);border:1px solid #fbbf24;color:#fbbf24;'
+      : isPlayed
+      ? 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;font-weight:700;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.45);color:#34d399;'
+      : 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.25);color:#cbd5e1;';
+    container.appendChild(pill);
+  }
+}
+
 function renderLearningBoard(chess, lastMove) {
+  renderLearningMovePills(chess);
   const board = document.getElementById('learningBoard');
   board.replaceChildren();
   chess.board().forEach((row, rowIndex) => {
