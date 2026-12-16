@@ -3288,8 +3288,10 @@ async function startLearningGame() {
     ? OPENING_LESSONS.find((op) => op.id === openingId) ||
       wikidataOpenings.find((op) => op.id === openingId) ||
       null
-    : grandmasterGames.find((game) => game.id === gameId) || null;
-  if (!learningGame) {
+    : gameId
+    ? grandmasterGames.find((game) => game.id === gameId) || null
+    : OPENING_LESSONS[0] || null;
+  if (!learningGame && gameId) {
     const remoteGame = remoteGrandmasterGames.find((game) => game.id === gameId) || null;
     if (remoteGame && !remoteGame.moves) {
       const status = document.getElementById('learningStatus');
@@ -3299,13 +3301,13 @@ async function startLearningGame() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         remoteGame.moves = parseMastersPgnMoves(await response.text());
       } catch (error) {
-        if (document.getElementById('learningGameSelect').value === gameId) {
+        if ((document.getElementById('learningGameSelect')?.value || '') === gameId) {
           status.textContent = `Unable to load this game: ${error.message}`;
         }
         return;
       }
     }
-    if (document.getElementById('learningGameSelect').value !== gameId) return;
+    if ((document.getElementById('learningGameSelect')?.value || '') !== gameId) return;
     learningGame = remoteGame;
   }
   const playersEl = document.getElementById('learningPlayers');
