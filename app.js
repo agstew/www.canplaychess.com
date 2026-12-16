@@ -5,7 +5,7 @@ import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261215paypal1';
 import { explainLearningMove } from './learning-lesson.mjs';
-import { grandmasterGames } from './grandmaster-games.mjs?v=20261214gmdel1';
+import { grandmasterGames } from './grandmaster-games.mjs?v=20261215gmdel2';
 import { formatSiteRating } from './site-rating.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
@@ -2961,6 +2961,8 @@ function formatExplorerPlayerName(name) {
   return initials ? `${initials.replace(/\.+$/, '')}. ${last}` : last;
 }
 
+const DELETED_LICHESS_GAME_IDS = new Set(['YSvU3Ibw', 'RxhRsNmg', '4beBChZJ', 'Tt3UpaJm']);
+
 async function loadRemoteGrandmasterGames() {
   const staticIds = new Set(grandmasterGames.map((game) => game.id));
   const byId = new Map();
@@ -2973,7 +2975,7 @@ async function loadRemoteGrandmasterGames() {
   for (const response of responses) {
     if (response.status !== 'fulfilled') continue;
     for (const entry of response.value.topGames || []) {
-      if (staticIds.has(entry.id) || byId.has(entry.id)) continue;
+      if (DELETED_LICHESS_GAME_IDS.has(entry.id) || staticIds.has(entry.id) || byId.has(entry.id)) continue;
       const white = formatExplorerPlayerName(entry.white.name);
       const black = formatExplorerPlayerName(entry.black.name);
       byId.set(entry.id, {
@@ -3037,6 +3039,12 @@ async function startLearningGame() {
     }
     if (document.getElementById('learningGameSelect').value !== gameId) return;
     learningGame = remoteGame;
+  }
+  const playersEl = document.getElementById('learningPlayers');
+  if (playersEl) {
+    playersEl.textContent = learningGame
+      ? `⚪ ${learningGame.white} vs ⚫ ${learningGame.black}`
+      : '⚪ You vs ⚫ Stockfish';
   }
   const source = document.getElementById('learningGameSource');
   source.hidden = !learningGame;
