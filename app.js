@@ -3541,7 +3541,9 @@ function navigateTo(viewName, updateHash = true) {
   }
   if (viewName === 'learn') {
     showBoardAfterPlayerMatched(false);
-    if (previousView !== 'learn') startLearningGame();
+    if (previousView !== 'learn' || !document.getElementById('learningBoard')?.children.length) {
+      startLearningGame();
+    }
   }
   if (viewName === 'arena' || viewName === 'board') {
     showBoardAfterPlayerMatched(true);
