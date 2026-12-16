@@ -1709,6 +1709,9 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   .learning-board-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  #learningBoard {
+    order: -1;
+  }
 }
 
 .chessboard {
