@@ -1603,6 +1603,11 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 }
 
 @media (max-width: 760px) {
+  .topbar,
+  header.topbar.navbar {
+    position: relative;
+    top: auto;
+  }
   .openings-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1708,9 +1713,6 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 @media (max-width: 800px) {
   .learning-board-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  #learningBoard {
-    order: -1;
   }
 }
 
