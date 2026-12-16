@@ -6342,6 +6342,66 @@ const OTHER_PEOPLES_PARTNER_ADS = [
     domain: 'www.rolex.com',
     url: 'https://www.rolex.com/',
     cta: 'Discover ↗'
+  },
+  {
+    sponsor: 'Brooklinen Towels',
+    icon: '🛁',
+    bg: 'linear-gradient(135deg,#0284c7,#0f172a)',
+    title: 'Brooklinen — Plush Turkish Cotton Bath Towels',
+    desc: 'Super-Plush Bath Sheets, Hand Towels & Spa Bundles',
+    domain: 'www.brooklinen.com',
+    url: 'https://www.brooklinen.com/',
+    cta: 'Shop Towels ↗'
+  },
+  {
+    sponsor: 'Target Home & Bath',
+    icon: '🧺',
+    bg: 'linear-gradient(135deg,#dc2626,#0f172a)',
+    title: 'Target — Soft Cotton Bath Towels & Home Essentials',
+    desc: 'Everyday Bath Towels, Beach Towels & Washcloth Sets',
+    domain: 'www.target.com',
+    url: 'https://www.target.com/',
+    cta: 'Shop Target ↗'
+  },
+  {
+    sponsor: 'Nike Training Gear',
+    icon: '🏋️',
+    bg: 'linear-gradient(135deg,#ea580c,#0f172a)',
+    title: 'Nike — Gym Towels, Training Apparel & Sneakers',
+    desc: 'Sweat-Wicking Workout Towels & Performance Gear',
+    domain: 'www.nike.com',
+    url: 'https://www.nike.com/',
+    cta: 'Shop Nike ↗'
+  },
+  {
+    sponsor: 'Parachute Home',
+    icon: '🧼',
+    bg: 'linear-gradient(135deg,#0d9488,#0f172a)',
+    title: 'Parachute — Organic Cotton Towels & Bathrobes',
+    desc: 'Hotel-Quality Turkish Cotton Towels Built to Last',
+    domain: 'www.parachutehome.com',
+    url: 'https://www.parachutehome.com/',
+    cta: 'Explore Bath ↗'
+  },
+  {
+    sponsor: 'Best Buy Tech',
+    icon: '💻',
+    bg: 'linear-gradient(135deg,#2563eb,#0f172a)',
+    title: 'Best Buy — Laptops, 4K Monitors & Gaming Gear',
+    desc: 'Top Tech Deals & Same-Day Store Pickup',
+    domain: 'www.bestbuy.com',
+    url: 'https://www.bestbuy.com/',
+    cta: 'Shop Deals ↗'
+  },
+  {
+    sponsor: 'Costco Wholesale',
+    icon: '🛒',
+    bg: 'linear-gradient(135deg,#b91c1c,#0f172a)',
+    title: 'Costco — Charisma Bath Towel Sets & Home Bulk Deals',
+    desc: 'Member Savings on Bath Towels, Groceries & Electronics',
+    domain: 'www.costco.com',
+    url: 'https://www.costco.com/',
+    cta: 'View Offers ↗'
   }
 ];
 function syncPartnerAdCards() {
