@@ -1658,7 +1658,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(12px, 1.5vw, 20px);
+  font-size: clamp(16px, 2.2vw, 28px);
   line-height: 1;
   user-select: none;
 }
@@ -1811,8 +1811,8 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 /* Chess Piece SVG / Glyph */
 .piece {
-  width: 92%;
-  height: 92%;
+  width: 98%;
+  height: 98%;
   display: flex;
   align-items: center;
   justify-content: center;
