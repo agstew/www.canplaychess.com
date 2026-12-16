@@ -2956,6 +2956,82 @@ const LEARNING_OPENING_PLAYS = [
   'd2d4,g8f6', 'd2d4,d7d5', 'e2e4,d7d5', 'g1f3,d7d5'
 ];
 let remoteGrandmasterGames = [];
+let wikidataOpenings = [];
+
+async function loadWikidataOpenings() {
+  const sparql = `SELECT ?item ?label ?eco ?ordinal ?moves WHERE {
+  ?item wdt:P31 wd:Q103632 ;
+        rdfs:label ?label ;
+        p:P5286 ?stmt .
+  FILTER(LANG(?label) = "en")
+  ?stmt ps:P5286 ?moves .
+  OPTIONAL { ?stmt pq:P1545 ?ordinal . }
+  OPTIONAL { ?item wdt:P9838 ?eco . }
+} LIMIT 600`;
+  const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
+  const res = await fetch(url, { headers: { Accept: 'application/sparql-results+json' } });
+  if (!res.ok) return;
+  const data = await res.json();
+  const byId = new Map();
+  for (const row of data?.results?.bindings || []) {
+    const uri = row?.item?.value || '';
+    const qid = uri.split('/').pop();
+    const label = row?.label?.value || '';
+    const rawMoves = row?.moves?.value || '';
+    if (!qid || !label || !rawMoves) continue;
+    if (!byId.has(qid)) {
+      byId.set(qid, {
+        qid,
+        label,
+        eco: row?.eco?.value || '',
+        steps: []
+      });
+    }
+    const ord = row?.ordinal?.value && /^\d+$/.test(row.ordinal.value) ? Number(row.ordinal.value) : 999;
+    byId.get(qid).steps.push({ ord, rawMoves });
+  }
+
+  const existingNames = new Set(OPENING_LESSONS.map((op) => op.name.toLowerCase()));
+  const valid = [];
+  for (const info of byId.values()) {
+    if (existingNames.has(info.label.toLowerCase())) continue;
+    info.steps.sort((a, b) => a.ord - b.ord);
+    const tokens = info.steps
+      .flatMap((s) => s.rawMoves.replace(/\b0-0-0\b/g, 'O-O-O').replace(/\b0-0\b/g, 'O-O').split(/\s+/))
+      .map((t) => t.trim())
+      .filter((t) => t && !/^\d+\.(\.\.)?$/.test(t));
+    if (tokens.length < 2) continue;
+    const testChess = new Chess();
+    let ok = true;
+    for (const san of tokens) {
+      if (!testChess.move(san)) {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) continue;
+    valid.push({
+      id: `wd_${info.qid}`,
+      qid: info.qid,
+      name: info.eco ? `${info.label} (${info.eco} • Wikidata)` : `${info.label} (Wikidata)`,
+      white: `White (${info.label})`,
+      black: `Black (${info.label})`,
+      result: 'Wikidata Opening Complete',
+      moves: tokens
+    });
+  }
+  valid.sort((a, b) => a.name.localeCompare(b.name));
+  wikidataOpenings = valid;
+
+  const select = document.getElementById('learningOpeningSelect');
+  if (!select) return;
+  for (const op of wikidataOpenings) {
+    const option = document.createElement('option');
+    option.value = op.id;
+    option.textContent = op.name;
+    select.appendChild(option);
+  }
+}
 
 function formatExplorerPlayerName(name) {
   const [last, initials] = String(name).split(', ');
@@ -3023,7 +3099,9 @@ async function startLearningGame() {
   const openingId = document.getElementById('learningOpeningSelect')?.value || '';
   const gameId = document.getElementById('learningGameSelect').value;
   learningGame = openingId
-    ? OPENING_LESSONS.find((op) => op.id === openingId) || null
+    ? OPENING_LESSONS.find((op) => op.id === openingId) ||
+      wikidataOpenings.find((op) => op.id === openingId) ||
+      null
     : grandmasterGames.find((game) => game.id === gameId) || null;
   if (!learningGame) {
     const remoteGame = remoteGrandmasterGames.find((game) => game.id === gameId) || null;
@@ -3053,8 +3131,17 @@ async function startLearningGame() {
       : '⚪ You vs ⚫ Stockfish';
   }
   const source = document.getElementById('learningGameSource');
-  source.hidden = !learningGame || Boolean(learningGame?.name);
-  if (learningGame && !learningGame.name) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
+  if (learningGame?.qid) {
+    source.hidden = false;
+    source.href = `https://www.wikidata.org/wiki/${learningGame.qid}`;
+    source.textContent = 'View opening on Wikidata';
+  } else {
+    source.hidden = !learningGame || Boolean(learningGame?.name);
+    if (learningGame && !learningGame.name) {
+      source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
+      source.textContent = 'Game record from Lichess';
+    }
+  }
   document.getElementById('learningExplanation').textContent = '';
   renderLearningBoard(learningChess, null);
   document.getElementById('learningStatus').textContent = 'Ready. Click Go to start.';
@@ -10805,6 +10892,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (learningOpeningSelect) learningOpeningSelect.value = '';
     startLearningGame();
   });
+  loadWikidataOpenings().catch(() => {});
   loadRemoteGrandmasterGames().catch(() => {});
   document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
   document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
