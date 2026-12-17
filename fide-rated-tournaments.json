@@ -1,0 +1,458 @@
+{
+  "checkedEveryday": true,
+  "checkedDate": "2026-12-09",
+  "lastCheckedIso": "2026-12-09T21:43:41.994Z",
+  "source": "https://ratings.fide.com/",
+  "tournaments": [
+    {
+      "event": "505393",
+      "name": "14. turnir Ciklus SK Stari Mayr Kranj",
+      "city": "Kranj",
+      "country": "Slovenia",
+      "s": "s",
+      "start": "2026-12-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506682",
+      "name": "1st PCC Rapid Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-07",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506687",
+      "name": "2nd BCC Blitz Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "499232",
+      "name": "2nd GP Rapid Agrias - 74th Rapid To Pionaki",
+      "city": "Agria",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-12-06",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "500404",
+      "name": "2nd MVIT King Trophy International Rapid FIDE Rating Chess Tournament 2026",
+      "city": "Nadagadipet",
+      "country": "India",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506683",
+      "name": "2nd PCC Rapid Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506685",
+      "name": "3rd KCCP Rapid Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496648",
+      "name": "43rd Bolton Rapidplay 2026 Major U1930",
+      "city": "Manchester",
+      "country": "England",
+      "s": "s",
+      "start": "2026-12-06",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496649",
+      "name": "43rd Bolton Rapidplay 2026 Minor U1650",
+      "city": "Manchester",
+      "country": "England",
+      "s": "s",
+      "start": "2026-12-06",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496647",
+      "name": "43rd Bolton Rapidplay 2026 Open",
+      "city": "Manchester",
+      "country": "England",
+      "s": "s",
+      "start": "2026-12-06",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506680",
+      "name": "4th LCC Invitational Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-07",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506098",
+      "name": "55th UAE Eid Al Etihad Fujairah Blitz Chess Championship 2026",
+      "city": "Fujairah",
+      "country": "United Arab Emirates",
+      "s": "s",
+      "start": "2026-12-02",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "505299",
+      "name": "5th Far West Thessaloniki Chess Festival 2026 - Open Rapid",
+      "city": "Thessaloniki",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-11-28",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "505301",
+      "name": "5th Far West Thessaloniki Chess Festival 2026 - U10 Rapid",
+      "city": "Thessaloniki",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "505300",
+      "name": "5th Far West Thessaloniki Chess Festival 2026 - U16 Rapid",
+      "city": "Thessaloniki",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506681",
+      "name": "5th LCC Invitational Chess Tournament 2026",
+      "city": "Lahore",
+      "country": "Pakistan",
+      "s": "s",
+      "start": "2026-11-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "457089",
+      "name": "6th Open Blitz SO Dramas 2026",
+      "city": "Drama",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-11-01",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "495341",
+      "name": "Asker Hostkonrad 2026 R 3",
+      "city": "Asker",
+      "country": "Norway",
+      "s": "s",
+      "start": "2026-11-30",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506248",
+      "name": "Autumn Open - 80 years Piraeus OS",
+      "city": "Piraeus",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-10-31",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "504352",
+      "name": "Autumn weekly classic SO Komotinis 2026 A",
+      "city": "Komotini",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-10-10",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "457090",
+      "name": "Blitz SO Dramas Evangelos Moutaftsis 2026",
+      "city": "Drama",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "499085",
+      "name": "Bodomesterskapet lyn 2026",
+      "city": "Bodo",
+      "country": "Norway",
+      "s": "s",
+      "start": "2026-12-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "484531",
+      "name": "Brussels Open Fall 2026 Round 12-13",
+      "city": "Brussels",
+      "country": "Belgium",
+      "s": "s",
+      "start": "2026-11-30",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506573",
+      "name": "Caissa Friday Standard Open U2400 Autumn",
+      "city": "Sheung Wan Centre",
+      "country": "Hong Kong, China",
+      "s": "s",
+      "start": "2026-10-30",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506199",
+      "name": "Campeonato Argentino Superior Blitz 2026",
+      "city": "La Plata - Buenos Aires",
+      "country": "Argentina",
+      "s": "s",
+      "start": "2026-12-07",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506205",
+      "name": "CAMPEONATO ARGENTINO AMATEUR Sub1700 2026",
+      "city": "La Plata - Buenos Aires",
+      "country": "Argentina",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506204",
+      "name": "CAMPEONATO ARGENTINO AMATEUR Sub2000 2026",
+      "city": "La Plata - Buenos Aires",
+      "country": "Argentina",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506202",
+      "name": "CAMPEONATO ARGENTINO AMATEUR Sub2300 2026",
+      "city": "La Plata - Buenos Aires",
+      "country": "Argentina",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506198",
+      "name": "Campeonato Argentino Superior Rapido 2026",
+      "city": "La Plata - Buenos Aires",
+      "country": "Argentina",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "502180",
+      "name": "ChessInd Academy's 2nd International FIDE Rated Open Rapid Chess Tournament",
+      "city": "Ernakulam",
+      "country": "India",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "506371",
+      "name": "CMC CHESS DYNASTY 1800 CLASSICAL CHESS FIDE RATED 2026",
+      "city": "Kuala Lumpur",
+      "country": "Malaysia",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507326",
+      "name": "Cupa Primarului Municipiului Cahul, Editia VIII - 2026",
+      "city": "Cahul",
+      "country": "Moldova",
+      "s": "s",
+      "start": "2026-11-15",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496756",
+      "name": "European Blitz Championship 2026",
+      "city": "Portimao",
+      "country": "Portugal",
+      "s": "s",
+      "start": "2026-12-07",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496755",
+      "name": "European Rapid Championship 2026",
+      "city": "Portimao",
+      "country": "Portugal",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "489302",
+      "name": "I NOCTURNO VEGA DE SAN MATEO",
+      "city": "Vega San Mateo (Gran Canaria)",
+      "country": "Spain",
+      "s": "s",
+      "start": "2026-12-08",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "487790",
+      "name": "International FIDE Rated Below 1800 Open Chess Tournament 2026",
+      "city": "Quepem",
+      "country": "India",
+      "s": "s",
+      "start": "2026-11-27",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507105",
+      "name": "IV TORNEO DE AJEDREZ BLITZ KASPAROV SUB 2200",
+      "city": "Lima",
+      "country": "Peru",
+      "s": "s",
+      "start": "2026-10-31",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507106",
+      "name": "IV TORNEO DE AJEDREZ RAPIDAS KASPAROV SUB 2200",
+      "city": "Lima",
+      "country": "Peru",
+      "s": "s",
+      "start": "2026-10-31",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "499621",
+      "name": "KCA Rapid Open 2026 (Dec 6th)",
+      "city": "Causeway Bay",
+      "country": "Hong Kong, China",
+      "s": "s",
+      "start": "2026-12-06",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "499619",
+      "name": "KCA Sagittarius FIDE Standard Open Nov 28th - 29th",
+      "city": "Causeway Bay",
+      "country": "Hong Kong, China",
+      "s": "s",
+      "start": "2026-11-28",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "499174",
+      "name": "National Day 2026",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "s": "s",
+      "start": "2026-12-02",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "465197",
+      "name": "Pokal Slovenskih zeleznic 2026 10_10",
+      "city": "Ljubljana",
+      "country": "Slovenia",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507443",
+      "name": "SSA Ag. Vasiliou Riou Youth Club Championshio - Oct 2026",
+      "city": "Rio Achais",
+      "country": "Greece",
+      "s": "s",
+      "start": "2026-10-25",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507430",
+      "name": "Team 3 x 3 by ASOP Dias C Oct 2026 -1",
+      "city": "Athens",
+      "country": "Greece",
+      "s": "t",
+      "start": "2026-10-26",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "465361",
+      "name": "UAE National Day Individual Chess Championship 2026",
+      "city": "Sharjah",
+      "country": "United Arab Emirates",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "465360",
+      "name": "UAE National Day Team Chess Championship 2026",
+      "city": "Sharjah",
+      "country": "United Arab Emirates",
+      "s": "s",
+      "start": "2026-12-04",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "504224",
+      "name": "V Torneo Lentas Xadrez Compostela Sub2400",
+      "city": "Santiago de Compostela",
+      "country": "Spain",
+      "s": "s",
+      "start": "2026-12-05",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "496443",
+      "name": "Vestbymesterskapet 2026 Hurtigsjakk",
+      "city": "Vestby",
+      "country": "Norway",
+      "s": "s",
+      "start": "2026-11-30",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "510449",
+      "name": "WMA Presents All Assam Inter School Chess Championship 2026",
+      "city": "GUWAHATI",
+      "country": "India",
+      "s": "s",
+      "start": "2026-11-29",
+      "rcvd": "2026-12-09"
+    },
+    {
+      "event": "507317",
+      "name": "Zwitsers Toernooi 2026-2027 Ronde 4",
+      "city": "Knokke",
+      "country": "Belgium",
+      "s": "s",
+      "start": "2026-12-11",
+      "rcvd": "2026-12-09"
+    }
+  ]
+}
