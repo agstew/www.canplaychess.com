@@ -5188,6 +5188,10 @@ function showRoomStatus(text) {
   box.classList.remove('hidden');
 }
 
+function showOnlineMatchmakingUnavailable() {
+  window.alert('Live player matchmaking with verified accounts is not yet available. No AI game was started.');
+}
+
 function appendChatSystemMessage(text) {
   ['chatMessages', 'lobbyChatMessages'].forEach((id) => {
     const box = document.getElementById(id);
@@ -8031,89 +8035,8 @@ function initEventListeners() {
   }
   window.renderEveryoneMatchmakingLists = renderEveryoneMatchmakingLists;
 
-  async function runAiSearchForPlayerWithinRatingRange(startMatch = true) {
-    const leftBox = document.getElementById('boardLeftPlayersBox');
-    if (leftBox) {
-      leftBox.classList.remove('cpc-search-stopped');
-    }
-    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
-    const minElo = Math.max(100, myElo - 100);
-    const maxElo = Math.min(3000, myElo + 150);
-
-    const searchBtn = document.getElementById('aiSearchPlayerBtn');
-    if (searchBtn) {
-      searchBtn.textContent = 'Search for a Player';
-    }
-
-    // Record this person who clicked "Search for a Player" into the list
-    const list = getClickedSearchPlayersList();
-    const myKey = myName.toLowerCase();
-    const existingIdx = list.findIndex((p) => String(p?.name || '').toLowerCase() === myKey);
-    const myEntry = { name: myName, rating: myElo, clickedAt: Date.now() };
-    if (existingIdx !== -1) {
-      list[existingIdx] = myEntry;
-    } else {
-      list.unshift(myEntry);
-    }
-    saveClickedSearchPlayersList(list);
-
-    if (typeof window.broadcastLiveMultiplayerEvent === 'function') {
-      window.broadcastLiveMultiplayerEvent({
-        type: 'player_clicked_search',
-        person: myEntry
-      });
-    }
-    if (state.socket && state.socket.connected) {
-      state.socket.emit('find_match', { timeControl: state.timeControl || '15|10', rateMode: state.rateMode, rating: myElo });
-    }
-
-    // Look for any other person who clicked the button following the rule: [myElo - 100, myElo + 150]
-    const eligibleMatches = list.filter((p) => {
-      const pName = String(p?.name || '').trim();
-      const r = Number(p?.rating) || 1400;
-      return pName && pName.toLowerCase() !== myKey && r >= minElo && r <= maxElo;
-    });
-
-    const picked = eligibleMatches[0] || null;
-    const isCasual = state.rateMode === 'casual';
-
-    if (picked) {
-      state.activeOnlinePerson = {
-        name: picked.name,
-        rating: picked.rating,
-        tc: state.timeControl || '15|10'
-      };
-      state.opponentPicked = true;
-      if (state.arenaGame) {
-        state.arenaGame.topPlayer = {
-          avatar: state.playerColor === 'b' ? '♔' : '♚',
-          name: picked.name,
-          rating: picked.rating
-        };
-      }
-    }
-
-    if (searchBtn) {
-      searchBtn.textContent = 'Search for a Player';
-    }
-    syncPlayerAdminCasualUI();
-    renderEveryoneMatchmakingLists();
-    updatePlayerBars();
-
-    if (startMatch) {
-      await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
-      if (picked) {
-        showFideGameResultBanner(
-          `🤖 AI Matched Player Who Clicked Search: ${picked.name} (${picked.rating} ELO • Rule ${minElo}–${maxElo}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} Match!`
-        );
-      } else {
-        showFideGameResultBanner(
-          `🔍 ${myName} (${myElo} ELO) added to Search for a Player list — Waiting for a player in ${minElo}–${maxElo} ELO (-100 / +150) • ${isCasual ? '☕ Casual' : '🏛️ Rated'}!`
-        );
-      }
-    }
-    return picked || myEntry;
+  async function runAiSearchForPlayerWithinRatingRange() {
+    showOnlineMatchmakingUnavailable();
   }
   window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
 
@@ -8179,7 +8102,7 @@ function initEventListeners() {
   window.stopAiSearchForPlayer = stopAiSearchForPlayer;
 
   document.getElementById('aiSearchPlayerBtn')?.addEventListener('click', () => {
-    runAiSearchForPlayerWithinRatingRange(true);
+    runAiSearchForPlayerWithinRatingRange();
   });
   document.getElementById('aiStopSearchPlayerBtn')?.addEventListener('click', () => {
     stopAiSearchForPlayer();
@@ -8551,30 +8474,8 @@ function initEventListeners() {
       });
     });
 
-    async function startMatchWithOnlinePerson(btnOrRow) {
-      const oppName = btnOrRow.dataset.name || 'Steelyman1';
-      const oppElo = Number(btnOrRow.dataset.rating) || 1406;
-      const tc = btnOrRow.dataset.tc || currentOnlinePageTc || '15|10';
-      const colLabel = btnOrRow.dataset.color || currentOnlinePageColor || '⚪ White';
-      const chosenColor = colLabel.includes('Black') ? 'b' : colLabel.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
-      const colorSelect = document.getElementById('playerColorSelect');
-      if (colorSelect) colorSelect.value = chosenColor;
-      state.opponentPicked = true;
-      state.activeOnlinePerson = { name: oppName, rating: oppElo, tc };
-      state.playerColor = chosenColor;
-      state.boardOrientation = chosenColor;
-      state.timeControl = tc;
-      navigateTo('board');
-      await startNewBackendArenaGame({ forceNew: true });
-      if (state.arenaGame) {
-        state.arenaGame.topPlayer = { avatar: chosenColor === 'w' ? '♚' : '♔', name: oppName, rating: oppElo };
-        state.arenaGame.bottomPlayer = { avatar: chosenColor === 'w' ? '♔' : '♚', name: AppState.user?.username || 'Allen Stewart', rating: AppState.user?.rating || 1416 };
-        state.playerColor = chosenColor;
-        state.boardOrientation = chosenColor;
-        updatePlayerBars();
-        renderBoard();
-      }
-      renderOnlinePeopleDirectory();
+    async function startMatchWithOnlinePerson() {
+      showOnlineMatchmakingUnavailable();
     }
 
     document.querySelectorAll('.delete-online-person-btn').forEach((btn) => {
@@ -8605,7 +8506,7 @@ function initEventListeners() {
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await startMatchWithOnlinePerson(btn);
+        await startMatchWithOnlinePerson();
       });
     });
     renderEveryoneMatchmakingLists();
@@ -8889,83 +8790,7 @@ function initEventListeners() {
   });
 
   async function handlePlayOnlineGoClick() {
-    const selEl = document.getElementById('peopleBoxTimerSelect') || document.getElementById('playersPageTimerSelect');
-    let tc = selEl?.value || currentOnlinePageTc || state.timeControl || '15|10';
-    if (tc === 'custom') {
-      const mins = Math.max(1, Math.min(180, Number(document.getElementById('peopleBoxCustomMins')?.value) || 10));
-      const inc = Math.max(0, Math.min(180, Number(document.getElementById('peopleBoxCustomInc')?.value) || 5));
-      tc = `${mins}|${inc}`;
-    }
-    applySelectedTimeControlEverywhere(tc);
-
-    const currentUser = AppState.user || state.user;
-    const playerName = currentUser?.username || 'Allen Stewart';
-    const playerElo = Math.max(1000, Math.min(3000, Number(currentUser?.rating) || 1400));
-    const chosenCol = currentOnlinePageColor || '⚪ White';
-    const chosenColorCode = chosenCol.includes('Black') ? 'b' : chosenCol.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
-    const isCasual = state.rateMode === 'casual';
-    const tcLabel = formatTcLabel(tc);
-    const statusLabel = `🔍 Searching • ${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
-    const key = playerName.toLowerCase();
-
-    deletedOnlinePeople.delete(key);
-    personColorOverrides.set(key, chosenCol);
-    personTcOverrides.set(key, tc);
-
-    const existingIdx = EXTRA_ONLINE_PEOPLE.findIndex((p) => String(p.name || '').toLowerCase() === key);
-    const entry = {
-      name: playerName,
-      rating: playerElo,
-      category: 'wants_game',
-      statusLabel,
-      tc,
-      tcLabel,
-      color: chosenCol,
-      rateMode: isCasual ? 'casual' : 'rated',
-      gameId: 'm_steelyman1'
-    };
-    if (existingIdx !== -1) {
-      EXTRA_ONLINE_PEOPLE[existingIdx] = entry;
-    } else {
-      EXTRA_ONLINE_PEOPLE.unshift(entry);
-    }
-    savePlayerFriendsToStorage();
-    renderOnlinePeopleDirectory();
-
-    // Go straight to the chessboard and start the search for a player
-    state.hideSearchIconOnArena = false;
-    state.mode = 'ai';
-    state.playerColor = chosenColorCode;
-    state.boardOrientation = chosenColorCode;
-    const colorSel = document.getElementById('playerColorSelect');
-    if (colorSel) colorSel.value = chosenColorCode;
-
-    if (state.socket && state.socket.connected) {
-      state.socket.emit('find_match', { timeControl: tc, rateMode: state.rateMode });
-    }
-
-    navigateTo('arena');
-    const matchedOpp = await runAiSearchForPlayerWithinRatingRange(false);
-    await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
-    state.playerColor = chosenColorCode;
-    state.boardOrientation = chosenColorCode;
-    if (chosenColorCode !== 'b') {
-      state.timerGoClicked = true;
-      state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
-      ensureClockTickerRunning();
-    } else {
-      state.timerRunning = false;
-    }
-    showBoardAfterPlayerMatched(true);
-    updatePlayerBars();
-    renderBoard();
-    renderClocks();
-    if (chosenColorCode !== 'b') {
-      const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
-      showFideGameResultBanner(
-        `🤖 AI Matched Player: ${matchedOpp.name} (${matchedOpp.rating} ELO • within ${myElo - 100}–${myElo + 150}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} — Move your ⚪ White pieces first!`
-      );
-    }
+    showOnlineMatchmakingUnavailable();
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
