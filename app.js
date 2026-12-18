@@ -7575,17 +7575,21 @@ function initEventListeners() {
 
   // Can Play Chess Cookie Consent Banner Controls
   const cookieBanner = document.getElementById('cookie-banner') || document.getElementById('cookieConsentBanner');
-  if (cookieBanner && localStorage.getItem('canplaychess_cookie_consent')) {
-    cookieBanner.classList.add('hidden');
+  const savedConsent = localStorage.getItem('canplaychess_cookie_consent');
+  function applyCookieConsent(choice) {
+    if (choice !== 'accepted_all' && choice !== 'essential_only') return;
+    cookieBanner?.classList.add('hidden');
+    if (choice === 'accepted_all') window.gtag('config', 'G-9DHB8SPQ8Z');
   }
+  applyCookieConsent(savedConsent);
   function saveCookieConsent(choice) {
     try {
       localStorage.setItem('canplaychess_cookie_consent', choice);
       document.cookie = `canplaychess_cookies=${choice}; path=/; max-age=31536000; SameSite=Lax`;
     } catch (e) {
-      // ignore
+      console.error('Unable to remember cookie preferences:', e);
     }
-    cookieBanner?.classList.add('hidden');
+    applyCookieConsent(choice);
   }
   document.getElementById('acceptAllCookiesBtn')?.addEventListener('click', () => saveCookieConsent('accepted_all'));
   document.getElementById('essentialCookiesBtn')?.addEventListener('click', () => saveCookieConsent('essential_only'));
