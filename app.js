@@ -7788,6 +7788,15 @@ function initEventListeners() {
   const queueName = document.getElementById('localQueueName');
   const queueRows = document.getElementById('localQueueRows');
   const queueStatus = document.getElementById('localQueueStatus');
+  const onlineListStatus = document.getElementById('onlineListStatus');
+  let waitingEntries = [];
+
+  function cancelWaiting(name) {
+    updateLocalQueue(list => {
+      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+      if (index !== -1) list.splice(index, 1);
+    });
+  }
 
   function updateLocalQueue(change) {
     try {
@@ -7808,17 +7817,29 @@ function initEventListeners() {
         cancel.type = 'button';
         cancel.className = 'btn btn-sm btn-secondary';
         cancel.textContent = 'Cancel';
-        cancel.addEventListener('click', () => updateLocalQueue(list => {
-          const index = list.findIndex(item => item.name === entry.name);
-          if (index !== -1) list.splice(index, 1);
-        }));
+        cancel.addEventListener('click', () => cancelWaiting(entry.name));
         row.insertCell().append(cancel);
       }
       queueStatus.textContent = entries.length ? `Waiting in this browser: ${entries.length}` : 'No players waiting yet.';
+      waitingEntries = entries;
     } catch (error) {
       console.error('Local waiting list unavailable:', error);
       queueStatus.textContent = 'Cannot access the waiting list. Check browser storage settings.';
+      onlineListStatus.textContent = queueStatus.textContent;
+      return false;
     }
+    onlineListStatus.textContent = '';
+    renderOnlinePeopleDirectory();
+    return true;
+  }
+
+  function joinWaitingList(name, color) {
+    return updateLocalQueue(list => {
+      const entry = { name, timer: formatTcLabel(currentOnlinePageTc), color };
+      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+      if (index === -1) list.push(entry);
+      else list[index] = entry;
+    });
   }
 
   document.getElementById('localQueueForm').addEventListener('submit', event => {
@@ -7828,17 +7849,11 @@ function initEventListeners() {
       queueStatus.textContent = 'Sign in again to use your profile name.';
       return;
     }
-    updateLocalQueue(list => {
-      const entry = { name, timer: formatTcLabel(currentOnlinePageTc), color: currentOnlinePageColor };
-      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
-      if (index === -1) list.push(entry);
-      else list[index] = entry;
-    });
+    joinWaitingList(name, AppState.user ? document.getElementById('addPersonColorSelect').value : currentOnlinePageColor);
   });
   window.addEventListener('storage', event => {
     if (event.key === queueKey || event.key === null) updateLocalQueue();
   });
-  updateLocalQueue();
   let currentOnlinePageRating = 'all';
   const personColorOverrides = new Map();
   const personTcOverrides = new Map();
@@ -8054,9 +8069,18 @@ function initEventListeners() {
     const map = new Map();
     const globalRatingNum = currentOnlinePageRating !== 'all' ? Number(currentOnlinePageRating) : 0;
 
-    // Start with no one in the list unless explicitly added via EXTRA_ONLINE_PEOPLE
+    const ownName = onlineProfileName()?.toLowerCase();
+    const waiting = waitingEntries.find(entry => entry.name.toLowerCase() === ownName);
+    if (waiting) {
+      map.set(ownName, {
+        ...waiting, rating: AppState.user.rating, category: 'wants_game',
+        statusLabel: 'Wants a Game', tcLabel: waiting.timer, isWaiting: true
+      });
+    }
     EXTRA_ONLINE_PEOPLE.forEach((p) => {
       const key = p.name.toLowerCase();
+      // Older versions stored the user's own listing as a friend.
+      if (p.statusLabel === 'Wants a Game') return;
       if (!map.has(key)) {
         const tcVal = personTcOverrides.get(key) || p.tc || currentOnlinePageTc || '15|10';
         const baseRating = Math.max(1400, Number(p.rating) || 1400);
@@ -8071,7 +8095,7 @@ function initEventListeners() {
       }
     });
 
-    return Array.from(map.values()).filter((p) => !deletedOnlinePeople.has(String(p.name || '').toLowerCase()));
+    return Array.from(map.values()).filter((p) => p.isWaiting || !deletedOnlinePeople.has(String(p.name || '').toLowerCase()));
   }
 
   function renderOnlinePeopleDirectory() {
@@ -8152,6 +8176,15 @@ function initEventListeners() {
       tbody.innerHTML = filtered
         .map(
           (p, idx) => {
+            if (p.isWaiting) return `
+              <tr class="online-person-row">
+                <td>#${idx + 1}</td>
+                <td><strong>${escapeHTML(p.name)}</strong> (you)</td>
+                <td>${escapeHTML(p.rating ?? '—')}</td>
+                <td>Wants a Game</td>
+                <td>${escapeHTML(p.color)}</td>
+                <td><button type="button" class="btn btn-xs btn-secondary" id="cancelMyListing">Cancel</button></td>
+              </tr>`;
             const isPlaying = activeOppLower && p.name.toLowerCase() === activeOppLower;
             return `
       <tr class="online-person-row" style="cursor:pointer;${isPlaying ? 'background:rgba(16,185,129,0.16);' : ''}"
@@ -8203,6 +8236,7 @@ function initEventListeners() {
         .join('');
     }
 
+    document.getElementById('cancelMyListing')?.addEventListener('click', () => cancelWaiting(onlineProfileName()));
     if (boardTbody) {
       boardTbody.innerHTML = filtered
         .map(
@@ -9307,22 +9341,13 @@ function initEventListeners() {
       alert('Sign in again to use your profile name.');
       return;
     }
-    const key = name.toLowerCase();
     const color = document.getElementById('addPersonColorSelect').value;
-    deletedOnlinePeople.delete(key);
-    personColorOverrides.set(key, color);
-    const existing = EXTRA_ONLINE_PEOPLE.findIndex(person => person.name.toLowerCase() === key);
-    if (existing !== -1) EXTRA_ONLINE_PEOPLE.splice(existing, 1);
-    EXTRA_ONLINE_PEOPLE.unshift({
-      name,
-      rating: AppState.user.rating,
-      category: 'wants_game',
-      statusLabel: 'Wants a Game',
-      tc: currentOnlinePageTc,
-      color
-    });
-    savePlayerFriendsToStorage();
-    renderOnlinePeopleDirectory();
+    document.getElementById('onlinePeopleSearchInput').value = '';
+    if (currentPeopleFilter === 'played') document.querySelector('.online-people-filter-btn[data-filter="all"]').click();
+    if (joinWaitingList(name, color)) {
+      onlineListStatus.textContent = `${name} is on the waiting list in this browser · ${color}`;
+      document.getElementById('onlinePeopleListBody').closest('.table-responsive').scrollTop = 0;
+    }
   });
 
   document.getElementById('paAddFriendForm')?.addEventListener('submit', (e) => {
@@ -9371,7 +9396,7 @@ function initEventListeners() {
     }
   });
 
-  renderOnlinePeopleDirectory();
+  updateLocalQueue();
   document.getElementById('hubPlayBotsBtn')?.addEventListener('click', startNewBackendArenaGame);
   document.getElementById('hubPlayCoachBtn')?.addEventListener('click', () => {
     setAiThinkTimerLevel(5);
