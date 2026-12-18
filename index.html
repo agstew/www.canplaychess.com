@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217picture1';
+      var LATEST_VER = '20261217camera1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -2613,7 +2613,12 @@ body:not(.is-admin) .admin-only {
         <div id="playerAdminContent" class="player-admin-account-only">
         <section class="panel" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;" aria-labelledby="paPictureTitle">
           <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;background:#0f172a;border:2px solid #38bdf8;text-align:center;line-height:92px;font-size:3rem;">
-            <span id="paPicturePlaceholder" aria-hidden="true">&#9817;</span>
+            <button type="button" id="paPicturePlaceholder" aria-label="Choose profile picture" title="Choose profile picture" onclick="document.getElementById('paPictureChoose').click()" style="width:100%;height:100%;padding:0;border:0;border-radius:50%;background:transparent;color:#7dd3fc;cursor:pointer;vertical-align:top;outline-offset:-5px;">
+              <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="display:block;margin:auto;">
+                <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </button>
             <img id="paPicturePreview" alt="Your profile picture" width="92" height="92" style="vertical-align:top;" hidden />
           </div>
           <div style="flex:1;min-width:min(100%,220px);">
