@@ -3082,7 +3082,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'players', 'tournaments'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'arena', 'board', 'plans', 'players', 'tournaments'].includes(viewName);
   if (signInRequired) {
     viewName = 'auth';
     updateHash = true;
@@ -7831,12 +7831,31 @@ function initEventListeners() {
         const row = queueRows.insertRow();
         const label = entry.name.toLowerCase() === onlineProfileName()?.toLowerCase() ? identity.label : entry.name;
         for (const value of [label, entry.timer, entry.color]) row.insertCell().textContent = value;
-        const cancel = document.createElement('button');
-        cancel.type = 'button';
-        cancel.className = 'btn btn-sm btn-secondary';
-        cancel.textContent = 'Cancel';
-        cancel.addEventListener('click', () => cancelWaiting(entry.name));
-        row.insertCell().append(cancel);
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'btn btn-sm btn-primary';
+        go.textContent = 'Go';
+        go.setAttribute('aria-label', `Go to game with ${entry.name}`);
+        go.addEventListener('click', () => {
+          state.activeOnlinePerson = {
+            name: entry.name,
+            tc: entry.time || '15|10',
+            rating: 1400
+          };
+          state.timeControl = entry.time || '15|10';
+          state.noTimer = state.timeControl === '0|0';
+          const [minutes, increment] = state.timeControl.split('|').map(Number);
+          state.initialSeconds = state.noTimer ? 0 : Math.max(30, (minutes || 15) * 60);
+          state.incrementSeconds = Number.isFinite(increment) ? increment : 0;
+          state.playerColor = entry.color.includes('Black') ? 'w' : 'b';
+          state.boardOrientation = state.playerColor;
+          navigateTo('arena');
+          startNewBackendArenaGame({
+            forceNew: true,
+            playerColor: state.playerColor
+          });
+        });
+        row.insertCell().append(go);
       }
       queueStatus.textContent = entries.length ? `${entries.length} waiting` : 'No players waiting yet';
       waitingEntries = entries;
