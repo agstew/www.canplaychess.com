@@ -39,13 +39,31 @@
   overflow: auto;
   margin: .5rem 0;
 }
-#tv-viewer label { display: inline-grid; gap: .35rem; width: min(100%, 25rem); margin: .5rem .5rem 0 0; }
+#tv-viewer { max-width: 54rem; margin-inline: auto; text-align: center; }
+#tv-viewer label { display: inline-grid; gap: .35rem; width: min(100%, 25rem); margin-top: .5rem; }
+#tournament-tv #tv-viewer select {
+  min-width: 0;
+  text-align: center;
+  color: #eef7ff;
+  background: #1e354a;
+  border: 1px solid #50718a;
+  color-scheme: dark;
+}
+#tournament-tv #tv-status:not(:empty) {
+  width: fit-content;
+  margin: .85rem auto;
+  padding: .35rem .85rem;
+  background: #133f45;
+  color: #99f6e4;
+  border-radius: 1rem;
+}
 #tv-title { margin: .75rem 0 .25rem; color: #ffdb91; }
 #tv-position {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  max-width: 1050px;
+  max-width: 32rem;
+  margin-inline: auto;
 }
 #tv-board {
   display: grid;
@@ -63,6 +81,32 @@
 #tv-board .tv-dark { background: #57968d; }
 #tv-board .tv-highlight { background: #e9bb50; }
 #tv-board .tv-white { color: white; -webkit-text-stroke: 1px #172c3d; text-shadow: 0 1px 2px #142334; }
-#tv-controls { display: flex; gap: .3rem; flex-wrap: wrap; }
-#tv-notation { display: flex; flex-wrap: wrap; gap: .25rem; max-height: 36vh; overflow: auto; position: relative; }
-#tournament-tv #tv-notation button { padding: .4rem; font-variant-numeric: tabular-nums; }
+#tv-black, #tv-white {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .65rem;
+  background: #1e354a;
+  border-radius: .5rem;
+  color: #b9d1e4;
+}
+#tv-black::before, #tv-white::before {
+  content: '';
+  width: .8rem;
+  height: .8rem;
+  border-radius: 50%;
+  border: 1px solid #99b7cc;
+  background: #07121e;
+  flex-shrink: 0;
+}
+#tv-white::before { background: white; }
+#tv-position strong span { flex: 1; overflow-wrap: anywhere; color: white; }
+#tv-position small { padding: .2rem .45rem; border-radius: .35rem; color: #ffdb91; background: #122338; }
+#tournament-tv #tv-timeline { display: block; max-width: none; margin: 0 auto .5rem; padding: 0; accent-color: #5eead4; cursor: pointer; }
+#tv-controls { display: flex; gap: .3rem; justify-content: center; flex-wrap: wrap; }
+#tournament-tv #tv-controls button { text-align: center; padding: .65rem .5rem; min-width: 2.4rem; }
+#tournament-tv #tv-play { min-width: 4.5rem; font-weight: bold; }
+#tv-progress { color: #99f6e4; font-variant-numeric: tabular-nums; }
+#tv-notation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; max-height: 36vh; overflow: auto; position: relative; }
+#tournament-tv #tv-notation button { padding: .45rem; font-variant-numeric: tabular-nums; text-align: center; }
+#tournament-tv #tv-notation [aria-current] { border-color: #99f6e4; font-weight: bold; }

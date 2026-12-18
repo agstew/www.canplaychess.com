@@ -92,6 +92,7 @@ directory.innerHTML = `
         <strong id="tv-white"></strong>
       </div>
       <div>
+        <input id="tv-timeline" type="range" aria-label="Replay position" min="0" value="0">
         <div id="tv-controls">
           <button id="tv-first" aria-label="Starting position">|◀</button>
           <button id="tv-prev" aria-label="Previous move">◀</button>
@@ -333,9 +334,17 @@ function showGame(game, latest) {
   }
   const { tags } = game;
   const finished = tags.Result && tags.Result !== '*';
-  const player = color => `${color}: ${tags[color]}${tags[color + 'Elo'] ? ` (${tags[color + 'Elo']})` : ''}`;
-  tv('white').textContent = player('White');
-  tv('black').textContent = player('Black');
+  for (const color of ['White', 'Black']) {
+    const card = tv(color.toLowerCase());
+    const name = document.createElement('span');
+    name.textContent = tags[color];
+    const rating = document.createElement('small');
+    rating.textContent = tags[color + 'Elo'] || '';
+    rating.hidden = !rating.textContent;
+    card.replaceChildren(color, name, rating);
+  }
+  tv('timeline').max = moves.length;
+  tv('timeline').disabled = !moves.length;
   tv('position').hidden = false;
   tv('follow').hidden = !!finished;
   tv('play').disabled = !moves.length;
@@ -383,6 +392,8 @@ function draw(index, emptyFen) {
   const progress = `${ply} / ${moves.length} · ${last?.san || 'Starting position'}`;
   board.setAttribute('aria-label', `Chessboard: ${progress}`);
   tv('progress').textContent = progress;
+  tv('timeline').value = ply;
+  tv('timeline').setAttribute('aria-valuetext', progress);
   tv('first').disabled = tv('prev').disabled = !ply;
   tv('next').disabled = tv('last').disabled = ply === moves.length;
   const list = tv('notation');
@@ -402,6 +413,7 @@ function seek(index) {
   }
   draw(index);
 }
+tv('timeline').oninput = () => seek(tv('timeline').valueAsNumber);
 tv('first').onclick = () => seek(0);
 tv('prev').onclick = () => seek(ply - 1);
 tv('next').onclick = () => seek(ply + 1);
