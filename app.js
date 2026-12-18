@@ -9103,7 +9103,6 @@ function initEventListeners() {
     ['boardRightSetCustomTcBtn', 'boardRightCustomMins', 'boardRightCustomInc'],
     ['peopleBoxSetCustomTcBtn', 'peopleBoxCustomMins', 'peopleBoxCustomInc'],
     ['playAiSetCustomTcBtn', 'playAiCustomMins', 'playAiCustomInc'],
-    ['playersPageSetCustomTcBtn', 'playersPageCustomMins', 'playersPageCustomInc'],
     ['paSetCustomTimerBtn', 'paCustomMins', 'paCustomInc']
   ];
 
@@ -9111,11 +9110,11 @@ function initEventListeners() {
     const rawMins = Number(document.getElementById(minsId)?.value);
     const mins = Number.isNaN(rawMins) ? 2 : Math.max(0, Math.min(180, rawMins));
     const inc = Math.max(0, Math.min(180, Number(document.getElementById(incId)?.value) || 0));
-    ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'playersPageCustomMins', 'paCustomMins'].forEach((id) => {
+    ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'paCustomMins'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && el.id !== minsId) el.value = String(mins);
     });
-    ['boardRightCustomInc', 'peopleBoxCustomInc', 'playAiCustomInc', 'playersPageCustomInc', 'paCustomInc'].forEach((id) => {
+    ['boardRightCustomInc', 'peopleBoxCustomInc', 'playAiCustomInc', 'paCustomInc'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && el.id !== incId) el.value = String(inc);
     });
@@ -9464,7 +9463,6 @@ function initEventListeners() {
 
   document.getElementById('onlinePeopleSearchInput')?.addEventListener('input', renderOnlinePeopleDirectory);
   document.getElementById('boardPeopleSearchInput')?.addEventListener('input', renderOnlinePeopleDirectory);
-  document.getElementById('refreshOnlinePeopleBtn')?.addEventListener('click', renderOnlinePeopleDirectory);
 
   document.getElementById('boardAddPersonForm')?.addEventListener('submit', (e) => {
     e.preventDefault();

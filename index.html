@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217localqueue2';
+      var LATEST_VER = '20261217localqueue3';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216practice1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217localqueue2" />
+  <link rel="modulepreload" href="./app.js?v=20261217localqueue3" />
   <link rel="stylesheet" href="./styles.css?v=20261216practice1" />
   <style>
 body {
@@ -2473,46 +2473,9 @@ body:not(.is-admin) .admin-only {
       <div class="panel full-panel">
         <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
-            <h2>🌐 Play Online — 15 + 10 • 10 min • 30 min</h2>
+            <h2>🌐 Play Online</h2>
             <h3>Waiting list &mdash; This browser only</h3>
             <p>Find Game adds your name to this local list until you cancel. It does not connect to other devices or start a game.</p>
-          </div>
-          <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
-            <label class="field-label" for="playersPageTimerSelect" style="margin:0;">⏱️ Timer:</label>
-            <select id="playersPageTimerSelect" class="input-select online-page-tc-select" style="margin:0;width:auto;min-width:175px;padding:0.32rem 0.6rem;font-size:0.82rem;">
-              <optgroup label="🚀 Bullet">
-                <option value="1|0">🚀 1 min (Bullet)</option>
-                <option value="1|1">🚀 1 | 1 (Bullet)</option>
-                <option value="2|1">🚀 2 | 1 (Bullet)</option>
-              </optgroup>
-              <optgroup label="⚡ Blitz">
-                <option value="3|0">⚡ 3 min (Blitz)</option>
-                <option value="3|2">⚡ 3 | 2 (Blitz)</option>
-                <option value="5|0">⚡ 5 min (Blitz)</option>
-              </optgroup>
-              <optgroup label="⏱️ Rapid">
-                <option value="10|0">⏱️ 10 min (Rapid)</option>
-                <option value="15|10" selected>⏱️ 15 + 10 (Rapid)</option>
-                <option value="30|0">⏱️ 30 min (Rapid)</option>
-              </optgroup>
-              <optgroup label="🏛️ Classical &amp; Untimed">
-                <option value="60|0">🏛️ 60 min (Classical)</option>
-                <option value="90|30">🏛️ 90 | 30 (Classical)</option>
-                <option value="0|0">♾️ No Timer (Untimed)</option>
-                <option value="custom">⚙️ Custom Timer...</option>
-              </optgroup>
-            </select>
-            <div id="playersPageCustomTcRow" style="display:inline-flex;gap:0.25rem;align-items:center;">
-              <input type="number" id="playersPageCustomMins" class="input-text" min="1" max="180" value="10" placeholder="Mins" title="Custom Minutes" style="margin:0;width:58px;padding:0.26rem 0.4rem;font-size:0.76rem;" />
-              <input type="number" id="playersPageCustomInc" class="input-text" min="0" max="180" value="5" placeholder="+Sec" title="Custom Increment Seconds" style="margin:0;width:54px;padding:0.26rem 0.4rem;font-size:0.76rem;" />
-              <button type="button" id="playersPageSetCustomTcBtn" class="btn btn-xs btn-primary">⚙️ Custom</button>
-            </div>
-            <span class="field-label" style="margin:0 0 0 0.35rem;">Color:</span>
-            <button type="button" class="btn btn-sm btn-primary online-page-color-btn active" data-color="⚪ White">⚪ White</button>
-            <button type="button" class="btn btn-sm btn-secondary online-page-color-btn" data-color="⚫ Black">⚫ Black</button>
-            <button type="button" class="btn btn-sm btn-secondary online-page-color-btn" data-color="🌓 Random">🌓 Random</button>
-            <button type="button" class="btn btn-sm btn-outline" data-route="arena">&lt; Back</button>
-            <button type="button" class="btn btn-sm btn-secondary" id="refreshOnlinePeopleBtn">🔄 Refresh</button>
           </div>
         </div>
 
@@ -2994,6 +2957,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217localqueue2"></script>
+  <script type="module" src="./app.js?v=20261217localqueue3"></script>
 </body>
 </html>
