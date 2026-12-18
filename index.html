@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217facetime1';
+      var LATEST_VER = '20261217tv3';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -135,9 +135,11 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261217home1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217facetime1" />
-  <link rel="stylesheet" href="./styles.css?v=20261217home1" />
+  <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261217tv3" />
+  <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
+  <link rel="stylesheet" href="./tournament-tv.css" />
+  <script type="module" src="./tournament-tv.mjs"></script>
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1822,7 +1824,7 @@ body:not(.is-admin) .admin-only {
 
     <!-- TAB: TOURNAMENTS & TV -->
     <section id="tab-tournaments" class="tab-panel view" data-view="tournaments" hidden>
-      <div class="panel full-panel">
+      <div class="panel full-panel auth-only">
         <!-- CanPlayChess Club ID & Rating Certificate Card -->
         <div class="fide-rating-box" id="fideApplicationSection">
           <div class="fide-rating-info" style="flex:1 1 340px;">
@@ -1938,11 +1940,12 @@ body:not(.is-admin) .admin-only {
           <button class="btn btn-secondary" id="refreshTournamentsBtn">🔄 Refresh Events</button>
         </div>
 
-        <!-- FIDE Tournament Live Video Broadcast Player (Built-in HTML5 Canvas Broadcast — Never Unavailable) -->
+      </div>
+      <div class="panel full-panel">
         <div class="fide-video-theater">
           <div class="fide-video-header">
             <div>
-              <span class="fide-badge">🔴 LIVE FIDE TOURNAMENT TV BROADCAST</span>
+              <span class="fide-badge">Tournament videos &amp; practice boards</span>
               <h3 id="fideVideoTitle" style="margin-top:0.35rem;">FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)</h3>
             </div>
             <div class="fide-video-channel-btns" style="display:flex;flex-wrap:wrap;gap:0.35rem;">
@@ -1962,22 +1965,20 @@ body:not(.is-admin) .admin-only {
             <div class="fide-video-frame-wrap" id="fideRealVideoWrap">
               <iframe
                 id="fideRealVideoIframe"
-                src="data:text/html,%3C!DOCTYPE%20html%3E"
-                data-src="https://www.youtube.com/embed/i00jNn2Bqw0?rel=0&modestbranding=1"
-                title="FIDE Candidates Championship — Caruana vs Nepomniachtchi (Official FIDE TV Broadcast)"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                hidden
+                title="Tournament video"
+                allow="autoplay; encrypted-media; picture-in-picture"
                 referrerpolicy="strict-origin-when-cross-origin"
                 allowfullscreen
-                style="width:100%;height:100%;border:0;display:block;"
               ></iframe>
-              <canvas id="fideBroadcastCanvas" width="800" height="450" class="fide-broadcast-canvas hidden" hidden></canvas>
+              <canvas id="fideBroadcastCanvas" width="800" height="450" class="fide-broadcast-canvas" aria-label="Practice chessboard"></canvas>
             </div>
 
             <!-- Interactive Live FIDE Feature Match Controls & Commentary -->
             <div class="fide-replay-box">
               <div class="fide-replay-header">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;">
-                  <strong>🎬 FIDE TV Live Video &amp; Commentary</strong>
+                  <strong>🎬 Related video &amp; commentary</strong>
                   <a
                     id="fideExternalYoutubeLink"
                     href="https://www.youtube.com/watch?v=i00jNn2Bqw0"
@@ -1989,18 +1990,22 @@ body:not(.is-admin) .admin-only {
                 <span class="elo-tag" id="fideReplayMatchLabel">Caruana (2805) vs Nepomniachtchi (2795)</span>
               </div>
               <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
-                <button type="button" class="btn btn-xs btn-primary" id="fideModeRealVideoBtn">📺 Real TV Video</button>
-                <button type="button" class="btn btn-xs btn-secondary" id="fideModeStudioBoardBtn">♟︎ Live Studio Board</button>
+                <button type="button" class="btn btn-xs btn-secondary" id="fideModeRealVideoBtn">📺 Play Video</button>
+                <button type="button" class="btn btn-xs btn-primary" id="fideModeStudioBoardBtn">♟︎ Studio Board</button>
               </div>
-              <div id="fideReplayMovesText" class="fide-replay-moves">Live FIDE Tournament Video Broadcast playing...</div>
+              <p id="fideModeHelp"></p>
+              <div id="fideReplayMovesText" class="fide-replay-moves">Starting position</div>
               <div class="fide-replay-controls">
-                <button type="button" class="btn btn-sm btn-primary" id="fideReplayPlayBtn">⏸ Pause / Play Moves</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="fideReplayResetBtn">⏮ Restart Video</button>
+                <button type="button" class="btn btn-sm btn-primary" id="fideReplayPlayBtn">Pause moves</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="fideReplayResetBtn">Restart moves</button>
               </div>
             </div>
           </div>
         </div>
 
+        <div id="tournament-tv"></div>
+      </div>
+      <div class="panel full-panel auth-only">
         <!-- 📢 Sponsored Ad inside FIDE Tournaments & Official FIDE Advertising Submission -->
         <div id="fidePageAdBannerBox" class="panel ad-slot" style="margin-top:1.1rem;border:1.5px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.95);border-radius:12px;padding:1rem;">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;align-items:center;">
@@ -2863,6 +2868,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217facetime1"></script>
+  <script type="module" src="./app.js?v=20261217tv3"></script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+#tournament-tv {
+  background: #122338;
+  color: #d5e4f1;
+  border: 1px solid #36566e;
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1rem 0;
+  font-size: .9rem;
+}
+#tournament-tv h2 { font-size: 1.15rem; color: #99f6e4; margin: 0 0 .65rem; }
+#tournament-tv p { margin: .6rem 0; }
+#tournament-tv input { width: 100%; max-width: 30rem; border-radius: .4rem; padding: .65rem; background: white; color: #142335; }
+#tournament-tv summary { cursor: pointer; padding: .7rem; background: #28425c; border-radius: .4rem; margin-top: .4rem; }
+#tournament-tv details > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: .4rem; margin: .5rem 0; }
+#tournament-tv a { color: #9edfff; }
+#tournament-tv details a { padding: .55rem; background: #1e354a; border-radius: .4rem; text-decoration: none; }
+#tournament-tv a:hover, #tournament-tv a:focus-visible { color: white; text-decoration: underline; }

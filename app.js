@@ -3080,7 +3080,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'players'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'players', 'tournaments'].includes(viewName);
   if (signInRequired) {
     viewName = 'auth';
     updateHash = true;
@@ -3146,6 +3146,10 @@ function navigateTo(viewName, updateHash = true) {
     document.getElementById('paFaceTimeForm').reset();
   }
   if (previousView === 'learn' && viewName !== 'learn') stopLearningGame();
+  if (previousView === 'tournaments' && viewName !== 'tournaments') {
+    clearInterval(fideBroadcastState.timer);
+    document.getElementById('fideRealVideoIframe').removeAttribute('src');
+  }
   AppState.currentView = viewName;
   if (updateHash && !window.location.hash.includes('google')) {
     window.location.hash = viewName;
@@ -3187,8 +3191,8 @@ function navigateTo(viewName, updateHash = true) {
     renderClocks();
   }
   if (viewName === 'tournaments') {
-    loadTournaments();
-    switchFideVideoStream(fideBroadcastState.gameKey);
+    if (AppState.user) loadTournaments();
+    if (previousView !== 'tournaments') switchFideVideoStream(fideBroadcastState.gameKey);
   }
   // Lazy-load view data only when opened
   if (viewName === 'player-admin') {
@@ -5466,16 +5470,15 @@ function drawFideBroadcastCanvas() {
 
   const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
 
-  // Top LIVE FIDE TV banner
   ctx.fillStyle = '#dc2626';
   ctx.fillRect(24, 18, 92, 26);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('● LIVE TV', 34, 36);
+  ctx.fillText('PRACTICE', 34, 36);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(gameMeta.event + ' — Official FIDE Broadcast', 128, 36);
+  ctx.fillText(gameMeta.event, 128, 36);
 
   // Draw 8x8 Chessboard on left side of video frame
   const boardSize = 352;
@@ -5560,7 +5563,7 @@ function drawFideBroadcastCanvas() {
 
   ctx.fillStyle = '#f59e0b';
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(`🎥 LIVE BROADCAST STREAM (Move ${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
+  ctx.fillText(`Opening example (${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
 
   const hist = fideBroadcastState.chess.history();
   const lastSan = hist.length > 0 ? hist[hist.length - 1] : 'Starting Position';
@@ -5575,7 +5578,7 @@ function drawFideBroadcastCanvas() {
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '12px sans-serif';
-  ctx.fillText('www.canplaychess.com • Official FIDE TV', hudX + 14, 395);
+  ctx.fillText('Can Play Chess • Studio Board', hudX + 14, 395);
 }
 
 function stepFideBroadcastVideo() {
@@ -5601,12 +5604,46 @@ function stepFideBroadcastVideo() {
   }
 }
 
+function setStudioPlayback(playing) {
+  clearInterval(fideBroadcastState.timer);
+  fideBroadcastState.playing = playing;
+  document.getElementById('fideReplayPlayBtn').textContent = playing ? 'Pause moves' : 'Play moves';
+  if (playing) fideBroadcastState.timer = setInterval(stepFideBroadcastVideo, 1100);
+}
+
+function setTournamentMode(video) {
+  const frame = document.getElementById('fideRealVideoIframe');
+  frame.hidden = !video;
+  document.getElementById('fideBroadcastCanvas').hidden = video;
+  document.getElementById('fideReplayMovesText').hidden = video;
+  document.getElementById('fideReplayPlayBtn').hidden = video;
+  document.getElementById('fideReplayResetBtn').textContent = video ? 'Restart video' : 'Restart moves';
+  document.getElementById('fideModeHelp').textContent = video
+    ? 'Use the video controls to pause. If playback is unavailable, choose Watch on YouTube.'
+    : 'The studio board shows an opening example, not the moves from the video.';
+  for (const [id, active] of [['fideModeRealVideoBtn', video], ['fideModeStudioBoardBtn', !video]]) {
+    const button = document.getElementById(id);
+    button.classList.toggle('btn-primary', active);
+    button.classList.toggle('btn-secondary', !active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  setStudioPlayback(!video);
+  if (video) {
+    const game = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
+    frame.title = `Related video: ${game.title}`;
+    frame.src = `https://www.youtube-nocookie.com/embed/${game.videoId}?rel=0&autoplay=1`;
+  } else {
+    frame.removeAttribute('src');
+    drawFideBroadcastCanvas();
+  }
+}
+
 function switchFideVideoStream(gameKey, title) {
   fideBroadcastState.gameKey = FIDE_BROADCAST_GAMES[gameKey] ? gameKey : 'candidates';
   const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
   fideBroadcastState.chess.reset();
   fideBroadcastState.moveIdx = 0;
-  fideBroadcastState.playing = true;
+  document.getElementById('fideReplayMovesText').textContent = 'Starting position';
 
   const titleEl = document.getElementById('fideVideoTitle');
   const labelEl = document.getElementById('fideReplayMatchLabel');
@@ -5614,24 +5651,11 @@ function switchFideVideoStream(gameKey, title) {
   const ytLinkEl = document.getElementById('fideExternalYoutubeLink');
   if (titleEl) titleEl.textContent = title || gameMeta.title;
   if (labelEl) labelEl.textContent = `${gameMeta.white} vs ${gameMeta.black}`;
-  if (iframeEl && gameMeta.videoId) {
-    const targetSrc = `https://www.youtube.com/embed/${gameMeta.videoId}?rel=0&modestbranding=1`;
-    if (iframeEl.src !== targetSrc) {
-      iframeEl.src = targetSrc;
-    }
-    iframeEl.title = gameMeta.title;
-  }
   if (ytLinkEl && gameMeta.videoId) {
     ytLinkEl.href = `https://www.youtube.com/watch?v=${gameMeta.videoId}`;
   }
 
-  drawFideBroadcastCanvas();
-  if (fideBroadcastState.timer) clearInterval(fideBroadcastState.timer);
-  fideBroadcastState.timer = setInterval(() => {
-    if (fideBroadcastState.playing) {
-      stepFideBroadcastVideo();
-    }
-  }, 1100);
+  setTournamentMode(!iframeEl.hidden);
 }
 
 const FIDE_COUNTRIES_LIST = [
@@ -10033,53 +10057,13 @@ function initEventListeners() {
   });
 
   document.getElementById('fideReplayPlayBtn')?.addEventListener('click', () => {
-    fideBroadcastState.playing = !fideBroadcastState.playing;
+    setStudioPlayback(!fideBroadcastState.playing);
   });
   document.getElementById('fideReplayResetBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
-    if (iframeEl && gameMeta.videoId) {
-      iframeEl.src = `https://www.youtube.com/embed/${gameMeta.videoId}?rel=0&modestbranding=1&autoplay=1`;
-    }
     switchFideVideoStream(fideBroadcastState.gameKey);
   });
-  document.getElementById('fideModeRealVideoBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const canvasEl = document.getElementById('fideBroadcastCanvas');
-    const vidBtn = document.getElementById('fideModeRealVideoBtn');
-    const brdBtn = document.getElementById('fideModeStudioBoardBtn');
-    if (iframeEl) {
-      iframeEl.classList.remove('hidden');
-      iframeEl.hidden = false;
-      iframeEl.style.display = 'block';
-    }
-    if (canvasEl) {
-      canvasEl.classList.add('hidden');
-      canvasEl.hidden = true;
-      canvasEl.style.display = 'none';
-    }
-    vidBtn?.classList.replace('btn-secondary', 'btn-primary');
-    brdBtn?.classList.replace('btn-primary', 'btn-secondary');
-  });
-  document.getElementById('fideModeStudioBoardBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const canvasEl = document.getElementById('fideBroadcastCanvas');
-    const vidBtn = document.getElementById('fideModeRealVideoBtn');
-    const brdBtn = document.getElementById('fideModeStudioBoardBtn');
-    if (iframeEl) {
-      iframeEl.classList.add('hidden');
-      iframeEl.hidden = true;
-      iframeEl.style.display = 'none';
-    }
-    if (canvasEl) {
-      canvasEl.classList.remove('hidden');
-      canvasEl.hidden = false;
-      canvasEl.style.display = 'block';
-      drawFideBroadcastCanvas();
-    }
-    brdBtn?.classList.replace('btn-secondary', 'btn-primary');
-    vidBtn?.classList.replace('btn-primary', 'btn-secondary');
-  });
+  document.getElementById('fideModeRealVideoBtn').addEventListener('click', () => setTournamentMode(true));
+  document.getElementById('fideModeStudioBoardBtn').addEventListener('click', () => setTournamentMode(false));
 
   function bindRefreshButton(btnId, loaderFn, statusNoticeId = null) {
     const btn = document.getElementById(btnId);

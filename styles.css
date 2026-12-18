@@ -3080,6 +3080,13 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 }
 
 /* FIDE Tournaments Video Broadcast Theater */
+@media (max-width: 760px), (max-height: 600px) {
+  body:has(#tab-tournaments.active) .navbar { position: relative; }
+  body:has(#tab-tournaments.active) #siteRepairNotice { position: static !important; }
+}
+
+.fide-video-theater [hidden] { display: none !important; }
+.fide-video-theater .elo-tag { white-space: normal; }
 .fide-video-theater {
   background: var(--bg-dark);
   border: 1px solid var(--border-color);
@@ -3105,14 +3112,14 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .fide-video-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 1rem;
   align-items: stretch;
 }
 
 @media (max-width: 860px) {
   .fide-video-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
