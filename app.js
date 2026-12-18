@@ -5638,8 +5638,21 @@ function setTournamentMode(video) {
   }
 }
 
-function switchFideVideoStream(gameKey, title) {
+function watchChessTV(gameKey) {
+  switchFideVideoStream(gameKey, undefined, true);
+  const frame = document.getElementById('fideRealVideoIframe');
+  frame.focus({ preventScroll: true });
+  frame.scrollIntoView({ block: 'center' });
+}
+
+function switchFideVideoStream(gameKey, title, video) {
   fideBroadcastState.gameKey = FIDE_BROADCAST_GAMES[gameKey] ? gameKey : 'candidates';
+  for (const channel of document.querySelectorAll('.fide-stream-btn')) {
+    const selected = channel.dataset.game === fideBroadcastState.gameKey;
+    channel.classList.toggle('btn-primary', selected);
+    channel.classList.toggle('btn-secondary', !selected);
+    channel.setAttribute('aria-pressed', String(selected));
+  }
   const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
   fideBroadcastState.chess.reset();
   fideBroadcastState.moveIdx = 0;
@@ -5655,7 +5668,7 @@ function switchFideVideoStream(gameKey, title) {
     ytLinkEl.href = `https://www.youtube.com/watch?v=${gameMeta.videoId}`;
   }
 
-  setTournamentMode(!iframeEl.hidden);
+  setTournamentMode(video ?? !iframeEl.hidden);
 }
 
 const FIDE_COUNTRIES_LIST = [
@@ -6742,10 +6755,7 @@ function renderTournamentsGrid(tournaments) {
 
   grid.querySelectorAll('.watch-fide-video-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const gameKey = btn.dataset.game || 'candidates';
-      const title = btn.dataset.title || 'Official FIDE Tournament Broadcast';
-      switchFideVideoStream(gameKey, title);
-      document.querySelector('.fide-video-theater')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      watchChessTV(btn.dataset.game);
     });
   });
 
@@ -10044,14 +10054,9 @@ function initEventListeners() {
 
   // Admin forms and buttons are bound dynamically inside ensureAdminDomMounted()
 
+  document.getElementById('watchChessTV').addEventListener('click', () => watchChessTV(fideBroadcastState.gameKey));
   document.querySelectorAll('.fide-stream-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.fide-stream-btn').forEach((b) => {
-        b.classList.remove('btn-primary');
-        b.classList.add('btn-secondary');
-      });
-      btn.classList.remove('btn-secondary');
-      btn.classList.add('btn-primary');
       switchFideVideoStream(btn.dataset.game || 'candidates', btn.dataset.title);
     });
   });

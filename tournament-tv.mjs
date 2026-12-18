@@ -85,6 +85,7 @@ directory.innerHTML = `
   <div id="tv-viewer" hidden>
     <button id="tv-back">← All events</button>
     <h3 id="tv-title"></h3>
+    <div><button id="tv-watch" disabled>📺 Watch Board TV</button></div>
     <label>Round<select id="tv-round"></select></label>
     <label>Game<select id="tv-game"></select></label>
     <p id="tv-status" role="status"></p>
@@ -261,6 +262,7 @@ tv('current').onclick = () => {
 
 function selectEvent(name, id) {
   resetViewer();
+  tv('watch').disabled = true;
   tv('events').hidden = true;
   tv('viewer').hidden = false;
   tv('title').textContent = name;
@@ -276,7 +278,20 @@ function selectEvent(name, id) {
       const state = round.finished ? 'Replay' : round.ongoing ? 'In progress' : 'Scheduled';
       tv('round').add(new Option(`${round.name} · ${state}`, round.id));
     }
-    tv('status').textContent = 'Choose a round to see its games.';
+    const featured = rounds.find(r => r.ongoing) || rounds.find(r => r.finished);
+    tv('watch').disabled = false;
+    tv('watch').onclick = () => {
+      if (!tv('round').value) {
+        if (!featured) {
+          tv('status').textContent = 'No broadcast has started yet. Choose a round to check for games.';
+          return;
+        }
+        tv('round').value = featured.id;
+      }
+      if (tv('game').options.length) watchBoard();
+      else loadRound(true);
+    };
+    tv('status').textContent = 'Watch Board TV or choose a round and game.';
     tv('round').focus();
   }
   if (eventCache.has(id)) showRounds(eventCache.get(id));
@@ -291,7 +306,9 @@ function readGames(pgn) {
   });
 }
 
-tv('round').onchange = () => {
+tv('round').onchange = () => loadRound(false);
+
+function loadRound(autoplay) {
   resetViewer();
   tv('game').replaceChildren();
   const round = tv('round').value;
@@ -305,11 +322,29 @@ tv('round').onchange = () => {
     games.forEach(({ tags }, index) => tv('game').add(new Option(
       `${index + 1}. ${tags.White} vs ${tags.Black}`, String(index))));
     tv('status').textContent = `${games.length} games available.`;
-    tv('game').focus();
+    if (autoplay && !panel.hidden) watchBoard();
+    else if (!panel.hidden) tv('game').focus();
   }
   if (previousRound?.round === round) showGames(previousRound.games);
-  else load(`round/${round}.pgn`, pgn => showGames(readGames(pgn)), tv('round').onchange);
-};
+  else load(`round/${round}.pgn`, pgn => showGames(readGames(pgn)), () => loadRound(autoplay));
+}
+
+function watchBoard() {
+  if (!tv('game').value) {
+    const live = games.findIndex(game => game.tags.Result === '*');
+    tv('game').value = String(live < 0 ? 0 : live);
+  }
+  if (tv('position').hidden) tv('game').onchange();
+  if (tv('position').hidden) return;
+  if (!tv('follow').hidden) {
+    if (!following) tv('follow').click();
+  } else if (!playback && moves.length) {
+    tv('play').click();
+  } else if (!moves.length) {
+    tv('status').textContent = 'No moves recorded. Choose another game.';
+  }
+  tv('board').scrollIntoView({ block: 'center' });
+}
 
 // chess.js assumes standard rook and king files. For a published Chess960
 // castle, move both pieces to the prescribed destination files before resuming.

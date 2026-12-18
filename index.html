@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217viewer6';
+      var LATEST_VER = '20261217viewer7';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,10 +136,10 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217viewer6" />
+  <link rel="modulepreload" href="./app.js?v=20261217viewer7" />
   <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
-  <script type="module" src="./tournament-tv.mjs?v=20261217viewer5"></script>
+  <script type="module" src="./tournament-tv.mjs?v=20261217viewer7"></script>
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1824,6 +1824,7 @@ body:not(.is-admin) .admin-only {
 
     <!-- TAB: TOURNAMENTS & TV -->
     <section id="tab-tournaments" class="tab-panel view" data-view="tournaments" hidden>
+      <button type="button" class="btn btn-primary" id="watchChessTV" aria-controls="fideRealVideoWrap">📺 Watch TV</button>
       <div id="tournament-tv"></div>
       <aside class="google-adsense-unit-card" aria-label="Advertisement" data-adsense-card data-ad-slot-idx="1" style="margin:1.5rem auto;">
         <div class="google-adsense-topbar">Advertisement</div>
@@ -1957,10 +1958,13 @@ body:not(.is-admin) .admin-only {
         <div class="fide-video-theater">
           <div class="fide-video-header">
             <div>
-              <span class="fide-badge">Tournament videos &amp; practice boards</span>
+              <span class="fide-badge">📺 Can Play Chess TV · Recordings &amp; practice boards</span>
               <h3 id="fideVideoTitle" style="margin-top:0.35rem;">FIDE Candidates Championship — Caruana vs Nepomniachtchi (Decisive Round 14)</h3>
             </div>
             <div class="fide-video-channel-btns" style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="womens_gp">📺 Women's Championship</button>
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="sinquefield">📺 Sinquefield Cup</button>
+              <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="world_junior">📺 World Junior</button>
               <button type="button" class="btn btn-xs btn-primary fide-stream-btn" data-game="candidates" data-title="FIDE Candidates Championship — Caruana vs Nepomniachtchi">📺 Candidates</button>
               <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="world_championship" data-title="FIDE World Championship Match — Gukesh vs Ding Liren">📺 World Championship</button>
               <button type="button" class="btn btn-xs btn-secondary fide-stream-btn" data-game="olympiad" data-title="46th FIDE Chess Olympiad — Team USA vs Team India">📺 Chess Olympiad</button>
@@ -2879,6 +2883,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217viewer6"></script>
+  <script type="module" src="./app.js?v=20261217viewer7"></script>
 </body>
 </html>
