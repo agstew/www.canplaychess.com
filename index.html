@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217call1';
+      var LATEST_VER = '20261217name1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -131,7 +131,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217ads1" />
+  <link rel="modulepreload" href="./app.js?v=20261217name1" />
   <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261217ads1"></script>
@@ -2378,8 +2378,9 @@ body:not(.is-admin) .admin-only {
         </div>
 
         <form id="localQueueForm" class="panel-header-flex">
-          <label for="localQueueName" class="field-label">Player name</label>
-          <input id="localQueueName" class="input-text" style="flex:1;min-width:10rem;margin:0;" placeholder="Enter a nickname" maxlength="24" required pattern=".*\S.*" />
+          <label for="localQueueName" class="field-label guest-only">Player name</label>
+          <input id="localQueueName" class="input-text guest-only" style="flex:1;min-width:10rem;margin:0;" placeholder="Enter a nickname" maxlength="24" required pattern=".*\S.*" />
+          <strong id="onlineProfileName" class="auth-only"></strong>
           <button class="btn btn-primary" type="submit">Find Game</button>
         </form>
         <div class="table-responsive">
@@ -2407,10 +2408,6 @@ body:not(.is-admin) .admin-only {
 
             <!-- Add Person / Post Online Game Row inside the Box -->
             <form id="addPersonOnlineForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.5rem;align-items:end;margin-bottom:0.85rem;padding:0.65rem;background:rgba(30,41,59,0.75);border:1px solid rgba(255,255,255,0.08);border-radius:8px;">
-              <div>
-                <label class="field-label" for="addPersonNameInput">Player</label>
-                <input type="text" id="addPersonNameInput" class="input-text" placeholder="Enter Player (No Email)" required style="margin:0;" />
-              </div>
               <div>
                 <label class="field-label" for="addPersonColorSelect">Color</label>
                 <select id="addPersonColorSelect" class="input-select" style="margin:0;">
@@ -2882,6 +2879,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217ads1"></script>
+  <script type="module" src="./app.js?v=20261217name1"></script>
 </body>
 </html>

@@ -2252,6 +2252,10 @@ async function initSession() {
   }
 }
 
+function onlineProfileName() {
+  return AppState.token ? AppState.user?.username?.trim() : '';
+}
+
 function applyAuthUI(user) {
   showPlayerPicture(user);
   if (user && isCurrentUserAdmin(user)) {
@@ -2267,6 +2271,8 @@ function applyAuthUI(user) {
 
   document.body.classList.toggle('logged-in', Boolean(user));
   document.body.classList.toggle('logged-out', !user);
+  document.getElementById('localQueueName').disabled = Boolean(user);
+  document.getElementById('onlineProfileName').textContent = onlineProfileName() || '';
   document.body.classList.toggle('is-admin', isCurrentUserAdmin(user));
 
   const badge = document.getElementById('nav-user-badge');
@@ -7817,7 +7823,11 @@ function initEventListeners() {
 
   document.getElementById('localQueueForm').addEventListener('submit', event => {
     event.preventDefault();
-    const name = queueName.value.trim();
+    const name = AppState.user ? onlineProfileName() : queueName.value.trim();
+    if (!name) {
+      queueStatus.textContent = 'Sign in again to use your profile name.';
+      return;
+    }
     updateLocalQueue(list => {
       const entry = { name, timer: formatTcLabel(currentOnlinePageTc), color: currentOnlinePageColor };
       const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
@@ -9292,32 +9302,26 @@ function initEventListeners() {
 
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameInput = document.getElementById('addPersonNameInput');
-    const tcSelect = document.getElementById('addPersonTcSelect');
-    const colorSelect = document.getElementById('addPersonColorSelect');
-    const name = (nameInput?.value || '').trim();
-    if (!name || name.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(name)) {
-      alert('Player name is required and you cannot use an Email.');
+    const name = onlineProfileName();
+    if (!name) {
+      alert('Sign in again to use your profile name.');
       return;
     }
-    deletedOnlinePeople.delete(name.toLowerCase());
-    const rating = Math.max(1000, Math.min(3000, Number(currentOnlinePageRating) || 1420));
-    const tc = tcSelect?.value || '15|10';
-    const tcLabel = formatTcLabel(tc);
-    const chosenCol = colorSelect?.value || currentOnlinePageColor || '⚪ White';
-    personColorOverrides.set(name.toLowerCase(), chosenCol);
+    const key = name.toLowerCase();
+    const color = document.getElementById('addPersonColorSelect').value;
+    deletedOnlinePeople.delete(key);
+    personColorOverrides.set(key, color);
+    const existing = EXTRA_ONLINE_PEOPLE.findIndex(person => person.name.toLowerCase() === key);
+    if (existing !== -1) EXTRA_ONLINE_PEOPLE.splice(existing, 1);
     EXTRA_ONLINE_PEOPLE.unshift({
       name,
-      rating,
+      rating: AppState.user.rating,
       category: 'wants_game',
-      statusLabel: '👥 Friend',
-      tc,
-      tcLabel,
-      color: chosenCol,
-      gameId: 'm_steelyman1'
+      statusLabel: 'Wants a Game',
+      tc: currentOnlinePageTc,
+      color
     });
     savePlayerFriendsToStorage();
-    if (nameInput) nameInput.value = '';
     renderOnlinePeopleDirectory();
   });
 
