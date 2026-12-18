@@ -72,7 +72,7 @@ const groups = {
 const directory = document.getElementById('tournament-tv');
 directory.innerHTML = `
   <h2>📺 Tournament broadcasts &amp; replays</h2>
-  <p>Choose an event, round and game to watch here. Game data from Lichess.</p>
+  <p>Choose an event, round and game to watch here. <a href="./fair-play-policy.html#replay-source">Replay data source</a></p>
   <div id="tv-events">
     <button id="tv-current">Current broadcasts</button>
     <div id="tv-tools">

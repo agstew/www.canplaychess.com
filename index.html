@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217online4';
+      var LATEST_VER = '20261217calendar1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -134,7 +134,9 @@
   <link rel="modulepreload" href="./app.js?v=20261217online4" />
   <link rel="stylesheet" href="./styles.css?v=20261217online2" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
-  <script type="module" src="./tournament-tv.mjs?v=20261217ads1"></script>
+  <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
+  <link rel="stylesheet" href="./broadcast-calendar.css" />
+  <script type="module" src="./broadcast-calendar.mjs"></script>
   <link rel="stylesheet" href="./board-call.css?v=20261217call1" />
   <script type="module" src="./board-call.mjs?v=20261217call1"></script>
   <style>
@@ -1824,6 +1826,31 @@ body:not(.is-admin) .admin-only {
     <!-- TAB: TOURNAMENTS & TV -->
     <section id="tab-tournaments" class="tab-panel view" data-view="tournaments" hidden>
       <button type="button" class="btn btn-primary" id="watchChessTV" aria-controls="fideRealVideoWrap">📺 Watch TV</button>
+      <section id="broadcast-calendar" aria-labelledby="calendar-title">
+        <header>
+          <div>
+            <h2 id="calendar-title">Broadcast calendar</h2>
+            <p>December 2026 · Select a date to see which events start that day.</p>
+          </div>
+          <input type="search" aria-label="Search calendar events or players" placeholder="Search events or players" />
+        </header>
+        <div class="calendar-layout">
+          <div>
+            <div class="calendar-days" aria-label="December 2026" role="group">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <p>Numbers below each date show matching events.</p>
+          </div>
+          <div class="calendar-agenda">
+            <div class="calendar-tools">
+              <strong role="status"></strong>
+              <button type="button" id="calendar-today">Today</button>
+              <button type="button" id="calendar-all">Show all</button>
+            </div>
+            <ol tabindex="0" aria-label="December event schedule"></ol>
+          </div>
+        </div>
+      </section>
       <div id="tournament-tv"></div>
       <aside class="google-adsense-unit-card" aria-label="Advertisement" data-adsense-card data-ad-slot-idx="1" style="margin:1.5rem auto;">
         <div class="google-adsense-topbar">Advertisement</div>
