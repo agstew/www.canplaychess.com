@@ -1240,8 +1240,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   align-items: flex-start;
 }
 
-#lobbyAdBannerBar,
-#homeAdBannerBar {
+#lobbyAdBannerBar {
   margin-left: auto;
   max-width: min(100%, 680px);
 }
@@ -2179,20 +2178,25 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   gap: 0.5rem;
 }
 
+body:has(#authGateScreen.active) > :is(aside[aria-label="Advertisements"], .home-footer) {
+  display: none !important;
+}
+
 .home-hero {
-  max-width: 1380px;
+  max-width: 960px;
   width: 100%;
   margin: 0 auto;
   padding: 1.25rem 1rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 1.15rem;
 }
 
 .home-hero.with-auth-open {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 340px) 235px;
+  max-width: 1200px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 1rem;
   align-items: start;
 }
@@ -2210,14 +2214,6 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   max-width: 100%;
 }
 
-@media (min-width: 861px) and (max-width: 1110px) {
-  .home-hero.with-auth-open {
-    grid-template-columns: minmax(0, 1fr) 320px;
-  }
-  .home-hero.with-auth-open #homeAdBannerBar {
-    grid-column: 1 / -1;
-  }
-}
 
 .landing-cta-bar {
   display: flex;
@@ -2228,8 +2224,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   flex-wrap: wrap;
 }
 
-.home-game,
-.home-pricing {
+.home-game {
   margin: 0 0 1rem;
   padding: 1rem;
   background: #0b2029;
@@ -2324,43 +2319,8 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   max-width: 640px;
 }
 
-.home-features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.5rem;
-}
-
-@media (max-width: 720px) {
-  .home-features-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.home-feature-card {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 0.95rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
 .feature-icon {
   font-size: 1.5rem;
-}
-
-.home-feature-card strong {
-  font-size: 0.92rem;
-  color: #fff;
-  display: block;
-}
-
-.home-feature-card p {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  line-height: 1.4;
 }
 
 .home-leaderboard-preview {
