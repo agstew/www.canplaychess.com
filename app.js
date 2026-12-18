@@ -7833,9 +7833,9 @@ function initEventListeners() {
     return true;
   }
 
-  function joinWaitingList(name, color) {
+  function joinWaitingList(name, color, time = currentOnlinePageTc) {
     return updateLocalQueue(list => {
-      const entry = { name, timer: formatTcLabel(currentOnlinePageTc), color };
+      const entry = { name, timer: formatTcLabel(time), color };
       const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
       if (index === -1) list.push(entry);
       else list[index] = entry;
@@ -8181,7 +8181,7 @@ function initEventListeners() {
                 <td>#${idx + 1}</td>
                 <td><strong>${escapeHTML(p.name)}</strong> (you)</td>
                 <td>${escapeHTML(p.rating ?? '—')}</td>
-                <td>Wants a Game</td>
+                <td>Wants a Game · ${escapeHTML(p.timer)}</td>
                 <td>${escapeHTML(p.color)}</td>
                 <td><button type="button" class="btn btn-xs btn-secondary" id="cancelMyListing">Cancel</button></td>
               </tr>`;
@@ -9334,6 +9334,14 @@ function initEventListeners() {
     renderOnlinePeopleDirectory();
   });
 
+  const chooseWaitingTime = document.getElementById('chooseWaitingTime');
+  const waitingTimes = document.getElementById('waitingTimes');
+  chooseWaitingTime.addEventListener('click', () => {
+    waitingTimes.hidden = !waitingTimes.hidden;
+    chooseWaitingTime.setAttribute('aria-expanded', String(!waitingTimes.hidden));
+    if (!waitingTimes.hidden) waitingTimes.querySelector('button').focus();
+  });
+
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = onlineProfileName();
@@ -9342,10 +9350,12 @@ function initEventListeners() {
       return;
     }
     const color = document.getElementById('addPersonColorSelect').value;
+    const time = e.submitter?.name === 'time' ? e.submitter.value : currentOnlinePageTc;
     document.getElementById('onlinePeopleSearchInput').value = '';
     if (currentPeopleFilter === 'played') document.querySelector('.online-people-filter-btn[data-filter="all"]').click();
-    if (joinWaitingList(name, color)) {
-      onlineListStatus.textContent = `${name} is on the waiting list in this browser · ${color}`;
+    if (joinWaitingList(name, color, time)) {
+      currentOnlinePageTc = time;
+      onlineListStatus.textContent = `${name} is on the waiting list in this browser · ${formatTcLabel(time)} · ${color}`;
       document.getElementById('onlinePeopleListBody').closest('.table-responsive').scrollTop = 0;
     }
   });
