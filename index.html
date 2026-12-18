@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217online1';
+      var LATEST_VER = '20261217online2';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -130,9 +130,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261217online1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217online1" />
-  <link rel="stylesheet" href="./styles.css?v=20261217online1" />
+  <link rel="preload" href="./styles.css?v=20261217online2" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261217online2" />
+  <link rel="stylesheet" href="./styles.css?v=20261217online2" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261217ads1"></script>
   <link rel="stylesheet" href="./board-call.css?v=20261217call1" />
@@ -2421,13 +2421,16 @@ body:not(.is-admin) .admin-only {
               </div>
               <div id="waitingTimes" style="grid-column:1 / -1;">
                 <p>Choose a time to join or update your spot</p>
-                <div role="group" aria-label="Join by game time">
-                  <button type="submit" name="time" value="15|10"><strong>15 + 10</strong><small>15 min + 10 sec per move</small></button>
-                  <button type="submit" name="time" value="10|0"><strong>10 min</strong><small>No increment</small></button>
-                  <button type="submit" name="time" value="30|0"><strong>30 min</strong><small>No increment</small></button>
-                </div>
               </div>
             </form>
+            <details id="waitingCustom">
+              <summary>Custom timer <span></span></summary>
+              <form id="waitingCustomForm">
+                <label>Minutes<input type="number" class="input-text" name="minutes" min="1" max="180" value="10" required /></label>
+                <label>Seconds per move<input type="number" class="input-text" name="increment" min="0" max="180" value="5" required /></label>
+                <button class="btn btn-primary" type="submit">Join with custom time</button>
+              </form>
+            </details>
             <p id="onlineListStatus" role="status"></p>
 
             <!-- Scrollable List Container Inside the Box -->
@@ -2888,6 +2891,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217online1"></script>
+  <script type="module" src="./app.js?v=20261217online2"></script>
 </body>
 </html>

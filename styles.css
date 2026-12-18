@@ -2092,6 +2092,13 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 #tab-players .data-table td, #tab-players .data-table th { padding: .65rem; }
 #waitingTimes p { margin: .5rem 0; font-size: .88rem; color: #c7dbe7; }
 #waitingTimes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+#waitingTimes h4 { margin: .85rem 0 .4rem; color: #bde7ff; }
+#waitingCustom { margin-bottom: .9rem; border: 1px solid #45647e; border-radius: .7rem; padding: .8rem; }
+#waitingCustom summary { cursor: pointer; font-weight: 700; }
+#waitingCustom span { color: #5eead4; }
+#waitingCustomForm { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-top: .8rem; }
+#waitingCustomForm label { flex: 1 1 9rem; min-width: 0; }
+#waitingCustomForm input { margin: .35rem 0 0; width: 100%; }
 #waitingTimes button {
   display: flex;
   flex-direction: column;

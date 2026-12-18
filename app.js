@@ -7835,7 +7835,7 @@ function initEventListeners() {
 
   function joinWaitingList(name, color, time = currentOnlinePageTc) {
     return updateLocalQueue(list => {
-      const entry = { name, timer: formatTcLabel(time), color };
+      const entry = { name, time, timer: formatTcLabel(time), color };
       const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
       if (index === -1) list.push(entry);
       else list[index] = entry;
@@ -8047,6 +8047,29 @@ function initEventListeners() {
 
   const ALL_TIMER_CYCLE = ['1|0', '1|1', '2|1', '3|0', '3|2', '5|0', '10|0', '15|10', '30|0', '60|0', '90|30', '0|0'];
 
+  const waitingTimes = document.getElementById('waitingTimes');
+  for (const group of document.querySelectorAll('#playAiTimerSelect optgroup')) {
+    const heading = document.createElement('h4');
+    heading.textContent = group.label;
+    const cards = document.createElement('div');
+    cards.setAttribute('role', 'group');
+    cards.setAttribute('aria-label', group.label);
+    for (const option of group.querySelectorAll('option:not([value="custom"])')) {
+      const [minutes, seconds] = option.value.split('|').map(Number);
+      const button = document.createElement('button');
+      button.type = 'submit';
+      button.name = 'time';
+      button.value = option.value;
+      const title = document.createElement('strong');
+      title.textContent = seconds ? `${minutes} + ${seconds}` : minutes ? `${minutes} min` : 'No Timer';
+      const detail = document.createElement('small');
+      detail.textContent = seconds ? `${minutes} min + ${seconds} sec per move` : minutes ? 'No increment' : 'Untimed';
+      button.append(title, detail);
+      cards.append(button);
+    }
+    waitingTimes.append(heading, cards);
+  }
+
   function formatTcLabel(tc) {
     const clean = String(tc || '15|10');
     if (clean === '0|0') return '♾️ No Timer';
@@ -8104,9 +8127,25 @@ function initEventListeners() {
     const paFriendTbody = document.getElementById('paFriendListTableBody');
     const allPeople = buildUnifiedOnlinePeopleList();
     const listing = allPeople.find(person => person.isWaiting);
-    for (const button of document.querySelectorAll('#waitingTimes button')) {
-      button.setAttribute('aria-pressed', String(listing?.timer === formatTcLabel(button.value)));
+    const preset = ALL_TIMER_CYCLE.find(time => formatTcLabel(time) === listing?.timer);
+    for (const button of waitingTimes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(preset === button.value));
     }
+    const custom = document.getElementById('waitingCustomForm');
+    const customLabel = document.querySelector('#waitingCustom span');
+    customLabel.textContent = '';
+    if (preset) {
+      currentOnlinePageTc = preset;
+    } else if (listing && /^\d{1,3}\|\d{1,3}$/.test(listing.time)) {
+      currentOnlinePageTc = listing.time;
+      customLabel.textContent = `✓ ${listing.timer}`;
+      if (custom.dataset.saved !== listing.time) {
+        const [minutes, increment] = listing.time.split('|');
+        custom.elements.minutes.value = minutes;
+        custom.elements.increment.value = increment;
+      }
+    }
+    custom.dataset.saved = listing?.time || '';
     const ownName = String((AppState.user || state.user)?.username || '').trim().toLowerCase();
     const playerFriends = allPeople.filter((person) => !ownName || String(person.name || '').trim().toLowerCase() !== ownName);
     const countEl = document.getElementById('countAllPeople');
@@ -9340,13 +9379,22 @@ function initEventListeners() {
 
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    submitWaitingTime(e.submitter?.name === 'time' ? e.submitter.value : currentOnlinePageTc);
+  });
+
+  document.getElementById('waitingCustomForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { minutes, increment } = e.currentTarget.elements;
+    submitWaitingTime(`${minutes.valueAsNumber}|${increment.valueAsNumber}`);
+  });
+
+  function submitWaitingTime(time) {
     const name = onlineProfileName();
     if (!name) {
       alert('Sign in again to use your profile name.');
       return;
     }
     const color = document.getElementById('addPersonColorSelect').value;
-    const time = e.submitter?.name === 'time' ? e.submitter.value : currentOnlinePageTc;
     document.getElementById('onlinePeopleSearchInput').value = '';
     if (currentPeopleFilter === 'played') document.querySelector('.online-people-filter-btn[data-filter="all"]').click();
     if (joinWaitingList(name, color, time)) {
@@ -9354,7 +9402,7 @@ function initEventListeners() {
       onlineListStatus.textContent = `${name} is on the waiting list in this browser · ${formatTcLabel(time)} · ${color}`;
       document.getElementById('onlinePeopleListBody').closest('.table-responsive').scrollTop = 0;
     }
-  });
+  }
 
   document.getElementById('paAddFriendForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
