@@ -8222,7 +8222,7 @@ function initEventListeners() {
             if (p.isWaiting) return `
               <tr class="online-person-row">
                 <td>#${idx + 1}</td>
-                <td><strong>${escapeHTML(p.name)}</strong> (you)</td>
+                <td><strong>You</strong></td>
                 <td>${escapeHTML(p.rating ?? '—')}</td>
                 <td>Wants a Game · ${escapeHTML(p.timer)}</td>
                 <td>${escapeHTML(p.color)}</td>
@@ -8237,7 +8237,7 @@ function initEventListeners() {
           data-color="${p.color}"
           data-game-id="${p.gameId || 'm_steelyman1'}">
         <td>#${idx + 1}</td>
-        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
+        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${ownName && p.name.trim().toLowerCase() === ownName ? 'You' : escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
         <td>
           <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
                   data-name="${escapeHTML(p.name)}"
@@ -8267,7 +8267,7 @@ function initEventListeners() {
             </button>
             <button type="button" class="btn btn-xs btn-danger delete-online-person-btn"
                     data-name="${escapeHTML(p.name)}"
-                    title="Delete ${escapeHTML(p.name)} from list">
+                    title="Delete ${ownName && p.name.trim().toLowerCase() === ownName ? 'your entry' : escapeHTML(p.name)} from list">
               🗑️ Delete
             </button>
           </div>
