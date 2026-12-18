@@ -1,6 +1,7 @@
 "use strict";
 
 import { Chess } from './vendor/chess.js';
+import { showPlayerPicture } from './profile-picture.mjs';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
 import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
@@ -2251,6 +2252,7 @@ async function initSession() {
 }
 
 function applyAuthUI(user) {
+  showPlayerPicture(user);
   if (user && isCurrentUserAdmin(user)) {
     user.role = 'admin';
     user.isAdmin = true;

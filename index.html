@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217ga1';
+      var LATEST_VER = '20261217picture1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216practice1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217ga1" />
+  <link rel="modulepreload" href="./app.js?v=20261217picture1" />
   <link rel="stylesheet" href="./styles.css?v=20261216practice1" />
   <style>
 body {
@@ -2611,6 +2611,20 @@ body:not(.is-admin) .admin-only {
           <button type="button" class="btn btn-primary" data-route="auth">Sign In / Register</button>
         </div>
         <div id="playerAdminContent" class="player-admin-account-only">
+        <section class="panel" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;" aria-labelledby="paPictureTitle">
+          <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;background:#0f172a;border:2px solid #38bdf8;text-align:center;line-height:92px;font-size:3rem;">
+            <span id="paPicturePlaceholder" aria-hidden="true">&#9817;</span>
+            <img id="paPicturePreview" alt="Your profile picture" width="92" height="92" style="vertical-align:top;" hidden />
+          </div>
+          <div style="flex:1;min-width:min(100%,220px);">
+            <h3 id="paPictureTitle">Profile picture</h3>
+            <p class="text-muted">JPG, PNG or WebP up to 5 MB. Saved only in this browser.</p>
+            <input type="file" id="paPictureFile" accept="image/jpeg,image/png,image/webp" hidden />
+            <button type="button" class="btn btn-primary" id="paPictureChoose">Choose picture</button>
+            <button type="button" class="btn btn-secondary" id="paPictureRemove" hidden>Remove</button>
+            <div id="paPictureStatus" role="status"></div>
+          </div>
+        </section>
         <details class="player-admin-tools">
           <summary>More tools</summary>
           <div class="player-admin-tool-actions">
@@ -2956,6 +2970,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217ga1"></script>
+  <script type="module" src="./app.js?v=20261217picture1"></script>
 </body>
 </html>
