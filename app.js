@@ -8774,9 +8774,7 @@ function initEventListeners() {
       personRatingOverrides.clear();
       if (targetRating !== 'all') {
         const rNum = Number(targetRating) || 1400;
-        const addEloInput = document.getElementById('addPersonEloInput');
         const boardAddElo = document.getElementById('boardAddPersonElo');
-        if (addEloInput) addEloInput.value = String(rNum);
         if (boardAddElo) boardAddElo.value = String(rNum);
         if (state.activeOnlinePerson) {
           state.activeOnlinePerson.rating = rNum;
@@ -9503,7 +9501,6 @@ function initEventListeners() {
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const nameInput = document.getElementById('addPersonNameInput');
-    const eloInput = document.getElementById('addPersonEloInput');
     const tcSelect = document.getElementById('addPersonTcSelect');
     const colorSelect = document.getElementById('addPersonColorSelect');
     const name = (nameInput?.value || '').trim();
@@ -9512,7 +9509,7 @@ function initEventListeners() {
       return;
     }
     deletedOnlinePeople.delete(name.toLowerCase());
-    const rating = Math.max(1000, Math.min(3000, Number(eloInput?.value) || 1420));
+    const rating = Math.max(1000, Math.min(3000, Number(currentOnlinePageRating) || 1420));
     const tc = tcSelect?.value || '15|10';
     const tcLabel = formatTcLabel(tc);
     const chosenCol = colorSelect?.value || currentOnlinePageColor || '⚪ White';
