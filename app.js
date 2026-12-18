@@ -67,7 +67,9 @@ function storedPlayerNameChange(user) {
   if (!raw) return null;
   const saved = JSON.parse(raw);
   if (!saved || !Number.isInteger(saved.count) || saved.count < 0 ||
-      saved.count > PLAYER_NAME_CHANGE_LIMIT || typeof saved.name !== 'string') {
+      saved.count > PLAYER_NAME_CHANGE_LIMIT || typeof saved.name !== 'string' ||
+      (saved.previousNames !== undefined && (!Array.isArray(saved.previousNames) ||
+        !saved.previousNames.every(name => typeof name === 'string')))) {
     throw new Error('Invalid saved player name change data.');
   }
   return saved;
@@ -7791,6 +7793,20 @@ function initEventListeners() {
   const onlineListStatus = document.getElementById('onlineListStatus');
   let waitingEntries = [];
 
+  function onlineListingIdentity() {
+    const user = AppState.user;
+    const name = onlineProfileName();
+    const names = new Set();
+    if (!name) return { names, label: 'You' };
+    names.add(name.toLowerCase());
+    if (!user.nameChangeCount) return { names, label: 'You' };
+    const original = STATIC_FALLBACK_STATE.users.find(profile => profile.id === user.id);
+    if (original) names.add(original.username.toLowerCase());
+    const saved = storedPlayerNameChange(user);
+    for (const previous of saved?.previousNames || []) names.add(previous.toLowerCase());
+    return { names, label: name };
+  }
+
   function cancelWaiting(name) {
     updateLocalQueue(list => {
       const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
@@ -7805,6 +7821,7 @@ function initEventListeners() {
         !entry || ![entry.name, entry.timer, entry.color].every(value => typeof value === 'string'))) {
         throw new Error('Invalid local waiting list.');
       }
+      const identity = onlineListingIdentity();
       if (change) {
         change(entries);
         localStorage.setItem(queueKey, JSON.stringify(entries));
@@ -7812,7 +7829,8 @@ function initEventListeners() {
       queueRows.replaceChildren();
       for (const entry of entries) {
         const row = queueRows.insertRow();
-        for (const value of [entry.name, entry.timer, entry.color]) row.insertCell().textContent = value;
+        const label = entry.name.toLowerCase() === onlineProfileName()?.toLowerCase() ? identity.label : entry.name;
+        for (const value of [label, entry.timer, entry.color]) row.insertCell().textContent = value;
         const cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.className = 'btn btn-sm btn-secondary';
@@ -8093,6 +8111,7 @@ function initEventListeners() {
     const globalRatingNum = currentOnlinePageRating !== 'all' ? Number(currentOnlinePageRating) : 0;
 
     const ownName = onlineProfileName()?.toLowerCase();
+    const identity = onlineListingIdentity();
     const waiting = waitingEntries.find(entry => entry.name.toLowerCase() === ownName);
     if (waiting) {
       map.set(ownName, {
@@ -8101,7 +8120,8 @@ function initEventListeners() {
       });
     }
     EXTRA_ONLINE_PEOPLE.forEach((p) => {
-      const key = p.name.toLowerCase();
+      const originalKey = p.name.toLowerCase();
+      const key = identity.names.has(originalKey) ? ownName : originalKey;
       // Older versions stored the user's own listing as a friend.
       if (p.statusLabel === 'Wants a Game') return;
       if (!map.has(key)) {
@@ -8110,6 +8130,7 @@ function initEventListeners() {
         const finalRating = personRatingOverrides.get(key) || globalRatingNum || baseRating;
         map.set(key, {
           ...p,
+          name: key === ownName ? onlineProfileName() : p.name,
           rating: finalRating,
           tc: tcVal,
           tcLabel: formatTcLabel(tcVal),
@@ -8126,6 +8147,7 @@ function initEventListeners() {
     const boardTbody = document.getElementById('boardOnlinePeopleListBody');
     const paFriendTbody = document.getElementById('paFriendListTableBody');
     const allPeople = buildUnifiedOnlinePeopleList();
+    const ownLabel = onlineListingIdentity().label;
     const listing = allPeople.find(person => person.isWaiting);
     const preset = ALL_TIMER_CYCLE.find(time => formatTcLabel(time) === listing?.timer);
     for (const button of waitingTimes.querySelectorAll('button')) {
@@ -8222,7 +8244,7 @@ function initEventListeners() {
             if (p.isWaiting) return `
               <tr class="online-person-row">
                 <td>#${idx + 1}</td>
-                <td><strong>You</strong></td>
+                <td><strong>${escapeHTML(ownLabel)}</strong></td>
                 <td>${escapeHTML(p.rating ?? '—')}</td>
                 <td>Wants a Game · ${escapeHTML(p.timer)}</td>
                 <td>${escapeHTML(p.color)}</td>
@@ -8237,7 +8259,7 @@ function initEventListeners() {
           data-color="${p.color}"
           data-game-id="${p.gameId || 'm_steelyman1'}">
         <td>#${idx + 1}</td>
-        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${ownName && p.name.trim().toLowerCase() === ownName ? 'You' : escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
+        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(ownName && p.name.trim().toLowerCase() === ownName ? ownLabel : p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
         <td>
           <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
                   data-name="${escapeHTML(p.name)}"
@@ -9106,9 +9128,16 @@ function initEventListeners() {
       }
       return;
     }
+    const listed = waitingEntries.some(entry => entry.name.toLowerCase() === oldName.toLowerCase());
+    if (waitingEntries.some(entry => entry.name.toLowerCase() === newName.toLowerCase())) {
+      errMsg.textContent = 'That name is already on the waiting list. Choose a different name.';
+      errMsg.classList.remove('hidden');
+      return;
+    }
     const nextCount = used + 1;
     try {
-      localStorage.setItem(nameKey, JSON.stringify({ name: newName, count: nextCount }));
+      const previousNames = [...(storedPlayerNameChange(currentUser)?.previousNames || []), oldName];
+      localStorage.setItem(nameKey, JSON.stringify({ name: newName, count: nextCount, previousNames }));
     } catch (error) {
       console.error('Unable to save player name:', error);
       if (errMsg) {
@@ -9125,7 +9154,10 @@ function initEventListeners() {
     applyAuthUI(currentUser);
     updatePlayerBars();
     syncMyPlayerNameOneTimeUI();
-    renderOnlinePeopleDirectory();
+    updateLocalQueue(listed ? entries => {
+      const entry = entries.find(item => item.name.toLowerCase() === oldName.toLowerCase());
+      if (entry) entry.name = newName;
+    } : undefined);
     saveStateToMongoDB('Player Name Changed', false);
     if (paNotice) {
       paNotice.textContent = `✅ Player name changed to "${newName}" (${nextCount}/${PLAYER_NAME_CHANGE_LIMIT} changes used).`;
