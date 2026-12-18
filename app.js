@@ -3065,10 +3065,14 @@ function startTeachingGame() {
   });
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
+  if (['players', 'online', 'play-area'].includes(viewName)) {
+    window.location.assign('https://chess-matchmaking-production.up.railway.app/');
+    return;
+  }
   if (viewName === 'board') {
     viewName = 'arena';
   }
