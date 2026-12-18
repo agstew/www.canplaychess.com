@@ -1,12 +1,13 @@
 "use strict";
 
+import { initGoogleAdsenseUnit, setAdAudience } from './site-ads.mjs?v=20261217ads1';
 import { Chess } from './vendor/chess.js';
+import { showPlayerPicture } from './profile-picture.mjs';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
 import { getStockfishMove } from './stockfish-client.mjs';
-import { canUseLearning } from './learning-access.mjs?v=20261215paypal1';
+import { canUseLearning } from './learning-access.mjs?v=20261213owner1';
 import { explainLearningMove } from './learning-lesson.mjs';
-import { grandmasterGames } from './grandmaster-games.mjs?v=20261215gmdel2';
-import { OPENING_LESSONS } from './openings.mjs?v=20261215op1';
+import { grandmasterGames } from './grandmaster-games.mjs?v=20261214gmdel1';
 import { formatSiteRating } from './site-rating.mjs';
 import './learned-chess-core.js';
 import * as Clarity from '@microsoft/react-native-clarity';
@@ -66,7 +67,9 @@ function storedPlayerNameChange(user) {
   if (!raw) return null;
   const saved = JSON.parse(raw);
   if (!saved || !Number.isInteger(saved.count) || saved.count < 0 ||
-      saved.count > PLAYER_NAME_CHANGE_LIMIT || typeof saved.name !== 'string') {
+      saved.count > PLAYER_NAME_CHANGE_LIMIT || typeof saved.name !== 'string' ||
+      (saved.previousNames !== undefined && (!Array.isArray(saved.previousNames) ||
+        !saved.previousNames.every(name => typeof name === 'string')))) {
     throw new Error('Invalid saved player name change data.');
   }
   return saved;
@@ -137,7 +140,6 @@ const state = {
   pendingTournamentPlay: null,
 
   mode: 'ai', // 'ai' | 'local' | 'online'
-  rateMode: localStorage.getItem('canplaychess_rate_mode') === 'casual' ? 'casual' : 'rated',
   arenaGameId: null,
   arenaGame: null,
   startingArenaGame: false,
@@ -378,8 +380,7 @@ const STATIC_FALLBACK_STATE = {
     { id: 'pay_seed_5', username: 'viativena1', email: 'viativena1@canplaychess.com', plan: 'inside_monthly', planName: 'Inside Arena — Monthly ($4.99/mo)', interval: 'month', amount: 4.99, cancelPolicy: '📧 Email Cancel 3 Days (Monthly Client)', status: 'Active Monthly (3-Day Email Cancel)', createdAt: '2026-12-09T11:45:00.000Z' }
   ],
   adsense: { enabled: true, publisherId: 'ca-pub-9780378328307996', adSlotId: '8678438813' },
-  // Site-wide default every visitor gets; the admin switch only overrides it in that browser's localStorage.
-  siteStatus: { repairsNoticeEnabled: false, title: "Don't Worry!", message: "We are still open. We're doing repairs." },
+  siteStatus: { repairsNoticeEnabled: true, title: "Don't Worry!", message: "We are still open. We're doing repairs." },
   arenaChess: new Chess()
 };
 
@@ -398,9 +399,6 @@ try {
   if (savedUsersRaw) {
     const parsedUsers = JSON.parse(savedUsersRaw);
     if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
-      parsedUsers.forEach((u) => {
-        if (u && u.id === 'u_admin_allen' && u.rating === 1420) u.rating = 1416;
-      });
       STATIC_FALLBACK_STATE.users = parsedUsers;
     }
   }
@@ -1079,7 +1077,7 @@ async function handleStaticFallback(url, options = {}) {
       user,
       provider: providerTitle,
       database: 'MongoDB',
-      message: `Connected with ${providerTitle} (MongoDB) — Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})`
+      message: `Opened the local profile for ${user.username}.`
     };
   }
   if (cleanUrl === '/api/auth/register') {
@@ -1207,7 +1205,6 @@ async function handleStaticFallback(url, options = {}) {
     }
     if (savedUser) {
       savedUser.rating = Math.max(1400, Number(savedUser.rating) || 1400);
-      correctStaleOwnerRating(savedUser);
       savedUser.fideVerified = true;
       savedUser.fideId = savedUser.fideId || '88952442';
       savedUser.fideTitle = savedUser.fideTitle || 'FIDE Rated Player';
@@ -1437,9 +1434,7 @@ async function handleStaticFallback(url, options = {}) {
       ...(state.user || STATIC_FALLBACK_STATE.users[0]),
       plan,
       planName,
-      hasAds,
-      paypalPaid: Boolean(body.paypalPaid || body.paypalOrderId || state.user?.paypalPaid),
-      paypalSubscriptionId: body.paypalOrderId || state.user?.paypalSubscriptionId || null
+      hasAds
     };
     const amountMap = {
       noads_yearly: 59.0,
@@ -1449,10 +1444,6 @@ async function handleStaticFallback(url, options = {}) {
       free_ads: 0
     };
     const amt = amountMap[plan] || 0;
-    const isOwner = state.user?.plan === 'owner_vip';
-    if (amt > 0 && !isOwner && !body.paypalPaid && !body.paypalOrderId) {
-      throw new Error('PayPal payment is required before activating a paid plan.');
-    }
     const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
     if (amt > 0) {
       STATIC_FALLBACK_STATE.payments.unshift({
@@ -2151,15 +2142,8 @@ const AppState = {
 };
 window.AppState = AppState;
 
-// Browsers still holding the owner's old stored 1420 must show the corrected 1416.
-function correctStaleOwnerRating(user) {
-  if (user && user.id === 'u_admin_allen' && user.rating === 1420) user.rating = 1416;
-  return user;
-}
-
 function setSession(token, user, { keepHome = false } = {}) {
   if (user) {
-    correctStaleOwnerRating(user);
     const nameKey = playerNameChangeKey(user);
     let savedName = storedPlayerNameChange(user);
     if (nameKey && localStorage.getItem('cpc_player_name_changed_once') === 'true') {
@@ -2270,7 +2254,12 @@ async function initSession() {
   }
 }
 
+function onlineProfileName() {
+  return AppState.token ? AppState.user?.username?.trim() : '';
+}
+
 function applyAuthUI(user) {
+  showPlayerPicture(user);
   if (user && isCurrentUserAdmin(user)) {
     user.role = 'admin';
     user.isAdmin = true;
@@ -2284,6 +2273,8 @@ function applyAuthUI(user) {
 
   document.body.classList.toggle('logged-in', Boolean(user));
   document.body.classList.toggle('logged-out', !user);
+  document.getElementById('localQueueName').disabled = Boolean(user);
+  document.getElementById('onlineProfileName').textContent = onlineProfileName() || '';
   document.body.classList.toggle('is-admin', isCurrentUserAdmin(user));
 
   const badge = document.getElementById('nav-user-badge');
@@ -2305,14 +2296,7 @@ function applyAuthUI(user) {
     }
   }
 
-  // Hide ads automatically for paid No-Ads subscribers
-  const isPaidNoAds =
-    user &&
-    (user.plan === 'no-ads' || user.plan === 'noads_yearly' || user.plan === 'noads_monthly');
-  const showAds = !isPaidNoAds;
-  document.querySelectorAll('.ad-slot').forEach((ad) => {
-    ad.style.display = showAds ? 'block' : 'none';
-  });
+  setAdAudience(user);
 }
 
 function escapeHTML(str) {
@@ -2427,53 +2411,114 @@ window.toggleWebsiteCopyCode = toggleWebsiteCopyCode;
 
 function syncRepairNoticeVisibility(siteStatus) {
   const notice = document.getElementById('siteRepairNotice');
-  if (!notice) return;
   const enabled = siteStatus?.repairsNoticeEnabled !== false;
-  notice.hidden = !enabled;
-  if (enabled) {
-    notice.style.display = '';
-  } else {
-    notice.style.display = 'none';
+  if (notice) {
+    notice.hidden = !enabled;
+    notice.style.display = enabled ? '' : 'none';
   }
+  const badge = document.getElementById('adminRepairNoticeStatusBadge');
+  if (badge) {
+    badge.textContent = enabled ? '⚠️ Repairs Notice: ON' : '✅ Repairs Notice: OFF';
+    badge.style.borderColor = enabled ? '#fbbf24' : '#34d399';
+    badge.style.color = enabled ? '#fbbf24' : '#34d399';
+  }
+  const switchEl = document.getElementById('adminRepairNoticeSwitch');
+  if (switchEl) switchEl.checked = !enabled;
+}
+
+const REPAIR_STATUS_URL = 'https://repairs-backend-production.up.railway.app';
+const USE_SHARED_REPAIR_STATUS = location.hostname === 'canplaychess-website-production.up.railway.app';
+let sharedRepairStatus = null;
+
+async function repairStatusRequest(path, options = {}) {
+  const response = await fetch(`${REPAIR_STATUS_URL}${path}`, { ...options, cache: 'no-store' });
+  if (!response.ok) throw new Error(`Repairs service returned ${response.status}.`);
+  const data = await response.json();
+  if (typeof data.siteStatus?.repairsNoticeEnabled !== 'boolean') {
+    throw new Error('Repairs service returned an invalid status.');
+  }
+  return data;
+}
+
+function requestRepairAdminKey() {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog');
+    dialog.innerHTML = '<form method="dialog"><label>Repairs administrator key <input type="password" name="key" autocomplete="off" required></label> <button value="save">Confirm</button> <button value="cancel" formnovalidate>Cancel</button></form>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('close', () => {
+      const key = dialog.returnValue === 'save' ? dialog.querySelector('input').value : null;
+      dialog.remove();
+      resolve(key);
+    }, { once: true });
+    dialog.showModal();
+  });
 }
 
 async function loadPublicRepairNotice() {
   try {
-    const data = await apiFetch('/api/site-status');
+    const data = USE_SHARED_REPAIR_STATUS
+      ? await repairStatusRequest('/api/site-status')
+      : await apiFetch('/api/site-status');
     const siteStatus = data.siteStatus || STATIC_FALLBACK_STATE.siteStatus;
+    if (USE_SHARED_REPAIR_STATUS) {
+      sharedRepairStatus = siteStatus;
+      const switchEl = document.getElementById('adminRepairNoticeSwitch');
+      if (switchEl) switchEl.disabled = false;
+    }
     if (siteStatus) syncRepairNoticeVisibility(siteStatus);
   } catch (err) {
-    syncRepairNoticeVisibility(STATIC_FALLBACK_STATE.siteStatus);
+    if (USE_SHARED_REPAIR_STATUS) {
+      console.error('Could not load shared repairs notice:', err);
+      sharedRepairStatus = null;
+      const badge = document.getElementById('adminRepairNoticeStatusBadge');
+      if (badge) badge.textContent = '⚠️ Repairs Notice: unavailable';
+      const switchEl = document.getElementById('adminRepairNoticeSwitch');
+      if (switchEl) switchEl.disabled = true;
+    } else {
+      syncRepairNoticeVisibility(STATIC_FALLBACK_STATE.siteStatus);
+    }
   }
 }
 
 async function toggleRepairNotice(enabled) {
+  const switchEl = document.getElementById('adminRepairNoticeSwitch');
+  if (switchEl) switchEl.disabled = true;
   try {
-    const data = await apiFetch('/api/admin/site-status', {
-      method: 'PUT',
-      body: JSON.stringify({ repairsNoticeEnabled: enabled })
-    });
+    let data;
+    if (USE_SHARED_REPAIR_STATUS) {
+      const key = await requestRepairAdminKey();
+      if (key === null) {
+        await loadPublicRepairNotice();
+        return;
+      }
+      data = await repairStatusRequest('/api/admin/site-status', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        body: JSON.stringify({ repairsNoticeEnabled: enabled })
+      });
+      sharedRepairStatus = data.siteStatus;
+    } else {
+      data = await apiFetch('/api/admin/site-status', {
+        method: 'PUT',
+        body: JSON.stringify({ repairsNoticeEnabled: enabled })
+      });
+    }
     const siteStatus = data.siteStatus || { ...STATIC_FALLBACK_STATE.siteStatus, repairsNoticeEnabled: enabled };
     syncRepairNoticeVisibility(siteStatus);
-    const badge = document.getElementById('adminRepairNoticeStatusBadge');
-    if (badge) {
-      badge.textContent = enabled ? '⚠️ Repairs Notice: ON' : '✅ Repairs Notice: OFF';
-      badge.style.borderColor = enabled ? '#fbbf24' : '#34d399';
-      badge.style.color = enabled ? '#fbbf24' : '#34d399';
-    }
-    const switchEl = document.getElementById('adminRepairNoticeSwitch');
-    if (switchEl) switchEl.checked = !enabled;
     const notice = document.getElementById('adminNoticeBox');
     if (notice) {
       notice.textContent = data.message || (enabled ? 'Repairs notice enabled' : 'Repairs notice disabled');
       notice.classList.remove('hidden');
     }
   } catch (err) {
+    if (USE_SHARED_REPAIR_STATUS && sharedRepairStatus) syncRepairNoticeVisibility(sharedRepairStatus);
     const notice = document.getElementById('adminNoticeBox');
     if (notice) {
       notice.textContent = `Could not change repairs notice: ${err.message}`;
       notice.classList.remove('hidden');
     }
+  } finally {
+    if (switchEl) switchEl.disabled = USE_SHARED_REPAIR_STATUS && !sharedRepairStatus;
   }
 }
 
@@ -2509,7 +2554,7 @@ function ensureAdminDomMounted() {
           <div style="flex:1 1 320px;">
             <span class="fide-badge">🛡️ ALLEN STEWART ADMIN • WEBSITE COPY PROTECTION</span>
             <h3 style="margin-top: 0.35rem;">Stop or Start Website Copy Code (<code>www.canplaychess.com</code>)</h3>
-            <p class="text-muted">Click the button on the right to immediately <strong>Stop Copy Code</strong> (so you can highlight, right-click, and copy text or code) or turn Copy Protection back on. This setting is saved in this browser only; other visitors always get Copy Protection.</p>
+            <p class="text-muted">Click the button on the right to immediately <strong>Stop Copy Code</strong> (so you can highlight, right-click, and copy text or code) or turn Copy Protection back on.</p>
           </div>
           <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
             <span class="online-pill" id="adminCopyCodeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">🔒 Copy Code: ACTIVE (Website Cannot Be Copied)</span>
@@ -2523,7 +2568,7 @@ function ensureAdminDomMounted() {
           <div style="flex:1 1 320px;">
             <span class="fide-badge">🤖 AI SITE STATUS • REPAIR NOTICE</span>
             <h3 style="margin-top:0.35rem;">Repairs Announcement Switch</h3>
-            <p class="text-muted">Use this switch to hide or show the repairs notice in this browser only. What other visitors see is the site default set in the site code. The notice reads: <strong>Don't Worry! We are still open. We're doing repairs.</strong></p>
+            <p class="text-muted">Turn this switch off to stop displaying the public repairs notice. The notice reads: <strong>Don't Worry! We are still open. We're doing repairs.</strong></p>
           </div>
           <div style="display:flex;flex-direction:column;gap:0.55rem;align-items:flex-start;justify-content:center;">
             <span class="online-pill" id="adminRepairNoticeStatusBadge" style="font-size:0.82rem;font-weight:800;border:1.5px solid #fbbf24;color:#fbbf24;">⚠️ Repairs Notice: ON</span>
@@ -2908,19 +2953,13 @@ let learningGeneration = 0;
 let learningTask = Promise.resolve();
 let learningChess = null;
 let learningGame = null;
-let learningFlipped = false;
 
 function updateLearningAccess() {
   const allowed = canUseLearning(AppState.user);
   const button = document.getElementById('playerAdminLearnBtn');
-  const openingsBtn = document.getElementById('playerAdminOpeningsBtn');
   const notice = document.getElementById('learningAccessNotice');
   if (button) button.disabled = !allowed;
-  if (openingsBtn) openingsBtn.disabled = !allowed;
   if (notice) notice.hidden = allowed;
-  if (typeof window.syncPlayerAdminCasualUI === 'function') {
-    window.syncPlayerAdminCasualUI();
-  }
   if (!allowed && AppState.currentView === 'learn') {
     stopLearningGame();
     navigateTo(AppState.user ? 'player-admin' : 'home');
@@ -2935,234 +2974,15 @@ function stopLearningGame() {
   if (status) status.textContent = 'Learning stopped.';
 }
 
-function renderLearningMovePills(chess) {
-  const container = document.getElementById('learningOpeningMovesList');
-  if (!container) return;
-  container.innerHTML = '';
-  const played = chess ? chess.history() : [];
-  const planned = learningGame?.moves || [];
-  const total = Math.max(played.length, planned.length);
-  if (!total) return;
-  const maxShow = Math.min(total, 24);
-  for (let i = 0; i < maxShow; i++) {
-    const san = played[i] || planned[i];
-    if (!san) break;
-    const isPlayed = i < played.length;
-    const isCurrent = i === played.length - 1;
-    const pill = document.createElement('span');
-    pill.textContent = i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ${san}` : san;
-    pill.style.cssText = isCurrent
-      ? 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;font-weight:800;background:rgba(251,191,36,0.22);border:1px solid #fbbf24;color:#fbbf24;'
-      : isPlayed
-      ? 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;font-weight:700;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.45);color:#34d399;'
-      : 'padding:0.18rem 0.45rem;border-radius:6px;font-size:0.75rem;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.25);color:#cbd5e1;';
-    container.appendChild(pill);
-  }
-}
-
-let learningNotesGen = 0;
-
-function updateLearningStrategyCard(chess) {
-  const barEl = document.getElementById('learningWinRateBar');
-  const summaryEl = document.getElementById('learningWikiSummary');
-  const bulletsEl = document.getElementById('learningPositionBullets');
-  const contEl = document.getElementById('learningContinuations');
-  if (!summaryEl || !bulletsEl) return;
-
-  const activeChess = chess || new Chess();
-  const board = activeChess.board();
-  const centerSquares = [
-    ['d4', board[4][3]],
-    ['e4', board[4][4]],
-    ['d5', board[3][3]],
-    ['e5', board[3][4]]
-  ];
-  const occupiedCenter = centerSquares
-    .filter(([, p]) => p)
-    .map(([sq, p]) => `${sq} (${p.color === 'w' ? 'White' : 'Black'} ${p.type.toUpperCase()})`);
-
-  let whiteDev = 0;
-  let blackDev = 0;
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const p = board[r][c];
-      if (!p || (p.type !== 'n' && p.type !== 'b')) continue;
-      if (p.color === 'w' && r < 7) whiteDev++;
-      if (p.color === 'b' && r > 0) blackDev++;
-    }
-  }
-
-  const history = activeChess.history();
-  const whiteCastled = history.some((m, i) => i % 2 === 0 && (m === 'O-O' || m === 'O-O-O'));
-  const blackCastled = history.some((m, i) => i % 2 === 1 && (m === 'O-O' || m === 'O-O-O'));
-
-  bulletsEl.innerHTML = '';
-  const notes = [
-    occupiedCenter.length
-      ? `Center control: ${occupiedCenter.join(', ')}.`
-      : 'Center squares (e4, d4, e5, d5) are open for pawn breaks.',
-    `Minor pieces developed — White: ${whiteDev}/4, Black: ${blackDev}/4.`,
-    `King safety — White: ${whiteCastled ? 'Castled' : 'Not castled yet'}, Black: ${blackCastled ? 'Castled' : 'Not castled yet'}.`
-  ];
-  for (const text of notes) {
-    const li = document.createElement('li');
-    li.textContent = text;
-    bulletsEl.appendChild(li);
-  }
-
-  const gen = ++learningNotesGen;
-  const rawTitle = learningGame?.name
-    ? learningGame.name.replace(/\s*\([^)]*\)\s*$/, '')
-    : 'Chess opening';
-
-  if (barEl) barEl.innerHTML = '';
-  if (contEl) contEl.innerHTML = '';
-
-  const wikiSlug = encodeURIComponent(rawTitle.split(',')[0].trim().replace(/\s+/g, '_'));
-  fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${wikiSlug}`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (gen !== learningNotesGen) return;
-      if (data?.extract) {
-        summaryEl.textContent = data.extract.length > 260 ? `${data.extract.slice(0, 257)}...` : data.extract;
-      } else {
-        summaryEl.textContent = `${rawTitle} — step through the opening moves with Forward > and < Back to study the resulting structure.`;
-      }
-    })
-    .catch(() => {
-      if (gen === learningNotesGen) {
-        summaryEl.textContent = `${rawTitle} — step through the opening moves with Forward > and < Back.`;
-      }
-    });
-
-  fetch(`https://explorer.lichess.ovh/masters?fen=${encodeURIComponent(activeChess.fen())}`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (gen !== learningNotesGen || !data) return;
-      const w = Number(data.white) || 0;
-      const d = Number(data.draws) || 0;
-      const b = Number(data.black) || 0;
-      const total = w + d + b;
-      if (barEl && total > 0) {
-        const wp = Math.round((w / total) * 100);
-        const dp = Math.round((d / total) * 100);
-        const bp = Math.max(0, 100 - wp - dp);
-        barEl.innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#cbd5e1;margin-bottom:0.2rem;">
-            <span>⚪ White ${wp}%</span><span>🤝 Draw ${dp}%</span><span>⚫ Black ${bp}%</span>
-          </div>
-          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
-            <div style="width:${wp}%;background:#f8fafc;"></div>
-            <div style="width:${dp}%;background:#64748b;"></div>
-            <div style="width:${bp}%;background:#0f172a;"></div>
-          </div>`;
-      }
-      if (contEl && Array.isArray(data.moves) && data.moves.length) {
-        for (const m of data.moves.slice(0, 6)) {
-          const mt = (Number(m.white) || 0) + (Number(m.draws) || 0) + (Number(m.black) || 0);
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.style.cssText = 'cursor:pointer;padding:0.2rem 0.5rem;border-radius:6px;font-size:0.74rem;font-weight:700;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;';
-          chip.textContent = `${m.san} (${mt.toLocaleString()})`;
-          chip.title = `Play ${m.san} on the board`;
-          chip.addEventListener('click', () => {
-            if (!learningChess) learningChess = new Chess();
-            try {
-              const playedMove = learningChess.move(m.san);
-              if (playedMove) {
-                renderLearningBoard(learningChess, playedMove);
-                const statusEl = document.getElementById('learningStatus');
-                const expEl = document.getElementById('learningExplanation');
-                if (statusEl) statusEl.textContent = `Played continuation ${playedMove.san}.`;
-                if (expEl) expEl.textContent = explainLearningMove(learningChess, playedMove);
-              }
-            } catch {}
-          });
-          contEl.appendChild(chip);
-        }
-      }
-      const gamesEl = document.getElementById('learningExampleGames');
-      if (gamesEl) {
-        gamesEl.innerHTML = '';
-        const topGames = Array.isArray(data.topGames)
-          ? data.topGames.filter((g) => g?.id && !DELETED_LICHESS_GAME_IDS.has(g.id)).slice(0, 4)
-          : [];
-        if (topGames.length) {
-          const hdr = document.createElement('div');
-          hdr.style.cssText = 'font-size:0.74rem;font-weight:800;color:#94a3b8;margin-top:0.2rem;';
-          hdr.textContent = '🏆 Master Example Games (click to load)';
-          gamesEl.appendChild(hdr);
-          for (const g of topGames) {
-            const wName = formatExplorerPlayerName(g.white?.name || 'White');
-            const bName = formatExplorerPlayerName(g.black?.name || 'Black');
-            const resLabel = g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.style.cssText = 'text-align:left;cursor:pointer;padding:0.3rem 0.5rem;border-radius:6px;font-size:0.74rem;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;';
-            btn.textContent = `⚪ ${wName} vs ⚫ ${bName} (${g.year || ''}) • ${resLabel}`;
-            btn.addEventListener('click', async () => {
-              const statusEl = document.getElementById('learningStatus');
-              if (statusEl) statusEl.textContent = 'Loading master game...';
-              try {
-                const resp = await fetch(`https://explorer.lichess.ovh/masters/pgn/${g.id}`);
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const moves = parseMastersPgnMoves(await resp.text());
-                learningGame = {
-                  id: g.id,
-                  white: wName,
-                  black: bName,
-                  event: `Masters, ${g.year || ''}`,
-                  result: resLabel,
-                  moves
-                };
-                learningChess = new Chess();
-                const playersEl = document.getElementById('learningPlayers');
-                if (playersEl) playersEl.textContent = `⚪ ${wName} vs ⚫ ${bName}`;
-                const expEl = document.getElementById('learningExplanation');
-                if (expEl) expEl.textContent = '';
-                renderLearningBoard(learningChess, null);
-                if (statusEl) statusEl.textContent = 'Master game loaded. Click Forward > to step through.';
-              } catch (err) {
-                if (statusEl) statusEl.textContent = `Unable to load game: ${err.message}`;
-              }
-            });
-            gamesEl.appendChild(btn);
-          }
-        }
-      }
-    })
-    .catch(() => {});
-}
-
 function renderLearningBoard(chess, lastMove) {
-  renderLearningMovePills(chess);
-  updateLearningStrategyCard(chess);
   const board = document.getElementById('learningBoard');
-  if (!board) return;
   board.replaceChildren();
-  const grid = chess.board();
-  const rowIndices = learningFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
-  const colIndices = learningFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
-  rowIndices.forEach((rowIndex, vr) => {
-    colIndices.forEach((colIndex, vc) => {
-      const piece = grid[rowIndex][colIndex];
+  chess.board().forEach((row, rowIndex) => {
+    row.forEach((piece, colIndex) => {
       const square = document.createElement('div');
       const name = `${'abcdefgh'[colIndex]}${8 - rowIndex}`;
       square.className = `square ${(rowIndex + colIndex) % 2 ? 'dark' : 'light'}`;
-      square.style.position = 'relative';
       if (lastMove && (lastMove.from === name || lastMove.to === name)) square.classList.add('last-move');
-      if (vc === 0) {
-        const rankLbl = document.createElement('span');
-        rankLbl.textContent = String(8 - rowIndex);
-        rankLbl.style.cssText = 'position:absolute;top:2px;left:3px;font-size:10px;font-weight:700;opacity:0.7;pointer-events:none;';
-        square.appendChild(rankLbl);
-      }
-      if (vr === 7) {
-        const fileLbl = document.createElement('span');
-        fileLbl.textContent = 'abcdefgh'[colIndex];
-        fileLbl.style.cssText = 'position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:700;opacity:0.7;pointer-events:none;';
-        square.appendChild(fileLbl);
-      }
       if (piece) {
         const pieceElement = document.createElement('div');
         pieceElement.className = 'piece';
@@ -3174,420 +2994,21 @@ function renderLearningBoard(chess, lastMove) {
   });
 }
 
-const LEARNING_OPENING_PLAYS = [
-  '', 'e2e4', 'd2d4', 'c2c4', 'g1f3', 'e2e4,e7e5', 'e2e4,c7c5', 'e2e4,e7e6', 'e2e4,c7c6',
-  'd2d4,g8f6', 'd2d4,d7d5', 'e2e4,d7d5', 'g1f3,d7d5'
-];
-let remoteGrandmasterGames = [];
-let wikidataOpenings = [];
-
-async function loadWikidataOpenings() {
-  const sparql = `SELECT ?item ?label ?eco ?ordinal ?moves WHERE {
-  ?item wdt:P31/wdt:P279* wd:Q103632 ;
-        rdfs:label ?label ;
-        p:P5286 ?stmt .
-  FILTER(LANG(?label) = "en")
-  ?stmt ps:P5286 ?moves .
-  OPTIONAL { ?stmt pq:P1545 ?ordinal . }
-  OPTIONAL { ?item wdt:P9838 ?eco . }
-} LIMIT 3000`;
-  const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
-  const res = await fetch(url, { headers: { Accept: 'application/sparql-results+json' } });
-  if (!res.ok) return;
-  const data = await res.json();
-  const byId = new Map();
-  for (const row of data?.results?.bindings || []) {
-    const uri = row?.item?.value || '';
-    const qid = uri.split('/').pop();
-    const label = row?.label?.value || '';
-    const rawMoves = row?.moves?.value || '';
-    if (!qid || !label || !rawMoves) continue;
-    if (!byId.has(qid)) {
-      byId.set(qid, {
-        qid,
-        label,
-        eco: row?.eco?.value || '',
-        steps: []
-      });
-    }
-    const ord = row?.ordinal?.value && /^\d+$/.test(row.ordinal.value) ? Number(row.ordinal.value) : 999;
-    byId.get(qid).steps.push({ ord, rawMoves });
-  }
-
-  const existingNames = new Set(OPENING_LESSONS.map((op) => op.name.toLowerCase()));
-  const valid = [];
-  for (const info of byId.values()) {
-    if (existingNames.has(info.label.toLowerCase())) continue;
-    info.steps.sort((a, b) => a.ord - b.ord);
-    const tokens = info.steps
-      .flatMap((s) => s.rawMoves.replace(/\b0-0-0\b/g, 'O-O-O').replace(/\b0-0\b/g, 'O-O').split(/\s+/))
-      .map((t) => t.trim())
-      .filter((t) => t && !/^\d+\.(\.\.)?$/.test(t));
-    if (tokens.length < 2) continue;
-    const testChess = new Chess();
-    let ok = true;
-    for (const san of tokens) {
-      try {
-        if (!testChess.move(san)) {
-          ok = false;
-          break;
-        }
-      } catch {
-        ok = false;
-        break;
-      }
-    }
-    if (!ok) continue;
-    valid.push({
-      id: `wd_${info.qid}`,
-      qid: info.qid,
-      name: info.eco ? `${info.label} (${info.eco} • Wikidata)` : `${info.label} (Wikidata)`,
-      white: `White (${info.label})`,
-      black: `Black (${info.label})`,
-      result: 'Wikidata Opening Complete',
-      moves: tokens
-    });
-  }
-  valid.sort((a, b) => a.name.localeCompare(b.name));
-  wikidataOpenings = valid;
-
-  const select = document.getElementById('learningOpeningSelect');
-  if (!select) return;
-  for (const op of wikidataOpenings) {
-    const option = document.createElement('option');
-    option.value = op.id;
-    option.textContent = op.name;
-    select.appendChild(option);
-  }
-  const requestedOpening = new URLSearchParams(window.location.search).get('opening');
-  if (requestedOpening && requestedOpening.startsWith('wd_') && wikidataOpenings.some((o) => o.id === requestedOpening)) {
-    select.value = requestedOpening;
-    const gameSelect = document.getElementById('learningGameSelect');
-    if (gameSelect) gameSelect.value = '';
-    if (AppState.currentView === 'learn') startLearningGame();
-  }
-  if (AppState.currentView === 'openings') renderOpeningsGrid();
-}
-
-const MINI_BOARD_PIECES = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚'
-};
-
-let openingsGridPage = 1;
-const OPENINGS_PER_PAGE = 24;
-
-function renderOpeningsGrid(page = openingsGridPage) {
-  const grid = document.getElementById('openingsGrid');
-  const status = document.getElementById('openingsGridStatus');
-  const pager = document.getElementById('openingsPagination');
-  if (!grid) return;
-  const allOpenings = [...OPENING_LESSONS, ...wikidataOpenings];
-  const totalPages = Math.max(1, Math.ceil(allOpenings.length / OPENINGS_PER_PAGE));
-  openingsGridPage = Math.max(1, Math.min(totalPages, Number(page) || 1));
-  const startIdx = (openingsGridPage - 1) * OPENINGS_PER_PAGE;
-  const pageItems = allOpenings.slice(startIdx, startIdx + OPENINGS_PER_PAGE);
-  grid.innerHTML = '';
-
-  for (const op of pageItems) {
-    const card = document.createElement('article');
-    card.className = 'opening-board-card';
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'opening-board-trigger';
-    btn.addEventListener('click', () => {
-      const opSelect = document.getElementById('learningOpeningSelect');
-      const gmSelect = document.getElementById('learningGameSelect');
-      if (opSelect) opSelect.value = op.id;
-      if (gmSelect) gmSelect.value = '';
-      navigateTo('learn', true);
-      startLearningGame();
-    });
-
-    const chess = new Chess();
-    for (const san of op.moves) {
-      try {
-        if (!chess.move(san)) break;
-      } catch {
-        break;
-      }
-    }
-    const board = chess.board();
-    const mini = document.createElement('div');
-    mini.className = 'mini-chessboard';
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const sq = document.createElement('div');
-        sq.className = `mini-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
-        const piece = board[r][c];
-        if (piece) {
-          const span = document.createElement('span');
-          span.className = 'piece';
-          span.style.cssText = 'width:94%;height:94%;';
-          span.innerHTML = PIECE_SVGS[`${piece.color}${piece.type.toUpperCase()}`] || '';
-          sq.appendChild(span);
-        }
-        mini.appendChild(sq);
-      }
-    }
-    btn.appendChild(mini);
-
-    const title = document.createElement('h3');
-    title.className = 'opening-card-title';
-    title.textContent = op.name;
-    btn.appendChild(title);
-
-    const moveParts = [];
-    for (let i = 0; i < Math.min(op.moves.length, 10); i += 2) {
-      moveParts.push(`${i / 2 + 1}. ${op.moves[i]}${op.moves[i + 1] ? ' ' + op.moves[i + 1] : ''}`);
-    }
-    const movesEl = document.createElement('div');
-    movesEl.className = 'opening-card-moves';
-    movesEl.textContent = moveParts.join(' ');
-    btn.appendChild(movesEl);
-
-    card.appendChild(btn);
-
-    const cleanLabel = op.name.replace(/\s*\([^)]*\)\s*$/, '');
-    const encoded = encodeURIComponent(cleanLabel);
-    const wikiLinks = document.createElement('div');
-    wikiLinks.className = 'opening-wiki-links';
-
-    const wpLink = document.createElement('a');
-    wpLink.href = `https://en.wikipedia.org/w/index.php?search=${encoded}`;
-    wpLink.target = '_blank';
-    wpLink.rel = 'noopener noreferrer';
-    wpLink.textContent = 'Wikipedia';
-
-    const cmLink = document.createElement('a');
-    cmLink.href = `https://commons.wikimedia.org/w/index.php?search=${encoded}`;
-    cmLink.target = '_blank';
-    cmLink.rel = 'noopener noreferrer';
-    cmLink.textContent = 'Commons';
-
-    const wdLink = document.createElement('a');
-    wdLink.href = op.qid ? `https://www.wikidata.org/wiki/${op.qid}` : `https://www.wikidata.org/w/index.php?search=${encoded}`;
-    wdLink.target = '_blank';
-    wdLink.rel = 'noopener noreferrer';
-    wdLink.textContent = 'Wikidata';
-
-    const wbLink = document.createElement('a');
-    wbLink.href = `https://en.wikibooks.org/w/index.php?search=${encodeURIComponent('Chess Opening Theory ' + cleanLabel)}`;
-    wbLink.target = '_blank';
-    wbLink.rel = 'noopener noreferrer';
-    wbLink.textContent = 'Wikibooks';
-
-    const wtLink = document.createElement('a');
-    wtLink.href = `https://en.wiktionary.org/w/index.php?search=${encoded}`;
-    wtLink.target = '_blank';
-    wtLink.rel = 'noopener noreferrer';
-    wtLink.textContent = 'Wiktionary';
-
-    const wvLink = document.createElement('a');
-    wvLink.href = `https://en.wikivoyage.org/w/index.php?search=${encoded}`;
-    wvLink.target = '_blank';
-    wvLink.rel = 'noopener noreferrer';
-    wvLink.textContent = 'Wikivoyage';
-
-    wikiLinks.append(wpLink, cmLink, wdLink, wbLink, wtLink, wvLink);
-    card.appendChild(wikiLinks);
-    grid.appendChild(card);
-  }
-
-  if (status) {
-    status.textContent = `Showing ${startIdx + 1}–${startIdx + pageItems.length} of ${allOpenings.length} openings (${OPENING_LESSONS.length} built-in + ${wikidataOpenings.length} from Wikidata) • Page ${openingsGridPage} of ${totalPages}. Click any board to study it.`;
-  }
-
-  if (pager) {
-    pager.innerHTML = '';
-    if (totalPages > 1) {
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'btn btn-outline btn-sm';
-      prevBtn.textContent = '← Prev';
-      prevBtn.disabled = openingsGridPage <= 1;
-      prevBtn.addEventListener('click', () => {
-        renderOpeningsGrid(openingsGridPage - 1);
-        document.getElementById('tab-openings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-
-      const infoSpan = document.createElement('span');
-      infoSpan.className = 'online-pill';
-      infoSpan.textContent = `Page ${openingsGridPage} of ${totalPages}`;
-
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'btn btn-outline btn-sm';
-      nextBtn.textContent = 'Next →';
-      nextBtn.disabled = openingsGridPage >= totalPages;
-      nextBtn.addEventListener('click', () => {
-        renderOpeningsGrid(openingsGridPage + 1);
-        document.getElementById('tab-openings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-
-      pager.append(prevBtn, infoSpan, nextBtn);
-    }
-  }
-}
-
-function formatExplorerPlayerName(name) {
-  const [last, initials] = String(name).split(', ');
-  return initials ? `${initials.replace(/\.+$/, '')}. ${last}` : last;
-}
-
-const DELETED_LICHESS_GAME_IDS = new Set(['YSvU3Ibw', 'RxhRsNmg', '4beBChZJ', 'Tt3UpaJm']);
-
-async function loadRemoteGrandmasterGames() {
-  const staticIds = new Set(grandmasterGames.map((game) => game.id));
-  const byId = new Map();
-  const responses = await Promise.allSettled(
-    LEARNING_OPENING_PLAYS.map((play) => {
-      const query = play ? `play=${play}&topGames=15` : 'topGames=15';
-      return fetch(`https://explorer.lichess.ovh/masters?${query}`).then((r) => r.json());
-    })
-  );
-  for (const response of responses) {
-    if (response.status !== 'fulfilled') continue;
-    for (const entry of response.value.topGames || []) {
-      if (DELETED_LICHESS_GAME_IDS.has(entry.id) || staticIds.has(entry.id) || byId.has(entry.id)) continue;
-      const white = formatExplorerPlayerName(entry.white.name);
-      const black = formatExplorerPlayerName(entry.black.name);
-      byId.set(entry.id, {
-        id: entry.id,
-        white,
-        black,
-        event: `Masters, ${entry.year}`,
-        result: entry.winner === 'white' ? `${white} won` : entry.winner === 'black' ? `${black} won` : 'Draw',
-        moves: null
-      });
-    }
-  }
-  remoteGrandmasterGames = [...byId.values()];
-  const select = document.getElementById('learningGameSelect');
-  if (!select) return;
-  for (const game of remoteGrandmasterGames) {
-    const option = document.createElement('option');
-    option.value = game.id;
-    option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
-    select.appendChild(option);
-  }
-}
-
-function parseMastersPgnMoves(pgn) {
-  let body = pgn.replace(/^\[.*\]\s*$/gm, ' ').replace(/\{[^}]*\}/g, ' ');
-  let previous;
-  do {
-    previous = body;
-    body = body.replace(/\([^()]*\)/g, ' ');
-  } while (body !== previous);
-  return body
-    .replace(/\$\d+/g, ' ')
-    .replace(/\d+\.(\.\.)?/g, ' ')
-    .split(/\s+/)
-    .filter((token) => token && !['1-0', '0-1', '1/2-1/2', '*'].includes(token));
-}
-
-async function startLearningGame() {
+function startLearningGame() {
   stopLearningGame();
   if (!canUseLearning(AppState.user)) {
     updateLearningAccess();
     return;
   }
   learningChess = new Chess();
-  const openingId = document.getElementById('learningOpeningSelect')?.value || '';
-  const gameId = document.getElementById('learningGameSelect')?.value || '';
-  learningGame = openingId
-    ? OPENING_LESSONS.find((op) => op.id === openingId) ||
-      wikidataOpenings.find((op) => op.id === openingId) ||
-      null
-    : gameId
-    ? grandmasterGames.find((game) => game.id === gameId) || null
-    : OPENING_LESSONS[0] || null;
-  if (!learningGame && gameId) {
-    const remoteGame = remoteGrandmasterGames.find((game) => game.id === gameId) || null;
-    if (remoteGame && !remoteGame.moves) {
-      const status = document.getElementById('learningStatus');
-      status.textContent = 'Loading game...';
-      try {
-        const response = await fetch(`https://explorer.lichess.ovh/masters/pgn/${remoteGame.id}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        remoteGame.moves = parseMastersPgnMoves(await response.text());
-      } catch (error) {
-        if ((document.getElementById('learningGameSelect')?.value || '') === gameId) {
-          status.textContent = `Unable to load this game: ${error.message}`;
-        }
-        return;
-      }
-    }
-    if ((document.getElementById('learningGameSelect')?.value || '') !== gameId) return;
-    learningGame = remoteGame;
-  }
-  const playersEl = document.getElementById('learningPlayers');
-  if (playersEl) {
-    playersEl.textContent = learningGame?.name
-      ? `📖 Opening: ${learningGame.name}`
-      : learningGame
-      ? `⚪ ${learningGame.white} vs ⚫ ${learningGame.black}`
-      : '⚪ You vs ⚫ Stockfish';
-  }
-  const learnWiki = document.getElementById('learningWikiLinks');
-  if (learnWiki) {
-    learnWiki.innerHTML = '';
-    const topic = learningGame?.name
-      ? learningGame.name.replace(/\s*\([^)]*\)\s*$/, '')
-      : 'Chess opening';
-    const enc = encodeURIComponent(topic);
-    const links = [
-      ['Wikipedia', `https://en.wikipedia.org/w/index.php?search=${enc}`],
-      ['Commons', `https://commons.wikimedia.org/w/index.php?search=${enc}`],
-      ['Wiktionary', `https://en.wiktionary.org/w/index.php?search=${enc}`],
-      ['Wikivoyage', `https://en.wikivoyage.org/w/index.php?search=${enc}`],
-      ['Wikibooks', `https://en.wikibooks.org/w/index.php?search=${encodeURIComponent('Chess Opening Theory ' + topic)}`],
-      ['Wikidata', learningGame?.qid ? `https://www.wikidata.org/wiki/${learningGame.qid}` : `https://www.wikidata.org/w/index.php?search=${enc}`]
-    ];
-    for (const [label, href] of links) {
-      const a = document.createElement('a');
-      a.href = href;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = label;
-      learnWiki.appendChild(a);
-    }
-  }
+  const gameId = document.getElementById('learningGameSelect').value;
+  learningGame = grandmasterGames.find((game) => game.id === gameId) || null;
   const source = document.getElementById('learningGameSource');
-  if (learningGame?.qid) {
-    source.hidden = false;
-    source.href = `https://www.wikidata.org/wiki/${learningGame.qid}`;
-    source.textContent = 'View opening on Wikidata';
-  } else {
-    source.hidden = !learningGame || Boolean(learningGame?.name);
-    if (learningGame && !learningGame.name) {
-      source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
-      source.textContent = 'Game record from Lichess';
-    }
-  }
+  source.hidden = !learningGame;
+  if (learningGame) source.href = `https://explorer.lichess.ovh/masters/pgn/${learningGame.id}`;
   document.getElementById('learningExplanation').textContent = '';
   renderLearningBoard(learningChess, null);
-  document.getElementById('learningStatus').textContent = 'Ready. Click Go to start.';
-}
-
-function undoLearningMove() {
-  if (!canUseLearning(AppState.user)) {
-    updateLearningAccess();
-    return;
-  }
-  stopLearningGame();
-  const chess = learningChess;
-  const status = document.getElementById('learningStatus');
-  if (!chess || !chess.undo()) {
-    status.textContent = 'Already at the starting position.';
-    return;
-  }
-  const last = chess.history({ verbose: true }).at(-1) || null;
-  renderLearningBoard(chess, last);
-  document.getElementById('learningExplanation').textContent = '';
-  status.textContent = 'Went back one move. Choose Forward > or Move to continue.';
+  startTeachingGame();
 }
 
 function startTeachingGame() {
@@ -3612,7 +3033,7 @@ function startTeachingGame() {
     status.textContent = 'Game over. Choose New game to start again.';
     return;
   }
-  if (teachButton) teachButton.disabled = true;
+  teachButton.disabled = true;
   status.textContent = game ? 'Loading the next move...' : 'Stockfish is finding a move...';
   explanation.textContent = '';
   learningTask = (async () => {
@@ -3644,24 +3065,10 @@ function startTeachingGame() {
   });
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'openings', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'online', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
-function scrollAuthCardIntoView(authCard) {
-  if (!authCard) return;
-  const doScroll = () => {
-    const header = document.querySelector('header.top-nav, header.navbar, header');
-    const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
-    authCard.style.scrollMarginTop = `${headerHeight + 16}px`;
-    authCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  doScroll();
-  requestAnimationFrame(doScroll);
-  setTimeout(doScroll, 120);
-}
-
 function navigateTo(viewName, updateHash = true) {
-
   if (viewName === 'board') {
     viewName = 'arena';
   }
@@ -3675,7 +3082,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'arena', 'board', 'plans', 'players', 'tournaments'].includes(viewName);
   if (signInRequired) {
     viewName = 'auth';
     updateHash = true;
@@ -3688,7 +3095,7 @@ function navigateTo(viewName, updateHash = true) {
   if (AppState.user && viewName === 'auth') {
     viewName = 'players';
   }
-  if ((viewName === 'learn' || viewName === 'openings') && !canUseLearning(AppState.user)) {
+  if (viewName === 'learn' && !canUseLearning(AppState.user)) {
     viewName = 'player-admin';
     updateHash = true;
   }
@@ -3704,7 +3111,7 @@ function navigateTo(viewName, updateHash = true) {
   const targetDataView =
     viewName === 'auth'
       ? 'home'
-      : viewName === 'board' || viewName === 'players'
+      : viewName === 'board'
       ? 'arena'
       : viewName;
   document.body.classList.toggle('view-player-admin', targetDataView === 'player-admin');
@@ -3737,7 +3144,14 @@ function navigateTo(viewName, updateHash = true) {
   });
 
   const previousView = AppState.currentView;
+  if (previousView === 'player-admin' && viewName !== 'player-admin') {
+    document.getElementById('paFaceTimeForm').reset();
+  }
   if (previousView === 'learn' && viewName !== 'learn') stopLearningGame();
+  if (previousView === 'tournaments' && viewName !== 'tournaments') {
+    clearInterval(fideBroadcastState.timer);
+    document.getElementById('fideRealVideoIframe').removeAttribute('src');
+  }
   AppState.currentView = viewName;
   if (updateHash && !window.location.hash.includes('google')) {
     window.location.hash = viewName;
@@ -3750,10 +3164,10 @@ function navigateTo(viewName, updateHash = true) {
     const authCard = document.getElementById('homeAuthCard');
     authCard?.classList.remove('hidden');
     document.querySelector('.home-hero')?.classList.add('with-auth-open');
-    scrollAuthCardIntoView(authCard);
+    authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  if (viewName === 'home') {
+  if (viewName === 'home' || viewName === 'tournaments') {
     setTimeout(() => initGoogleAdsenseUnit(), 40);
   }
   if (viewName === 'players') {
@@ -3770,27 +3184,17 @@ function navigateTo(viewName, updateHash = true) {
     state.hideSearchIconOnArena = true;
     showBoardAfterPlayerMatched(false);
   }
-  if (viewName === 'plans') {
-    if (typeof window.initPayPalSubscriptionButtons === 'function') {
-      window.initPayPalSubscriptionButtons();
-    }
-  }
-  if (viewName === 'openings') {
-    renderOpeningsGrid();
-  }
   if (viewName === 'learn') {
     showBoardAfterPlayerMatched(false);
-    if (previousView !== 'learn' || !document.getElementById('learningBoard')?.children.length) {
-      startLearningGame();
-    }
+    if (previousView !== 'learn') startLearningGame();
   }
   if (viewName === 'arena' || viewName === 'board') {
     showBoardAfterPlayerMatched(true);
     renderClocks();
   }
   if (viewName === 'tournaments') {
-    loadTournaments();
-    switchFideVideoStream(fideBroadcastState.gameKey);
+    if (AppState.user) loadTournaments();
+    if (previousView !== 'tournaments') switchFideVideoStream(fideBroadcastState.gameKey);
   }
   // Lazy-load view data only when opened
   if (viewName === 'player-admin') {
@@ -3832,7 +3236,8 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
-  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' }
+  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
+  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' }
 ];
 
 function CanPlayChessReactNavbar() {
@@ -3891,9 +3296,7 @@ function CanPlayChessReactNavbar() {
           href: 'https://canplaychess.com/',
           className: 'brand-logo',
           'aria-label': 'Can Play Chess — Home',
-          onClick: (e) => {
-            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) e.preventDefault();
-          }
+          onClick: (e) => handleTabClick(e, 'home')
         },
         React.createElement(
           'svg',
@@ -3938,7 +3341,7 @@ function CanPlayChessReactNavbar() {
               strokeLinecap: 'round'
             })
           ),
-          React.createElement('span', null, 'You Can Play Chess')
+          React.createElement('span', null, 'Can Play Chess')
         ),
         React.createElement('a', {
           className: 'brand-subtitle',
@@ -3952,63 +3355,56 @@ function CanPlayChessReactNavbar() {
     ),
     React.createElement(
       'nav',
-      { className: 'nav-links nav-tabs auth-only', 'aria-label': 'Main Navigation' },
-      user
-        ? REACT_NAV_ITEMS.map((item) => {
-            if (item.adminOnly && !adminAllowed) return null;
-            if (item.externalHref) {
-              return React.createElement(
-                'a',
-                {
-                  key: item.route,
-                  href: item.externalHref,
-                  id: item.id,
-                  className: 'nav-tab'
-                },
-                item.label
-              );
-            }
-            const isActive =
-              currentView === item.route ||
-              (currentView === 'board' && item.route === 'arena') ||
-              (currentView === 'online' && item.route === 'players');
-            return React.createElement(
-              'a',
-              {
-                key: item.route,
-                href: `?v=20261216z#${item.route}`,
-                id: item.id,
-                'data-route': item.route,
-                'data-tab': item.route,
-                className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-                onMouseDown: (e) => {
-                  if (e.button === 0) handleTabClick(e, item.route);
-                },
-                onClick: (e) => handleTabClick(e, item.route)
-              },
-              item.label
-            );
-          })
-        : null
+      { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
+      REACT_NAV_ITEMS.map((item) => {
+        if (item.adminOnly && !adminAllowed) return null;
+        if (item.externalHref) {
+          return React.createElement(
+            'a',
+            {
+              key: item.route,
+              href: item.externalHref,
+              id: item.id,
+              className: 'nav-tab'
+            },
+            item.label
+          );
+        }
+        const isActive =
+          currentView === item.route ||
+          (currentView === 'board' && item.route === 'arena') ||
+          (currentView === 'online' && item.route === 'players');
+        return React.createElement(
+          'a',
+          {
+            key: item.route,
+            href: `?v=20261216z#${item.route}`,
+            id: item.id,
+            'data-route': item.route,
+            'data-tab': item.route,
+            className: `nav-tab${isActive ? ' active active-tab' : ''}`,
+            onMouseDown: (e) => {
+              if (e.button === 0) handleTabClick(e, item.route);
+            },
+            onClick: (e) => handleTabClick(e, item.route)
+          },
+          item.label
+        );
+      })
     ),
     React.createElement(
       'div',
       { className: 'auth-controls user-bar' },
       !user
         ? React.createElement(
-            React.Fragment,
-            null,
-            React.createElement('a', { href: './about.html', className: 'btn btn-ghost', id: 'userBarAboutLink' }, 'ℹ️ About'),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                id: 'homeNavSignInBtn',
-                className: 'btn btn-primary',
-                onClick: (e) => handleTabClick(e, 'auth')
-              },
-              'Sign In / Register'
-            )
+            'button',
+            {
+              type: 'button',
+              id: 'homeNavSignInBtn',
+              className: 'btn btn-primary',
+              onClick: (e) => handleTabClick(e, 'auth')
+            },
+            'Sign In / Register'
           )
         : React.createElement(
             React.Fragment,
@@ -5803,6 +5199,10 @@ function showRoomStatus(text) {
   box.classList.remove('hidden');
 }
 
+function showOnlineMatchmakingUnavailable() {
+  window.alert('Live player matchmaking with verified accounts is not yet available. No AI game was started.');
+}
+
 function appendChatSystemMessage(text) {
   ['chatMessages', 'lobbyChatMessages'].forEach((id) => {
     const box = document.getElementById(id);
@@ -5836,7 +5236,6 @@ function appendChatUserMessage(sender, text) {
 
 async function loadLeaderboard() {
   const tbody = document.getElementById('leaderboard-body') || document.getElementById('leaderboardBody');
-  const homePreviewBody = document.getElementById('homeLeaderboardPreviewBody');
   if (tbody) tbody.innerHTML = '<tr><td colspan="8">Loading standings...</td></tr>';
   try {
     const data = await apiFetch('/api/leaderboard');
@@ -5880,23 +5279,6 @@ async function loadLeaderboard() {
           startNewBackendArenaGame({ forceNew: true });
         });
       });
-    }
-    if (homePreviewBody) {
-      homePreviewBody.innerHTML = players
-        .slice(0, 3)
-        .map((row, idx) => {
-          const rankNum = idx + 1;
-          const medal = rankNum === 1 ? '🥇 ' : rankNum === 2 ? '🥈 ' : rankNum === 3 ? '🥉 ' : '';
-          return `
-            <tr>
-              <td>${medal}#${rankNum}</td>
-              <td><strong>${escapeHTML(row.username)}</strong></td>
-              <td><span class="elo-tag">${row.rating}</span></td>
-              <td>${row.wins || 0} / ${row.draws || 0} / ${row.losses || 0}</td>
-            </tr>
-          `;
-        })
-        .join('');
     }
   } catch (err) {
     if (tbody) tbody.innerHTML = '<tr><td colspan="8">Unable to load leaderboard.</td></tr>';
@@ -6090,16 +5472,15 @@ function drawFideBroadcastCanvas() {
 
   const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
 
-  // Top LIVE FIDE TV banner
   ctx.fillStyle = '#dc2626';
   ctx.fillRect(24, 18, 92, 26);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('● LIVE TV', 34, 36);
+  ctx.fillText('PRACTICE', 34, 36);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(gameMeta.event + ' — Official FIDE Broadcast', 128, 36);
+  ctx.fillText(gameMeta.event, 128, 36);
 
   // Draw 8x8 Chessboard on left side of video frame
   const boardSize = 352;
@@ -6184,7 +5565,7 @@ function drawFideBroadcastCanvas() {
 
   ctx.fillStyle = '#f59e0b';
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(`🎥 LIVE BROADCAST STREAM (Move ${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
+  ctx.fillText(`Opening example (${fideBroadcastState.moveIdx}/${gameMeta.moves.length})`, hudX + 14, 266);
 
   const hist = fideBroadcastState.chess.history();
   const lastSan = hist.length > 0 ? hist[hist.length - 1] : 'Starting Position';
@@ -6199,7 +5580,7 @@ function drawFideBroadcastCanvas() {
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '12px sans-serif';
-  ctx.fillText('www.canplaychess.com • Official FIDE TV', hudX + 14, 395);
+  ctx.fillText('Can Play Chess • Studio Board', hudX + 14, 395);
 }
 
 function stepFideBroadcastVideo() {
@@ -6225,12 +5606,59 @@ function stepFideBroadcastVideo() {
   }
 }
 
-function switchFideVideoStream(gameKey, title) {
+function setStudioPlayback(playing) {
+  clearInterval(fideBroadcastState.timer);
+  fideBroadcastState.playing = playing;
+  document.getElementById('fideReplayPlayBtn').textContent = playing ? 'Pause moves' : 'Play moves';
+  if (playing) fideBroadcastState.timer = setInterval(stepFideBroadcastVideo, 1100);
+}
+
+function setTournamentMode(video) {
+  const frame = document.getElementById('fideRealVideoIframe');
+  frame.hidden = !video;
+  document.getElementById('fideBroadcastCanvas').hidden = video;
+  document.getElementById('fideReplayMovesText').hidden = video;
+  document.getElementById('fideReplayPlayBtn').hidden = video;
+  document.getElementById('fideReplayResetBtn').textContent = video ? 'Restart video' : 'Restart moves';
+  document.getElementById('fideModeHelp').textContent = video
+    ? 'Use the video controls to pause. If playback is unavailable, choose Watch on YouTube.'
+    : 'The studio board shows an opening example, not the moves from the video.';
+  for (const [id, active] of [['fideModeRealVideoBtn', video], ['fideModeStudioBoardBtn', !video]]) {
+    const button = document.getElementById(id);
+    button.classList.toggle('btn-primary', active);
+    button.classList.toggle('btn-secondary', !active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  setStudioPlayback(!video);
+  if (video) {
+    const game = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
+    frame.title = `Related video: ${game.title}`;
+    frame.src = `https://www.youtube-nocookie.com/embed/${game.videoId}?rel=0&autoplay=1`;
+  } else {
+    frame.removeAttribute('src');
+    drawFideBroadcastCanvas();
+  }
+}
+
+function watchChessTV(gameKey) {
+  switchFideVideoStream(gameKey, undefined, true);
+  const frame = document.getElementById('fideRealVideoIframe');
+  frame.focus({ preventScroll: true });
+  frame.scrollIntoView({ block: 'center' });
+}
+
+function switchFideVideoStream(gameKey, title, video) {
   fideBroadcastState.gameKey = FIDE_BROADCAST_GAMES[gameKey] ? gameKey : 'candidates';
+  for (const channel of document.querySelectorAll('.fide-stream-btn')) {
+    const selected = channel.dataset.game === fideBroadcastState.gameKey;
+    channel.classList.toggle('btn-primary', selected);
+    channel.classList.toggle('btn-secondary', !selected);
+    channel.setAttribute('aria-pressed', String(selected));
+  }
   const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey];
   fideBroadcastState.chess.reset();
   fideBroadcastState.moveIdx = 0;
-  fideBroadcastState.playing = true;
+  document.getElementById('fideReplayMovesText').textContent = 'Starting position';
 
   const titleEl = document.getElementById('fideVideoTitle');
   const labelEl = document.getElementById('fideReplayMatchLabel');
@@ -6238,24 +5666,11 @@ function switchFideVideoStream(gameKey, title) {
   const ytLinkEl = document.getElementById('fideExternalYoutubeLink');
   if (titleEl) titleEl.textContent = title || gameMeta.title;
   if (labelEl) labelEl.textContent = `${gameMeta.white} vs ${gameMeta.black}`;
-  if (iframeEl && gameMeta.videoId) {
-    const targetSrc = `https://www.youtube.com/embed/${gameMeta.videoId}?rel=0&modestbranding=1`;
-    if (iframeEl.src !== targetSrc) {
-      iframeEl.src = targetSrc;
-    }
-    iframeEl.title = gameMeta.title;
-  }
   if (ytLinkEl && gameMeta.videoId) {
     ytLinkEl.href = `https://www.youtube.com/watch?v=${gameMeta.videoId}`;
   }
 
-  drawFideBroadcastCanvas();
-  if (fideBroadcastState.timer) clearInterval(fideBroadcastState.timer);
-  fideBroadcastState.timer = setInterval(() => {
-    if (fideBroadcastState.playing) {
-      stepFideBroadcastVideo();
-    }
-  }, 1100);
+  setTournamentMode(video ?? !iframeEl.hidden);
 }
 
 const FIDE_COUNTRIES_LIST = [
@@ -6714,255 +6129,7 @@ function applyAdSlideToBanners(baseSlide) {
   });
 }
 
-async function initGoogleAdsenseUnit() {
-  const prevScrollY = window.scrollY;
-  try {
-    const allSlots = Array.from(document.querySelectorAll('ins[data-ad-slot]'));
-    // Hide zero-width slots from adsbygoogle.push({}) so Google's script never stalls on an earlier hidden view's slot
-    allSlots.forEach((ins) => {
-      if (ins.getAttribute('data-adsbygoogle-status') === 'done') return;
-      if (ins.offsetWidth > 0) {
-        ins.classList.add('adsbygoogle');
-      } else {
-        ins.classList.remove('adsbygoogle');
-      }
-    });
-    allSlots.forEach((ins) => {
-      if (!ins.dataset.adsenseInitialized && ins.offsetWidth > 0 && ins.classList.contains('adsbygoogle')) {
-        ins.dataset.adsenseInitialized = 'true';
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-      }
-    });
-  } catch (e) {
-    // ignore adsbygoogle push errors
-  }
-  if (window.scrollY !== prevScrollY) {
-    window.scrollTo(0, prevScrollY);
-  }
-  setTimeout(() => {
-    if (prevScrollY === 0 && window.scrollY > 200) {
-      window.scrollTo(0, 0);
-    }
-  }, 150);
-  setTimeout(() => {
-    if (prevScrollY === 0 && window.scrollY > 200) {
-      window.scrollTo(0, 0);
-    }
-  }, 450);
-}
-window.initGoogleAdsenseUnit = initGoogleAdsenseUnit;
 
-// Live rotation of Ads About Other Things (Sports, Shopping, Tech, Travel, Cars, Streaming, Food, Luxury) across Ad #1 – Ad #6
-const OTHER_PEOPLES_PARTNER_ADS = [
-  {
-    sponsor: 'NBA • LA Lakers',
-    icon: '🏀',
-    bg: 'linear-gradient(135deg,#552583,#fdb927)',
-    title: 'Los Angeles Lakers — Official NBA Tickets & Gear',
-    desc: 'Watch Live NBA Games, Schedule, Scores & Official Team Store',
-    domain: 'www.nba.com/lakers',
-    url: 'https://www.nba.com/lakers',
-    cta: 'View Schedule ↗'
-  },
-  {
-    sponsor: 'Amazon Prime',
-    icon: '📦',
-    bg: 'linear-gradient(135deg,#ea580c,#0f172a)',
-    title: 'Amazon Prime — Fast Free Same-Day Delivery & Deals',
-    desc: 'Shop Electronics, Home, Fashion & Stream Prime Video',
-    domain: 'www.amazon.com',
-    url: 'https://www.amazon.com/',
-    cta: 'Shop Deals ↗'
-  },
-  {
-    sponsor: 'Apple Store',
-    icon: '🍎',
-    bg: 'linear-gradient(135deg,#2563eb,#0f172a)',
-    title: 'Apple — iPhone 16 Pro, MacBook Air & iPad Pro',
-    desc: 'Trade In Your Device & Experience Apple Intelligence',
-    domain: 'www.apple.com',
-    url: 'https://www.apple.com/',
-    cta: 'Explore Apple ↗'
-  },
-  {
-    sponsor: 'Expedia Travel',
-    icon: '✈️',
-    bg: 'linear-gradient(135deg,#0284c7,#0f172a)',
-    title: 'Expedia — Flights, Hotels, Resorts & Car Rentals',
-    desc: 'Save Up to 30% When You Bundle Flights + Hotels Worldwide',
-    domain: 'www.expedia.com',
-    url: 'https://www.expedia.com/',
-    cta: 'Book Trip ↗'
-  },
-  {
-    sponsor: 'Nike Sportswear',
-    icon: '👟',
-    bg: 'linear-gradient(135deg,#dc2626,#0f172a)',
-    title: 'Nike — Air Jordan, Running Shoes & Pro Gear',
-    desc: "New Arrivals in Men's, Women's & Kids' Footwear",
-    domain: 'www.nike.com',
-    url: 'https://www.nike.com/',
-    cta: 'Shop Nike ↗'
-  },
-  {
-    sponsor: 'Tesla Motors',
-    icon: '🚗',
-    bg: 'linear-gradient(135deg,#059669,#0f172a)',
-    title: 'Tesla — Model Y, Model 3 & Cybertruck Electric',
-    desc: 'Schedule a Demo Drive & Explore Clean Solar Energy',
-    domain: 'www.tesla.com',
-    url: 'https://www.tesla.com/',
-    cta: 'Order Now ↗'
-  },
-  {
-    sponsor: 'Netflix Streaming',
-    icon: '🎬',
-    bg: 'linear-gradient(135deg,#b91c1c,#0f172a)',
-    title: 'Netflix — Watch Hit Movies, TV Series & Live Events',
-    desc: 'Stream Unlimited 4K Ultra HD Shows on Any Device',
-    domain: 'www.netflix.com',
-    url: 'https://www.netflix.com/',
-    cta: 'Watch Now ↗'
-  },
-  {
-    sponsor: 'DoorDash Delivery',
-    icon: '🍔',
-    bg: 'linear-gradient(135deg,#e11d48,#0f172a)',
-    title: 'DoorDash — Local Restaurants & Groceries Delivered',
-    desc: '$0 Delivery Fee on Your First Month with DashPass',
-    domain: 'www.doordash.com',
-    url: 'https://www.doordash.com/',
-    cta: 'Order Food ↗'
-  },
-  {
-    sponsor: 'Spotify Premium',
-    icon: '🎧',
-    bg: 'linear-gradient(135deg,#16a34a,#0f172a)',
-    title: 'Spotify Premium — Ad-Free Music, Podcasts & Books',
-    desc: 'Listen Offline with High-Fidelity Audio Everywhere',
-    domain: 'www.spotify.com',
-    url: 'https://www.spotify.com/',
-    cta: 'Listen Free ↗'
-  },
-  {
-    sponsor: 'Booking.com',
-    icon: '🏨',
-    bg: 'linear-gradient(135deg,#1d4ed8,#0f172a)',
-    title: 'Booking.com — Worldwide Hotels, Homes & Vacation Stays',
-    desc: 'Free Cancellation on Most Rooms & Genius Member Discounts',
-    domain: 'www.booking.com',
-    url: 'https://www.booking.com/',
-    cta: 'Find Stays ↗'
-  },
-  {
-    sponsor: 'Samsung Galaxy',
-    icon: '📺',
-    bg: 'linear-gradient(135deg,#4f46e5,#0f172a)',
-    title: 'Samsung — 8K Neo QLED TVs & Galaxy S25 Ultra',
-    desc: 'Save Big on Smart TVs, Appliances & Galaxy Tablets',
-    domain: 'www.samsung.com',
-    url: 'https://www.samsung.com/',
-    cta: 'Shop Samsung ↗'
-  },
-  {
-    sponsor: 'Rolex Timepieces',
-    icon: '⌚',
-    bg: 'linear-gradient(135deg,#047857,#0f172a)',
-    title: 'Rolex — Official Perpetual Swiss Luxury Watches',
-    desc: 'Explore the Submariner, Daytona & Datejust Collections',
-    domain: 'www.rolex.com',
-    url: 'https://www.rolex.com/',
-    cta: 'Discover ↗'
-  },
-  {
-    sponsor: 'Brooklinen Towels',
-    icon: '🛁',
-    bg: 'linear-gradient(135deg,#0284c7,#0f172a)',
-    title: 'Brooklinen — Plush Turkish Cotton Bath Towels',
-    desc: 'Super-Plush Bath Sheets, Hand Towels & Spa Bundles',
-    domain: 'www.brooklinen.com',
-    url: 'https://www.brooklinen.com/',
-    cta: 'Shop Towels ↗'
-  },
-  {
-    sponsor: 'Target Home & Bath',
-    icon: '🧺',
-    bg: 'linear-gradient(135deg,#dc2626,#0f172a)',
-    title: 'Target — Soft Cotton Bath Towels & Home Essentials',
-    desc: 'Everyday Bath Towels, Beach Towels & Washcloth Sets',
-    domain: 'www.target.com',
-    url: 'https://www.target.com/',
-    cta: 'Shop Target ↗'
-  },
-  {
-    sponsor: 'Nike Training Gear',
-    icon: '🏋️',
-    bg: 'linear-gradient(135deg,#ea580c,#0f172a)',
-    title: 'Nike — Gym Towels, Training Apparel & Sneakers',
-    desc: 'Sweat-Wicking Workout Towels & Performance Gear',
-    domain: 'www.nike.com',
-    url: 'https://www.nike.com/',
-    cta: 'Shop Nike ↗'
-  },
-  {
-    sponsor: 'Parachute Home',
-    icon: '🧼',
-    bg: 'linear-gradient(135deg,#0d9488,#0f172a)',
-    title: 'Parachute — Organic Cotton Towels & Bathrobes',
-    desc: 'Hotel-Quality Turkish Cotton Towels Built to Last',
-    domain: 'www.parachutehome.com',
-    url: 'https://www.parachutehome.com/',
-    cta: 'Explore Bath ↗'
-  },
-  {
-    sponsor: 'Best Buy Tech',
-    icon: '💻',
-    bg: 'linear-gradient(135deg,#2563eb,#0f172a)',
-    title: 'Best Buy — Laptops, 4K Monitors & Gaming Gear',
-    desc: 'Top Tech Deals & Same-Day Store Pickup',
-    domain: 'www.bestbuy.com',
-    url: 'https://www.bestbuy.com/',
-    cta: 'Shop Deals ↗'
-  },
-  {
-    sponsor: 'Costco Wholesale',
-    icon: '🛒',
-    bg: 'linear-gradient(135deg,#b91c1c,#0f172a)',
-    title: 'Costco — Charisma Bath Towel Sets & Home Bulk Deals',
-    desc: 'Member Savings on Bath Towels, Groceries & Electronics',
-    domain: 'www.costco.com',
-    url: 'https://www.costco.com/',
-    cta: 'View Offers ↗'
-  }
-];
-function syncPartnerAdCards() {
-  document.querySelectorAll('[data-adsense-card][data-ad-slot-idx]').forEach((card) => {
-    const slotIdx = Number(card.getAttribute('data-ad-slot-idx')) || 0;
-    const ad = OTHER_PEOPLES_PARTNER_ADS[(partnerAdRotOffset + slotIdx) % OTHER_PEOPLES_PARTNER_ADS.length];
-    const sponsorEl = card.querySelector('.ext-ad-sponsor');
-    const bgEl = card.querySelector('.ext-ad-bg');
-    const iconEl = card.querySelector('.ext-ad-icon');
-    const titleEl = card.querySelector('.ext-ad-title');
-    const descEl = card.querySelector('.ext-ad-desc');
-    const domainEl = card.querySelector('.ext-ad-domain');
-    const ctaEl = card.querySelector('.ext-ad-cta');
-    const linkEl = card.querySelector('.ext-ad-link');
-    if (sponsorEl) sponsorEl.textContent = ad.sponsor;
-    if (bgEl) bgEl.style.background = ad.bg;
-    if (iconEl) iconEl.textContent = ad.icon;
-    if (titleEl) titleEl.textContent = ad.title;
-    if (descEl) descEl.textContent = ad.desc;
-    if (domainEl) domainEl.textContent = ad.domain;
-    if (ctaEl) ctaEl.textContent = ad.cta;
-    if (linkEl) linkEl.href = ad.url;
-  });
-}
-let partnerAdRotOffset = 0;
-setTimeout(syncPartnerAdCards, 50);
-setInterval(() => {
-  partnerAdRotOffset = (partnerAdRotOffset + 1) % OTHER_PEOPLES_PARTNER_ADS.length;
-  syncPartnerAdCards();
-}, 6000);
 
 function renderTotalPaymentsEverywhere() {
   const stats = getTotalPaymentsStats();
@@ -7021,7 +6188,9 @@ async function loadAdminOverview() {
       if (slotInput) slotInput.value = data.adsense.adSlotId || '8678438813';
     }
 
-    if (data.siteStatus) {
+    if (USE_SHARED_REPAIR_STATUS) {
+      await loadPublicRepairNotice();
+    } else if (data.siteStatus) {
       const enabled = data.siteStatus.repairsNoticeEnabled !== false;
       const switchEl = document.getElementById('adminRepairNoticeSwitch');
       const badge = document.getElementById('adminRepairNoticeStatusBadge');
@@ -7400,10 +6569,7 @@ function renderTournamentsGrid(tournaments) {
 
   grid.querySelectorAll('.watch-fide-video-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const gameKey = btn.dataset.game || 'candidates';
-      const title = btn.dataset.title || 'Official FIDE Tournament Broadcast';
-      switchFideVideoStream(gameKey, title);
-      document.querySelector('.fide-video-theater')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      watchChessTV(btn.dataset.game);
     });
   });
 
@@ -7575,7 +6741,7 @@ function initEventListeners() {
     const customName = document.getElementById('socialQuickNameInput')?.value.trim() || '';
     if (!customName) {
       if (authErrorBox) {
-        authErrorBox.textContent = '⚠️ Player name is required when you first login.';
+        authErrorBox.textContent = 'Enter a player name to open your profile.';
         authErrorBox.classList.remove('hidden');
       }
       document.getElementById('socialQuickNameInput')?.focus();
@@ -7583,7 +6749,7 @@ function initEventListeners() {
     }
     if (customName.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(customName)) {
       if (authErrorBox) {
-        authErrorBox.textContent = '🚫 You cannot use your Email as your Player name.';
+        authErrorBox.textContent = 'Use a nickname instead of your email address.';
         authErrorBox.classList.remove('hidden');
       }
       document.getElementById('socialQuickNameInput')?.focus();
@@ -7592,7 +6758,7 @@ function initEventListeners() {
     try {
       const data = await apiFetch('/api/auth/oauth', {
         method: 'POST',
-        body: JSON.stringify({ provider: 'google', username: customName, customName })
+        body: JSON.stringify({ provider: document.getElementById('previousProfile').value, username: customName, customName })
       });
       setSession(data.token, data.user);
       navigateTo('player-admin');
@@ -8183,7 +7349,7 @@ function initEventListeners() {
     });
   });
 
-  // Auth Gate Controls (World Chess Social accounts | E-mail + MongoDB)
+  // Local profile controls
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
   const switchLogin = document.getElementById('switchToLoginTab');
@@ -8208,53 +7374,24 @@ function initEventListeners() {
   socialTab?.addEventListener('click', () => setAuthMethodTab('social'));
   emailTab?.addEventListener('click', () => setAuthMethodTab('email'));
 
-  async function handleSocialAuthContinue(provider) {
-    authErrorBox.classList.add('hidden');
-    const quickName = document.getElementById('socialQuickNameInput')?.value.trim() || '';
-    if (!quickName) {
-      authErrorBox.textContent = '⚠️ Player name is required when you first login.';
-      authErrorBox.classList.remove('hidden');
-      document.getElementById('socialQuickNameInput')?.focus();
-      return;
-    }
-    if (quickName.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(quickName)) {
-      authErrorBox.textContent = '🚫 You cannot use your Email as your Player name.';
-      authErrorBox.classList.remove('hidden');
-      document.getElementById('socialQuickNameInput')?.focus();
-      return;
-    }
-    try {
-      const data = await apiFetch('/api/auth/oauth', {
-        method: 'POST',
-        body: JSON.stringify({ provider, username: quickName, customName: quickName })
-      });
-      setSession(data.token, data.user);
-      navigateTo('player-admin');
-      appendChatSystemMessage(`🍃 ${data.message}`);
-    } catch (err) {
-      authErrorBox.textContent = err.message;
-      authErrorBox.classList.remove('hidden');
-    }
-  }
-
-  document.getElementById('continueWithAppleBtn')?.addEventListener('click', () => handleSocialAuthContinue('apple'));
-  document.getElementById('continueWithGoogleBtn')?.addEventListener('click', () => handleSocialAuthContinue('google'));
-  document.getElementById('continueWithFacebookBtn')?.addEventListener('click', () => handleSocialAuthContinue('facebook'));
-  document.getElementById('continueWithOutlookBtn')?.addEventListener('click', () => handleSocialAuthContinue('outlook'));
-
   // Can Play Chess Cookie Consent Banner Controls
   const cookieBanner = document.getElementById('cookie-banner') || document.getElementById('cookieConsentBanner');
-  if (cookieBanner && localStorage.getItem('canplaychess_cookie_consent')) {
-    cookieBanner.classList.add('hidden');
+  const savedConsent = localStorage.getItem('canplaychess_cookie_consent');
+  function applyCookieConsent(choice) {
+    if (choice !== 'accepted_all' && choice !== 'essential_only') return;
+    cookieBanner?.classList.add('hidden');
+    if (choice === 'accepted_all') initGoogleAdsenseUnit();
+    if (choice === 'accepted_all') window.gtag('config', 'G-9DHB8SPQ8Z');
   }
+  applyCookieConsent(savedConsent);
   function saveCookieConsent(choice) {
     try {
       localStorage.setItem('canplaychess_cookie_consent', choice);
       document.cookie = `canplaychess_cookies=${choice}; path=/; max-age=31536000; SameSite=Lax`;
     } catch (e) {
-      // ignore
+      console.error('Unable to remember cookie preferences:', e);
     }
-    cookieBanner?.classList.add('hidden');
+    applyCookieConsent(choice);
   }
   document.getElementById('acceptAllCookiesBtn')?.addEventListener('click', () => saveCookieConsent('accepted_all'));
   document.getElementById('essentialCookiesBtn')?.addEventListener('click', () => saveCookieConsent('essential_only'));
@@ -8282,7 +7419,7 @@ function initEventListeners() {
       loginForm.classList.add('hidden');
     }
     setTimeout(() => {
-      scrollAuthCardIntoView(authCard);
+      authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 40);
   }
 
@@ -8376,24 +7513,6 @@ function initEventListeners() {
     document.getElementById('regUsername')?.focus();
   });
 
-  // Landing Page New CanPlayChess Flash Sale Claim Buttons
-  document.querySelectorAll('.landing-sale-claim-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const salePlan = btn.dataset.salePlan || 'noads_yearly';
-      const saleTitle = btn.dataset.saleTitle || 'CanPlayChess 50% Off Flash Sale';
-      state.pendingSalePlan = salePlan;
-      state.pendingSaleTitle = saleTitle;
-      showAuthForm('register');
-      const regPlan = document.getElementById('regPlanSelect');
-      if (regPlan) regPlan.value = salePlan;
-      if (authErrorBox) {
-        authErrorBox.textContent = `🔥 Sale Activated: ${saleTitle}! Complete registration below or click Social accounts to claim your sale pass.`;
-        authErrorBox.classList.remove('hidden');
-      }
-      document.getElementById('regUsername')?.focus();
-    });
-  });
-
   // Clicking any Ad Banner:
   // - If not registered/signed in yet, remembers the tournament and opens Registration so they must register first to play!
   // - Once registered/signed in, immediately registers them into that FIDE Tournament and starts the playable match on the chessboard!
@@ -8407,7 +7526,7 @@ function initEventListeners() {
     if (!state.user || !state.enteredArena) {
       state.pendingTournamentPlay = tourneyKey;
       showAuthForm('social');
-      authErrorBox.textContent = '🔒 Must Register to Play! Continue with Apple, Google, Facebook, Outlook, or E-mail below to register & play this tournament match.';
+      authErrorBox.textContent = 'Open a local player profile to play this tournament match.';
       authErrorBox.classList.remove('hidden');
       document.getElementById('socialQuickNameInput')?.focus();
       return;
@@ -8448,101 +7567,14 @@ function initEventListeners() {
     });
   });
 
-  let pendingPaypalPlan = 'inside_yearly';
-  let paypalButtonsRendered = false;
-  let paypalSdkLoading = false;
-
-  function renderPayPalButtonsIfReady() {
-    const container = document.getElementById('paypal-button-container-P-2Y94787741530484XNMQRFDY');
-    if (!container || paypalButtonsRendered || !window.paypal?.Buttons) return;
-    paypalButtonsRendered = true;
-    window.paypal.Buttons({
-      style: {
-        shape: 'rect',
-        color: 'gold',
-        layout: 'vertical',
-        label: 'subscribe'
-      },
-      createSubscription: function (data, actions) {
-        return actions.subscription.create({
-          plan_id: 'P-2Y94787741530484XNMQRFDY',
-          quantity: 1
-        });
-      },
-      onApprove: async function (data) {
-        const notice = document.getElementById('planUpdateNotice');
-        try {
-          const res = await apiFetch('/api/subscription/select', {
-            method: 'POST',
-            body: JSON.stringify({
-              plan: pendingPaypalPlan || 'inside_yearly',
-              paypalPaid: true,
-              paypalOrderId: data.subscriptionID
-            })
-          });
-          setSession(res.token, res.user);
-          updateLearningAccess();
-          renderTotalPaymentsEverywhere();
-          if (notice) {
-            notice.textContent = `✅ PayPal subscription active (${data.subscriptionID})! ${res.message}`;
-            notice.classList.remove('hidden');
-          }
-          appendChatSystemMessage(`💳 PayPal subscription active (${data.subscriptionID})`);
-        } catch (err) {
-          if (notice) {
-            notice.textContent = `❌ ${err.message}`;
-            notice.classList.remove('hidden');
-          }
-        }
-      }
-    }).render('#paypal-button-container-P-2Y94787741530484XNMQRFDY');
-  }
-
-  function initPayPalSubscriptionButtons() {
-    if (paypalButtonsRendered) return;
-    if (window.paypal?.Buttons) {
-      renderPayPalButtonsIfReady();
-      return;
-    }
-    if (paypalSdkLoading) return;
-    paypalSdkLoading = true;
-    const script = document.createElement('script');
-    script.src = 'https://www.paypal.com/sdk/js?client-id=BAAo2jn5iabyH2TF1N8d5pTUq_iw_Vkbfxe3UthIcOIuKC_b-jxT-mBQ4a-h9FxM6bgDiQVrTSkd3PM3SI&vault=true&intent=subscription';
-    script.dataset.sdkIntegrationSource = 'button-factory';
-    script.async = true;
-    script.onload = () => {
-      paypalSdkLoading = false;
-      renderPayPalButtonsIfReady();
-    };
-    script.onerror = () => {
-      paypalSdkLoading = false;
-    };
-    document.head.appendChild(script);
-  }
-  window.initPayPalSubscriptionButtons = initPayPalSubscriptionButtons;
-  if (AppState.currentView === 'plans') initPayPalSubscriptionButtons();
-
   document.querySelectorAll('.select-plan-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const plan = btn.dataset.plan;
       const notice = document.getElementById('planUpdateNotice');
-      const isPaidPlan = plan !== 'free_ads';
-      const isOwner = (AppState.user || state.user)?.plan === 'owner_vip';
-      const alreadyPaypalPaid = Boolean((AppState.user || state.user)?.paypalPaid);
-      if (isPaidPlan && !isOwner && !alreadyPaypalPaid) {
-        pendingPaypalPlan = plan;
-        initPayPalSubscriptionButtons();
-        document.getElementById('paypalCheckoutBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (notice) {
-          notice.textContent = '💳 Click the PayPal Subscribe button above to complete payment and activate your plan.';
-          notice.classList.remove('hidden');
-        }
-        return;
-      }
       try {
         const data = await apiFetch('/api/subscription/select', {
           method: 'POST',
-          body: JSON.stringify({ plan, paypalPaid: alreadyPaypalPaid })
+          body: JSON.stringify({ plan })
         });
         setSession(data.token, data.user);
         renderTotalPaymentsEverywhere();
@@ -8696,19 +7728,9 @@ function initEventListeners() {
       paCardBadge.style.color = isCasual ? '#fbbf24' : '#34d399';
     }
     if (paCardBtn) {
-      const canSwitchMode = canUseLearning(AppState.user || state.user);
-      paCardBtn.disabled = !canSwitchMode;
       paCardBtn.textContent = isCasual ? 'Switch to Rated' : 'Switch to Casual';
       paCardBtn.classList.toggle('btn-warning', isCasual);
       paCardBtn.classList.toggle('btn-primary', !isCasual);
-    }
-    const paSaveBtn = document.getElementById('paCasualSaveBtn');
-    if (paSaveBtn) {
-      paSaveBtn.disabled = !canUseLearning(AppState.user || state.user);
-    }
-    const paAccessNotice = document.getElementById('paCasualAccessNotice');
-    if (paAccessNotice) {
-      paAccessNotice.hidden = canUseLearning(AppState.user || state.user);
     }
     if (aiRateBadge) {
       aiRateBadge.textContent = isCasual ? '☕ Casual' : '🏛️ Rated';
@@ -8747,15 +7769,6 @@ function initEventListeners() {
   window.setGameRateMode = setGameRateMode;
 
   function togglePlayerAdminCasualBtn() {
-    if (!canUseLearning(AppState.user || state.user)) {
-      syncPlayerAdminCasualUI();
-      const paNotice = document.getElementById('playerAdminStatusNotice');
-      if (paNotice) {
-        paNotice.textContent = 'Requires Inside Arena ($39/year) or No-Ads VIP ($59/year) to switch between Rated and Casual.';
-        paNotice.classList.remove('hidden');
-      }
-      return;
-    }
     const nextMode = state.rateMode === 'casual' ? 'rated' : 'casual';
     setGameRateMode(nextMode);
     const paNotice = document.getElementById('playerAdminStatusNotice');
@@ -8769,38 +7782,115 @@ function initEventListeners() {
   }
   window.togglePlayerAdminCasualBtn = togglePlayerAdminCasualBtn;
 
-  function savePlayerAdminCasualBtn() {
-    if (!canUseLearning(AppState.user || state.user)) {
-      syncPlayerAdminCasualUI();
-      const paNotice = document.getElementById('playerAdminStatusNotice');
-      if (paNotice) {
-        paNotice.textContent = 'Requires Inside Arena ($39/year) or No-Ads VIP ($59/year) to save Rated or Casual mode.';
-        paNotice.classList.remove('hidden');
-      }
-      return;
-    }
-    const cleanMode = state.rateMode === 'casual' ? 'casual' : 'rated';
-    try {
-      localStorage.setItem('canplaychess_rate_mode', cleanMode);
-    } catch {}
-    if (typeof window.saveStateToMongoDB === 'function') {
-      window.saveStateToMongoDB(`Player Admin: Save ${cleanMode} mode`, true);
-    }
-    const paNotice = document.getElementById('playerAdminStatusNotice');
-    if (paNotice) {
-      paNotice.textContent =
-        cleanMode === 'casual'
-          ? '✅ Saved game mode: Casual (Unrated).'
-          : '✅ Saved game mode: Rated (Uses your rating).';
-      paNotice.classList.remove('hidden');
-    }
-  }
-  window.savePlayerAdminCasualBtn = savePlayerAdminCasualBtn;
-
   // 🌐 Play Online People Directory Box & List (Registered, Wants a Game, Played a Match)
   let currentPeopleFilter = 'all';
   let currentOnlinePageTc = '15|10';
   let currentOnlinePageColor = '⚪ White';
+  const queueKey = 'cpc_local_waiting_v1';
+  const queueName = document.getElementById('localQueueName');
+  const queueRows = document.getElementById('localQueueRows');
+  const queueStatus = document.getElementById('localQueueStatus');
+  const onlineListStatus = document.getElementById('onlineListStatus');
+  let waitingEntries = [];
+
+  function onlineListingIdentity() {
+    const user = AppState.user;
+    const name = onlineProfileName();
+    const names = new Set();
+    if (!name) return { names, label: 'You' };
+    names.add(name.toLowerCase());
+    if (!user.nameChangeCount) return { names, label: 'You' };
+    const original = STATIC_FALLBACK_STATE.users.find(profile => profile.id === user.id);
+    if (original) names.add(original.username.toLowerCase());
+    const saved = storedPlayerNameChange(user);
+    for (const previous of saved?.previousNames || []) names.add(previous.toLowerCase());
+    return { names, label: name };
+  }
+
+  function cancelWaiting(name) {
+    updateLocalQueue(list => {
+      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+      if (index !== -1) list.splice(index, 1);
+    });
+  }
+
+  function updateLocalQueue(change) {
+    try {
+      const entries = JSON.parse(localStorage.getItem(queueKey) ?? '[]');
+      if (!Array.isArray(entries) || entries.some(entry =>
+        !entry || ![entry.name, entry.timer, entry.color].every(value => typeof value === 'string'))) {
+        throw new Error('Invalid local waiting list.');
+      }
+      const identity = onlineListingIdentity();
+      if (change) {
+        change(entries);
+        localStorage.setItem(queueKey, JSON.stringify(entries));
+      }
+      queueRows.replaceChildren();
+      for (const entry of entries) {
+        const row = queueRows.insertRow();
+        const label = entry.name.toLowerCase() === onlineProfileName()?.toLowerCase() ? identity.label : entry.name;
+        for (const value of [label, entry.timer, entry.color]) row.insertCell().textContent = value;
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'btn btn-sm btn-primary';
+        go.textContent = 'Go';
+        go.setAttribute('aria-label', `Go to game with ${entry.name}`);
+        go.addEventListener('click', () => {
+          state.activeOnlinePerson = {
+            name: entry.name,
+            tc: entry.time || '15|10',
+            rating: 1400
+          };
+          state.timeControl = entry.time || '15|10';
+          state.noTimer = state.timeControl === '0|0';
+          const [minutes, increment] = state.timeControl.split('|').map(Number);
+          state.initialSeconds = state.noTimer ? 0 : Math.max(30, (minutes || 15) * 60);
+          state.incrementSeconds = Number.isFinite(increment) ? increment : 0;
+          state.playerColor = entry.color.includes('Black') ? 'w' : 'b';
+          state.boardOrientation = state.playerColor;
+          navigateTo('arena');
+          startNewBackendArenaGame({
+            forceNew: true,
+            playerColor: state.playerColor
+          });
+        });
+        row.insertCell().append(go);
+      }
+      queueStatus.textContent = entries.length ? `${entries.length} waiting` : 'No players waiting yet';
+      waitingEntries = entries;
+    } catch (error) {
+      console.error('Local waiting list unavailable:', error);
+      queueStatus.textContent = 'Cannot access the waiting list. Check browser storage settings.';
+      onlineListStatus.textContent = queueStatus.textContent;
+      return false;
+    }
+    onlineListStatus.textContent = '';
+    renderOnlinePeopleDirectory();
+    return true;
+  }
+
+  function joinWaitingList(name, color, time = currentOnlinePageTc) {
+    return updateLocalQueue(list => {
+      const entry = { name, time, timer: formatTcLabel(time), color };
+      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+      if (index === -1) list.push(entry);
+      else list[index] = entry;
+    });
+  }
+
+  document.getElementById('localQueueForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = AppState.user ? onlineProfileName() : queueName.value.trim();
+    if (!name) {
+      queueStatus.textContent = 'Sign in again to use your profile name.';
+      return;
+    }
+    joinWaitingList(name, AppState.user ? document.getElementById('addPersonColorSelect').value : currentOnlinePageColor);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === queueKey || event.key === null) updateLocalQueue();
+  });
   let currentOnlinePageRating = 'all';
   const personColorOverrides = new Map();
   const personTcOverrides = new Map();
@@ -8838,89 +7928,8 @@ function initEventListeners() {
   }
   window.renderEveryoneMatchmakingLists = renderEveryoneMatchmakingLists;
 
-  async function runAiSearchForPlayerWithinRatingRange(startMatch = true) {
-    const leftBox = document.getElementById('boardLeftPlayersBox');
-    if (leftBox) {
-      leftBox.classList.remove('cpc-search-stopped');
-    }
-    const myName = String(state.user?.username || AppState.user?.username || 'Allen Stewart').trim();
-    const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
-    const minElo = Math.max(100, myElo - 100);
-    const maxElo = Math.min(3000, myElo + 150);
-
-    const searchBtn = document.getElementById('aiSearchPlayerBtn');
-    if (searchBtn) {
-      searchBtn.textContent = 'Search for a Player';
-    }
-
-    // Record this person who clicked "Search for a Player" into the list
-    const list = getClickedSearchPlayersList();
-    const myKey = myName.toLowerCase();
-    const existingIdx = list.findIndex((p) => String(p?.name || '').toLowerCase() === myKey);
-    const myEntry = { name: myName, rating: myElo, clickedAt: Date.now() };
-    if (existingIdx !== -1) {
-      list[existingIdx] = myEntry;
-    } else {
-      list.unshift(myEntry);
-    }
-    saveClickedSearchPlayersList(list);
-
-    if (typeof window.broadcastLiveMultiplayerEvent === 'function') {
-      window.broadcastLiveMultiplayerEvent({
-        type: 'player_clicked_search',
-        person: myEntry
-      });
-    }
-    if (state.socket && state.socket.connected) {
-      state.socket.emit('find_match', { timeControl: state.timeControl || '15|10', rateMode: state.rateMode, rating: myElo });
-    }
-
-    // Look for any other person who clicked the button following the rule: [myElo - 100, myElo + 150]
-    const eligibleMatches = list.filter((p) => {
-      const pName = String(p?.name || '').trim();
-      const r = Number(p?.rating) || 1400;
-      return pName && pName.toLowerCase() !== myKey && r >= minElo && r <= maxElo;
-    });
-
-    const picked = eligibleMatches[0] || null;
-    const isCasual = state.rateMode === 'casual';
-
-    if (picked) {
-      state.activeOnlinePerson = {
-        name: picked.name,
-        rating: picked.rating,
-        tc: state.timeControl || '15|10'
-      };
-      state.opponentPicked = true;
-      if (state.arenaGame) {
-        state.arenaGame.topPlayer = {
-          avatar: state.playerColor === 'b' ? '♔' : '♚',
-          name: picked.name,
-          rating: picked.rating
-        };
-      }
-    }
-
-    if (searchBtn) {
-      searchBtn.textContent = 'Search for a Player';
-    }
-    syncPlayerAdminCasualUI();
-    renderEveryoneMatchmakingLists();
-    updatePlayerBars();
-
-    if (startMatch) {
-      await startNewBackendArenaGame({ forceNew: true, playerColor: state.playerColor || 'w' });
-      if (picked) {
-        showFideGameResultBanner(
-          `🤖 AI Matched Player Who Clicked Search: ${picked.name} (${picked.rating} ELO • Rule ${minElo}–${maxElo}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} Match!`
-        );
-      } else {
-        showFideGameResultBanner(
-          `🔍 ${myName} (${myElo} ELO) added to Search for a Player list — Waiting for a player in ${minElo}–${maxElo} ELO (-100 / +150) • ${isCasual ? '☕ Casual' : '🏛️ Rated'}!`
-        );
-      }
-    }
-    return picked || myEntry;
+  async function runAiSearchForPlayerWithinRatingRange() {
+    showOnlineMatchmakingUnavailable();
   }
   window.runAiSearchForPlayerWithinRatingRange = runAiSearchForPlayerWithinRatingRange;
 
@@ -8986,7 +7995,7 @@ function initEventListeners() {
   window.stopAiSearchForPlayer = stopAiSearchForPlayer;
 
   document.getElementById('aiSearchPlayerBtn')?.addEventListener('click', () => {
-    runAiSearchForPlayerWithinRatingRange(true);
+    runAiSearchForPlayerWithinRatingRange();
   });
   document.getElementById('aiStopSearchPlayerBtn')?.addEventListener('click', () => {
     stopAiSearchForPlayer();
@@ -9075,6 +8084,29 @@ function initEventListeners() {
 
   const ALL_TIMER_CYCLE = ['1|0', '1|1', '2|1', '3|0', '3|2', '5|0', '10|0', '15|10', '30|0', '60|0', '90|30', '0|0'];
 
+  const waitingTimes = document.getElementById('waitingTimes');
+  for (const group of document.querySelectorAll('#playAiTimerSelect optgroup')) {
+    const heading = document.createElement('h4');
+    heading.textContent = group.label;
+    const cards = document.createElement('div');
+    cards.setAttribute('role', 'group');
+    cards.setAttribute('aria-label', group.label);
+    for (const option of group.querySelectorAll('option:not([value="custom"])')) {
+      const [minutes, seconds] = option.value.split('|').map(Number);
+      const button = document.createElement('button');
+      button.type = 'submit';
+      button.name = 'time';
+      button.value = option.value;
+      const title = document.createElement('strong');
+      title.textContent = seconds ? `${minutes} + ${seconds}` : minutes ? `${minutes} min` : 'No Timer';
+      const detail = document.createElement('small');
+      detail.textContent = seconds ? `${minutes} min + ${seconds} sec per move` : minutes ? 'No increment' : 'Untimed';
+      button.append(title, detail);
+      cards.append(button);
+    }
+    waitingTimes.append(heading, cards);
+  }
+
   function formatTcLabel(tc) {
     const clean = String(tc || '15|10');
     if (clean === '0|0') return '♾️ No Timer';
@@ -9097,15 +8129,27 @@ function initEventListeners() {
     const map = new Map();
     const globalRatingNum = currentOnlinePageRating !== 'all' ? Number(currentOnlinePageRating) : 0;
 
-    // Start with no one in the list unless explicitly added via EXTRA_ONLINE_PEOPLE
+    const ownName = onlineProfileName()?.toLowerCase();
+    const identity = onlineListingIdentity();
+    const waiting = waitingEntries.find(entry => entry.name.toLowerCase() === ownName);
+    if (waiting) {
+      map.set(ownName, {
+        ...waiting, rating: AppState.user.rating, category: 'wants_game',
+        statusLabel: 'Wants a Game', tcLabel: waiting.timer, isWaiting: true
+      });
+    }
     EXTRA_ONLINE_PEOPLE.forEach((p) => {
-      const key = p.name.toLowerCase();
+      const originalKey = p.name.toLowerCase();
+      const key = identity.names.has(originalKey) ? ownName : originalKey;
+      // Older versions stored the user's own listing as a friend.
+      if (p.statusLabel === 'Wants a Game') return;
       if (!map.has(key)) {
         const tcVal = personTcOverrides.get(key) || p.tc || currentOnlinePageTc || '15|10';
         const baseRating = Math.max(1400, Number(p.rating) || 1400);
         const finalRating = personRatingOverrides.get(key) || globalRatingNum || baseRating;
         map.set(key, {
           ...p,
+          name: key === ownName ? onlineProfileName() : p.name,
           rating: finalRating,
           tc: tcVal,
           tcLabel: formatTcLabel(tcVal),
@@ -9114,7 +8158,7 @@ function initEventListeners() {
       }
     });
 
-    return Array.from(map.values()).filter((p) => !deletedOnlinePeople.has(String(p.name || '').toLowerCase()));
+    return Array.from(map.values()).filter((p) => p.isWaiting || !deletedOnlinePeople.has(String(p.name || '').toLowerCase()));
   }
 
   function renderOnlinePeopleDirectory() {
@@ -9122,6 +8166,27 @@ function initEventListeners() {
     const boardTbody = document.getElementById('boardOnlinePeopleListBody');
     const paFriendTbody = document.getElementById('paFriendListTableBody');
     const allPeople = buildUnifiedOnlinePeopleList();
+    const ownLabel = onlineListingIdentity().label;
+    const listing = allPeople.find(person => person.isWaiting);
+    const preset = ALL_TIMER_CYCLE.find(time => formatTcLabel(time) === listing?.timer);
+    for (const button of waitingTimes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(preset === button.value));
+    }
+    const custom = document.getElementById('waitingCustomForm');
+    const customLabel = document.querySelector('#waitingCustom span');
+    customLabel.textContent = '';
+    if (preset) {
+      currentOnlinePageTc = preset;
+    } else if (listing && /^\d{1,3}\|\d{1,3}$/.test(listing.time)) {
+      currentOnlinePageTc = listing.time;
+      customLabel.textContent = `✓ ${listing.timer}`;
+      if (custom.dataset.saved !== listing.time) {
+        const [minutes, increment] = listing.time.split('|');
+        custom.elements.minutes.value = minutes;
+        custom.elements.increment.value = increment;
+      }
+    }
+    custom.dataset.saved = listing?.time || '';
     const ownName = String((AppState.user || state.user)?.username || '').trim().toLowerCase();
     const playerFriends = allPeople.filter((person) => !ownName || String(person.name || '').trim().toLowerCase() !== ownName);
     const countEl = document.getElementById('countAllPeople');
@@ -9195,6 +8260,15 @@ function initEventListeners() {
       tbody.innerHTML = filtered
         .map(
           (p, idx) => {
+            if (p.isWaiting) return `
+              <tr class="online-person-row">
+                <td>#${idx + 1}</td>
+                <td><strong>${escapeHTML(ownLabel)}</strong></td>
+                <td>${escapeHTML(p.rating ?? '—')}</td>
+                <td>Wants a Game · ${escapeHTML(p.timer)}</td>
+                <td>${escapeHTML(p.color)}</td>
+                <td><button type="button" class="btn btn-xs btn-secondary" id="cancelMyListing">Cancel</button></td>
+              </tr>`;
             const isPlaying = activeOppLower && p.name.toLowerCase() === activeOppLower;
             return `
       <tr class="online-person-row" style="cursor:pointer;${isPlaying ? 'background:rgba(16,185,129,0.16);' : ''}"
@@ -9204,7 +8278,7 @@ function initEventListeners() {
           data-color="${p.color}"
           data-game-id="${p.gameId || 'm_steelyman1'}">
         <td>#${idx + 1}</td>
-        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
+        <td><a href="#board" class="play-online-person-link" data-name="${escapeHTML(p.name)}" data-rating="${p.rating}" data-tc="${p.tc}" data-color="${p.color}" data-game-id="${p.gameId || 'm_steelyman1'}" style="color:#f8fafc;text-decoration:none;"><strong>${escapeHTML(ownName && p.name.trim().toLowerCase() === ownName ? ownLabel : p.name)}</strong></a> ${isPlaying ? '<span class="online-pill" style="font-size:0.62rem;">● Playing Now</span>' : ''}</td>
         <td>
           <button type="button" class="btn btn-xs btn-secondary toggle-person-rating-btn"
                   data-name="${escapeHTML(p.name)}"
@@ -9234,7 +8308,7 @@ function initEventListeners() {
             </button>
             <button type="button" class="btn btn-xs btn-danger delete-online-person-btn"
                     data-name="${escapeHTML(p.name)}"
-                    title="Delete ${escapeHTML(p.name)} from list">
+                    title="Delete ${ownName && p.name.trim().toLowerCase() === ownName ? 'your entry' : escapeHTML(p.name)} from list">
               🗑️ Delete
             </button>
           </div>
@@ -9246,6 +8320,7 @@ function initEventListeners() {
         .join('');
     }
 
+    document.getElementById('cancelMyListing')?.addEventListener('click', () => cancelWaiting(onlineProfileName()));
     if (boardTbody) {
       boardTbody.innerHTML = filtered
         .map(
@@ -9358,30 +8433,8 @@ function initEventListeners() {
       });
     });
 
-    async function startMatchWithOnlinePerson(btnOrRow) {
-      const oppName = btnOrRow.dataset.name || 'Steelyman1';
-      const oppElo = Number(btnOrRow.dataset.rating) || 1406;
-      const tc = btnOrRow.dataset.tc || currentOnlinePageTc || '15|10';
-      const colLabel = btnOrRow.dataset.color || currentOnlinePageColor || '⚪ White';
-      const chosenColor = colLabel.includes('Black') ? 'b' : colLabel.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
-      const colorSelect = document.getElementById('playerColorSelect');
-      if (colorSelect) colorSelect.value = chosenColor;
-      state.opponentPicked = true;
-      state.activeOnlinePerson = { name: oppName, rating: oppElo, tc };
-      state.playerColor = chosenColor;
-      state.boardOrientation = chosenColor;
-      state.timeControl = tc;
-      navigateTo('board');
-      await startNewBackendArenaGame({ forceNew: true });
-      if (state.arenaGame) {
-        state.arenaGame.topPlayer = { avatar: chosenColor === 'w' ? '♚' : '♔', name: oppName, rating: oppElo };
-        state.arenaGame.bottomPlayer = { avatar: chosenColor === 'w' ? '♔' : '♚', name: AppState.user?.username || 'Allen Stewart', rating: AppState.user?.rating || 1416 };
-        state.playerColor = chosenColor;
-        state.boardOrientation = chosenColor;
-        updatePlayerBars();
-        renderBoard();
-      }
-      renderOnlinePeopleDirectory();
+    async function startMatchWithOnlinePerson() {
+      showOnlineMatchmakingUnavailable();
     }
 
     document.querySelectorAll('.delete-online-person-btn').forEach((btn) => {
@@ -9412,7 +8465,7 @@ function initEventListeners() {
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await startMatchWithOnlinePerson(btn);
+        await startMatchWithOnlinePerson();
       });
     });
     renderEveryoneMatchmakingLists();
@@ -9629,9 +8682,7 @@ function initEventListeners() {
       personRatingOverrides.clear();
       if (targetRating !== 'all') {
         const rNum = Number(targetRating) || 1400;
-        const addEloInput = document.getElementById('addPersonEloInput');
         const boardAddElo = document.getElementById('boardAddPersonElo');
-        if (addEloInput) addEloInput.value = String(rNum);
         if (boardAddElo) boardAddElo.value = String(rNum);
         if (state.activeOnlinePerson) {
           state.activeOnlinePerson.rating = rNum;
@@ -9696,83 +8747,7 @@ function initEventListeners() {
   });
 
   async function handlePlayOnlineGoClick() {
-    const selEl = document.getElementById('peopleBoxTimerSelect') || document.getElementById('playersPageTimerSelect');
-    let tc = selEl?.value || currentOnlinePageTc || state.timeControl || '15|10';
-    if (tc === 'custom') {
-      const mins = Math.max(1, Math.min(180, Number(document.getElementById('peopleBoxCustomMins')?.value) || 10));
-      const inc = Math.max(0, Math.min(180, Number(document.getElementById('peopleBoxCustomInc')?.value) || 5));
-      tc = `${mins}|${inc}`;
-    }
-    applySelectedTimeControlEverywhere(tc);
-
-    const currentUser = AppState.user || state.user;
-    const playerName = currentUser?.username || 'Allen Stewart';
-    const playerElo = Math.max(1000, Math.min(3000, Number(currentUser?.rating) || 1400));
-    const chosenCol = currentOnlinePageColor || '⚪ White';
-    const chosenColorCode = chosenCol.includes('Black') ? 'b' : chosenCol.includes('Random') ? (Math.random() < 0.5 ? 'w' : 'b') : 'w';
-    const isCasual = state.rateMode === 'casual';
-    const tcLabel = formatTcLabel(tc);
-    const statusLabel = `🔍 Searching • ${tcLabel} • ${isCasual ? 'Unrated' : 'Rated'}`;
-    const key = playerName.toLowerCase();
-
-    deletedOnlinePeople.delete(key);
-    personColorOverrides.set(key, chosenCol);
-    personTcOverrides.set(key, tc);
-
-    const existingIdx = EXTRA_ONLINE_PEOPLE.findIndex((p) => String(p.name || '').toLowerCase() === key);
-    const entry = {
-      name: playerName,
-      rating: playerElo,
-      category: 'wants_game',
-      statusLabel,
-      tc,
-      tcLabel,
-      color: chosenCol,
-      rateMode: isCasual ? 'casual' : 'rated',
-      gameId: 'm_steelyman1'
-    };
-    if (existingIdx !== -1) {
-      EXTRA_ONLINE_PEOPLE[existingIdx] = entry;
-    } else {
-      EXTRA_ONLINE_PEOPLE.unshift(entry);
-    }
-    savePlayerFriendsToStorage();
-    renderOnlinePeopleDirectory();
-
-    // Go straight to the chessboard and start the search for a player
-    state.hideSearchIconOnArena = false;
-    state.mode = 'ai';
-    state.playerColor = chosenColorCode;
-    state.boardOrientation = chosenColorCode;
-    const colorSel = document.getElementById('playerColorSelect');
-    if (colorSel) colorSel.value = chosenColorCode;
-
-    if (state.socket && state.socket.connected) {
-      state.socket.emit('find_match', { timeControl: tc, rateMode: state.rateMode });
-    }
-
-    navigateTo('arena');
-    const matchedOpp = await runAiSearchForPlayerWithinRatingRange(false);
-    await startNewBackendArenaGame({ forceNew: true, playerColor: chosenColorCode });
-    state.playerColor = chosenColorCode;
-    state.boardOrientation = chosenColorCode;
-    if (chosenColorCode !== 'b') {
-      state.timerGoClicked = true;
-      state.timerRunning = !state.noTimer && state.timeControl !== '0|0';
-      ensureClockTickerRunning();
-    } else {
-      state.timerRunning = false;
-    }
-    showBoardAfterPlayerMatched(true);
-    updatePlayerBars();
-    renderBoard();
-    renderClocks();
-    if (chosenColorCode !== 'b') {
-      const myElo = Math.max(100, Number(state.user?.rating || AppState.user?.rating) || 1416);
-      showFideGameResultBanner(
-        `🤖 AI Matched Player: ${matchedOpp.name} (${matchedOpp.rating} ELO • within ${myElo - 100}–${myElo + 150}) • ${isCasual ? '☕ Casual' : '🏛️ Rated'} — Move your ⚪ White pieces first!`
-      );
-    }
+    showOnlineMatchmakingUnavailable();
   }
 
   document.getElementById('peopleBoxGoBtn')?.addEventListener('click', handlePlayOnlineGoClick);
@@ -10036,7 +9011,6 @@ function initEventListeners() {
     ['boardRightSetCustomTcBtn', 'boardRightCustomMins', 'boardRightCustomInc'],
     ['peopleBoxSetCustomTcBtn', 'peopleBoxCustomMins', 'peopleBoxCustomInc'],
     ['playAiSetCustomTcBtn', 'playAiCustomMins', 'playAiCustomInc'],
-    ['playersPageSetCustomTcBtn', 'playersPageCustomMins', 'playersPageCustomInc'],
     ['paSetCustomTimerBtn', 'paCustomMins', 'paCustomInc']
   ];
 
@@ -10044,11 +9018,11 @@ function initEventListeners() {
     const rawMins = Number(document.getElementById(minsId)?.value);
     const mins = Number.isNaN(rawMins) ? 2 : Math.max(0, Math.min(180, rawMins));
     const inc = Math.max(0, Math.min(180, Number(document.getElementById(incId)?.value) || 0));
-    ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'playersPageCustomMins', 'paCustomMins'].forEach((id) => {
+    ['boardRightCustomMins', 'peopleBoxCustomMins', 'playAiCustomMins', 'paCustomMins'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && el.id !== minsId) el.value = String(mins);
     });
-    ['boardRightCustomInc', 'peopleBoxCustomInc', 'playAiCustomInc', 'playersPageCustomInc', 'paCustomInc'].forEach((id) => {
+    ['boardRightCustomInc', 'peopleBoxCustomInc', 'playAiCustomInc', 'paCustomInc'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && el.id !== incId) el.value = String(inc);
     });
@@ -10173,9 +9147,16 @@ function initEventListeners() {
       }
       return;
     }
+    const listed = waitingEntries.some(entry => entry.name.toLowerCase() === oldName.toLowerCase());
+    if (waitingEntries.some(entry => entry.name.toLowerCase() === newName.toLowerCase())) {
+      errMsg.textContent = 'That name is already on the waiting list. Choose a different name.';
+      errMsg.classList.remove('hidden');
+      return;
+    }
     const nextCount = used + 1;
     try {
-      localStorage.setItem(nameKey, JSON.stringify({ name: newName, count: nextCount }));
+      const previousNames = [...(storedPlayerNameChange(currentUser)?.previousNames || []), oldName];
+      localStorage.setItem(nameKey, JSON.stringify({ name: newName, count: nextCount, previousNames }));
     } catch (error) {
       console.error('Unable to save player name:', error);
       if (errMsg) {
@@ -10192,7 +9173,10 @@ function initEventListeners() {
     applyAuthUI(currentUser);
     updatePlayerBars();
     syncMyPlayerNameOneTimeUI();
-    renderOnlinePeopleDirectory();
+    updateLocalQueue(listed ? entries => {
+      const entry = entries.find(item => item.name.toLowerCase() === oldName.toLowerCase());
+      if (entry) entry.name = newName;
+    } : undefined);
     saveStateToMongoDB('Player Name Changed', false);
     if (paNotice) {
       paNotice.textContent = `✅ Player name changed to "${newName}" (${nextCount}/${PLAYER_NAME_CHANGE_LIMIT} changes used).`;
@@ -10278,7 +9262,7 @@ function initEventListeners() {
       previousPreferencesKey = key;
       if (!raw) {
         if (switchingUsers) {
-          applyGameBoardPreferences({ timeControl: '15|10', color: '⚪ White', boardTheme: 'emerald', pieceStyle: 'classic', boardSize: 800, soundMuted: false });
+          applyGameBoardPreferences({ timeControl: '15|10', color: '⚪ White', boardTheme: 'emerald', pieceStyle: 'classic', boardSize: 720, soundMuted: false });
         }
         return;
       }
@@ -10287,7 +9271,7 @@ function initEventListeners() {
           !['⚪ White', '⚫ Black', '🌓 Random'].includes(prefs.color) ||
           !['emerald', 'classic', 'midnight', 'blue', 'brown', 'mono', 'purple'].includes(prefs.boardTheme) ||
           (prefs.pieceStyle !== undefined && !['classic', 'wood', 'gold', 'blue', 'modern'].includes(prefs.pieceStyle)) ||
-          ![360, 480, 560, 640, 720, 800, 880, 960].includes(prefs.boardSize) ||
+          ![360, 480, 560, 640, 720, 800].includes(prefs.boardSize) ||
           typeof prefs.soundMuted !== 'boolean') {
         throw new Error('Invalid saved game and board preferences.');
       }
@@ -10391,13 +9375,26 @@ function initEventListeners() {
     }
   });
 
+  const faceTimeLink = document.getElementById('paFaceTimeLink');
+  faceTimeLink.addEventListener('input', () => faceTimeLink.setCustomValidity(''));
+  document.getElementById('paFaceTimeForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const invite = faceTimeLink.value.trim();
+    if (!/^https:\/\/facetime\.apple\.com\/join#\S+$/.test(invite)) {
+      faceTimeLink.setCustomValidity('Paste the complete invitation link from FaceTime, starting with https://facetime.apple.com/join#');
+      faceTimeLink.reportValidity();
+      return;
+    }
+    window.open(invite, '_blank', 'noopener,noreferrer');
+    faceTimeLink.value = '';
+  });
+
   document.getElementById('paSaveToMongoBtn')?.addEventListener('click', () => {
     saveStateToMongoDB('Player Admin Manual Save', true);
   });
 
   document.getElementById('onlinePeopleSearchInput')?.addEventListener('input', renderOnlinePeopleDirectory);
   document.getElementById('boardPeopleSearchInput')?.addEventListener('input', renderOnlinePeopleDirectory);
-  document.getElementById('refreshOnlinePeopleBtn')?.addEventListener('click', renderOnlinePeopleDirectory);
 
   document.getElementById('boardAddPersonForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -10433,35 +9430,30 @@ function initEventListeners() {
 
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameInput = document.getElementById('addPersonNameInput');
-    const eloInput = document.getElementById('addPersonEloInput');
-    const tcSelect = document.getElementById('addPersonTcSelect');
-    const colorSelect = document.getElementById('addPersonColorSelect');
-    const name = (nameInput?.value || '').trim();
-    if (!name || name.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(name)) {
-      alert('Player name is required and you cannot use an Email.');
+    submitWaitingTime(e.submitter?.name === 'time' ? e.submitter.value : currentOnlinePageTc);
+  });
+
+  document.getElementById('waitingCustomForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { minutes, increment } = e.currentTarget.elements;
+    submitWaitingTime(`${minutes.valueAsNumber}|${increment.valueAsNumber}`);
+  });
+
+  function submitWaitingTime(time) {
+    const name = onlineProfileName();
+    if (!name) {
+      alert('Sign in again to use your profile name.');
       return;
     }
-    deletedOnlinePeople.delete(name.toLowerCase());
-    const rating = Math.max(1000, Math.min(3000, Number(eloInput?.value) || 1420));
-    const tc = tcSelect?.value || '15|10';
-    const tcLabel = formatTcLabel(tc);
-    const chosenCol = colorSelect?.value || currentOnlinePageColor || '⚪ White';
-    personColorOverrides.set(name.toLowerCase(), chosenCol);
-    EXTRA_ONLINE_PEOPLE.unshift({
-      name,
-      rating,
-      category: 'wants_game',
-      statusLabel: '👥 Friend',
-      tc,
-      tcLabel,
-      color: chosenCol,
-      gameId: 'm_steelyman1'
-    });
-    savePlayerFriendsToStorage();
-    if (nameInput) nameInput.value = '';
-    renderOnlinePeopleDirectory();
-  });
+    const color = document.getElementById('addPersonColorSelect').value;
+    document.getElementById('onlinePeopleSearchInput').value = '';
+    if (currentPeopleFilter === 'played') document.querySelector('.online-people-filter-btn[data-filter="all"]').click();
+    if (joinWaitingList(name, color, time)) {
+      currentOnlinePageTc = time;
+      onlineListStatus.textContent = `${name} is on the waiting list in this browser · ${formatTcLabel(time)} · ${color}`;
+      document.getElementById('onlinePeopleListBody').closest('.table-responsive').scrollTop = 0;
+    }
+  }
 
   document.getElementById('paAddFriendForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -10509,7 +9501,7 @@ function initEventListeners() {
     }
   });
 
-  renderOnlinePeopleDirectory();
+  updateLocalQueue();
   document.getElementById('hubPlayBotsBtn')?.addEventListener('click', startNewBackendArenaGame);
   document.getElementById('hubPlayCoachBtn')?.addEventListener('click', () => {
     setAiThinkTimerLevel(5);
@@ -11003,66 +9995,21 @@ function initEventListeners() {
 
   // Admin forms and buttons are bound dynamically inside ensureAdminDomMounted()
 
+  document.getElementById('watchChessTV').addEventListener('click', () => watchChessTV(fideBroadcastState.gameKey));
   document.querySelectorAll('.fide-stream-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.fide-stream-btn').forEach((b) => {
-        b.classList.remove('btn-primary');
-        b.classList.add('btn-secondary');
-      });
-      btn.classList.remove('btn-secondary');
-      btn.classList.add('btn-primary');
       switchFideVideoStream(btn.dataset.game || 'candidates', btn.dataset.title);
     });
   });
 
   document.getElementById('fideReplayPlayBtn')?.addEventListener('click', () => {
-    fideBroadcastState.playing = !fideBroadcastState.playing;
+    setStudioPlayback(!fideBroadcastState.playing);
   });
   document.getElementById('fideReplayResetBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const gameMeta = FIDE_BROADCAST_GAMES[fideBroadcastState.gameKey] || FIDE_BROADCAST_GAMES.candidates;
-    if (iframeEl && gameMeta.videoId) {
-      iframeEl.src = `https://www.youtube.com/embed/${gameMeta.videoId}?rel=0&modestbranding=1&autoplay=1`;
-    }
     switchFideVideoStream(fideBroadcastState.gameKey);
   });
-  document.getElementById('fideModeRealVideoBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const canvasEl = document.getElementById('fideBroadcastCanvas');
-    const vidBtn = document.getElementById('fideModeRealVideoBtn');
-    const brdBtn = document.getElementById('fideModeStudioBoardBtn');
-    if (iframeEl) {
-      iframeEl.classList.remove('hidden');
-      iframeEl.hidden = false;
-      iframeEl.style.display = 'block';
-    }
-    if (canvasEl) {
-      canvasEl.classList.add('hidden');
-      canvasEl.hidden = true;
-      canvasEl.style.display = 'none';
-    }
-    vidBtn?.classList.replace('btn-secondary', 'btn-primary');
-    brdBtn?.classList.replace('btn-primary', 'btn-secondary');
-  });
-  document.getElementById('fideModeStudioBoardBtn')?.addEventListener('click', () => {
-    const iframeEl = document.getElementById('fideRealVideoIframe');
-    const canvasEl = document.getElementById('fideBroadcastCanvas');
-    const vidBtn = document.getElementById('fideModeRealVideoBtn');
-    const brdBtn = document.getElementById('fideModeStudioBoardBtn');
-    if (iframeEl) {
-      iframeEl.classList.add('hidden');
-      iframeEl.hidden = true;
-      iframeEl.style.display = 'none';
-    }
-    if (canvasEl) {
-      canvasEl.classList.remove('hidden');
-      canvasEl.hidden = false;
-      canvasEl.style.display = 'block';
-      drawFideBroadcastCanvas();
-    }
-    brdBtn?.classList.replace('btn-secondary', 'btn-primary');
-    vidBtn?.classList.replace('btn-primary', 'btn-secondary');
-  });
+  document.getElementById('fideModeRealVideoBtn').addEventListener('click', () => setTournamentMode(true));
+  document.getElementById('fideModeStudioBoardBtn').addEventListener('click', () => setTournamentMode(false));
 
   function bindRefreshButton(btnId, loaderFn, statusNoticeId = null) {
     const btn = document.getElementById(btnId);
@@ -11260,6 +10207,7 @@ window.addEventListener('storage', (e) => {
 
 // Sync hash routing across #arena, #online, #players, #leaderboard, #plans, #tournaments, #history
 window.addEventListener('hashchange', () => {
+  if (location.hash && location.hash !== '#home') document.querySelector('.home-game video')?.pause();
   const rawHash = window.location.hash.replace('#', '');
   if (rawHash && VALID_VIEW_NAMES.has(rawHash)) {
     const normalized = rawHash === 'online' ? 'players' : rawHash;
@@ -11269,87 +10217,367 @@ window.addEventListener('hashchange', () => {
   }
 });
 
-async function updateHomeVisitorCount() {
-  const badge = document.getElementById('homeVisitorCountBadge');
-  if (!badge) return;
-  let alreadyCounted = false;
-  try {
-    alreadyCounted = sessionStorage.getItem('cpc_visit_counted') === '1';
-  } catch {}
-  const endpoint = alreadyCounted
-    ? 'https://countapi.mileshilliard.com/api/v1/get/canplaychess-com-visits'
-    : 'https://countapi.mileshilliard.com/api/v1/hit/canplaychess-com-visits';
-  try {
-    const res = await fetch(endpoint);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const count = Number(data?.value);
-    if (Number.isFinite(count)) {
-      badge.textContent = `👥 Visitors: ${count.toLocaleString()}`;
-      try {
-        sessionStorage.setItem('cpc_visit_counted', '1');
-      } catch {}
+function initializePracticeBoard() {
+  const board = document.getElementById('paPracticeBoard');
+  const palette = document.getElementById('paPracticePalette');
+  const fenInput = document.getElementById('paPracticeFenInput');
+  const status = document.getElementById('paPracticeStatus');
+  if (!board || !palette || !fenInput || !status) return;
+
+  const savedKey = 'cpc_player_admin_practice_position_v1';
+  const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  let pieces = {};
+  let selectedPiece = null;
+  let selectedSquare = null;
+  let flipped = false;
+
+  function setStatus(message) {
+    status.textContent = message;
+  }
+
+  function loadStartingPosition() {
+    pieces = {};
+    const backRank = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+    for (let file = 0; file < 8; file += 1) {
+      const fileName = files[file];
+      pieces[`${fileName}1`] = { color: 'w', type: backRank[file] };
+      pieces[`${fileName}2`] = { color: 'w', type: 'p' };
+      pieces[`${fileName}7`] = { color: 'b', type: 'p' };
+      pieces[`${fileName}8`] = { color: 'b', type: backRank[file] };
     }
-  } catch {
-    badge.textContent = '👥 Visitors: —';
+    selectedPiece = null;
+    selectedSquare = null;
+    render();
+  }
+
+  function loadFen(fen) {
+    const position = String(fen || '').trim().split(/\s+/)[0];
+    if (!position) {
+      setStatus('Enter a FEN position first.');
+      return false;
+    }
+    const ranks = position.split('/');
+    if (ranks.length !== 8) {
+      setStatus('Invalid FEN: the position must contain 8 ranks.');
+      return false;
+    }
+    const nextPieces = {};
+    for (let rankIndex = 0; rankIndex < 8; rankIndex += 1) {
+      let fileIndex = 0;
+      const rank = ranks[rankIndex];
+      for (const char of rank) {
+        if (/[1-8]/.test(char)) {
+          fileIndex += Number(char);
+        } else if (/[prnbqkPRNBQK]/.test(char)) {
+          if (fileIndex >= 8) {
+            setStatus('Invalid FEN: too many squares in a rank.');
+            return false;
+          }
+          const square = `${files[fileIndex]}${8 - rankIndex}`;
+          nextPieces[square] = {
+            color: char === char.toUpperCase() ? 'w' : 'b',
+            type: char.toLowerCase()
+          };
+          fileIndex += 1;
+        } else {
+          setStatus('Invalid FEN: unrecognized piece data.');
+          return false;
+        }
+      }
+      if (fileIndex !== 8) {
+        setStatus('Invalid FEN: each rank must contain 8 squares.');
+        return false;
+      }
+    }
+    pieces = nextPieces;
+    selectedPiece = null;
+    selectedSquare = null;
+    render();
+    setStatus('FEN position loaded.');
+    return true;
+  }
+
+  function positionToFen() {
+    const ranks = [];
+    for (let rank = 8; rank >= 1; rank -= 1) {
+      let rankText = '';
+      let emptyCount = 0;
+      for (const file of files) {
+        const piece = pieces[`${file}${rank}`];
+        if (!piece) {
+          emptyCount += 1;
+        } else {
+          if (emptyCount) {
+            rankText += emptyCount;
+            emptyCount = 0;
+          }
+          let letter = piece.type;
+          if (piece.color === 'w') letter = letter.toUpperCase();
+          rankText += letter;
+        }
+      }
+      if (emptyCount) rankText += emptyCount;
+      ranks.push(rankText);
+    }
+    return `${ranks.join('/')} w - - 0 1`;
+  }
+
+  function renderPalette() {
+    palette.innerHTML = '';
+    const types = [
+      ['w', 'K', 'White king'],
+      ['w', 'Q', 'White queen'],
+      ['w', 'R', 'White rook'],
+      ['w', 'B', 'White bishop'],
+      ['w', 'N', 'White knight'],
+      ['w', 'P', 'White pawn'],
+      ['b', 'K', 'Black king'],
+      ['b', 'Q', 'Black queen'],
+      ['b', 'R', 'Black rook'],
+      ['b', 'B', 'Black bishop'],
+      ['b', 'N', 'Black knight'],
+      ['b', 'P', 'Black pawn']
+    ];
+    for (const [color, type, label] of types) {
+      const key = `${color}${type}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pa-practice-piece-btn';
+      button.title = `Pick ${label}`;
+      button.setAttribute('aria-label', label);
+      button.draggable = true;
+      button.dataset.piece = key;
+      button.classList.toggle('selected', selectedPiece === key);
+      button.innerHTML = `<div class="piece">${boardPieceSvg(key)}</div>`;
+      button.addEventListener('click', () => {
+        selectedPiece = selectedPiece === key ? null : key;
+        selectedSquare = null;
+        setStatus(selectedPiece ? `${label} selected. Choose a board square.` : 'Piece selection cleared.');
+        renderPalette();
+        renderBoard();
+      });
+      button.addEventListener('dragstart', (event) => {
+        selectedPiece = key;
+        selectedSquare = null;
+        event.dataTransfer?.setData('text/plain', `piece:${key}`);
+        renderPalette();
+        renderBoard();
+      });
+      palette.appendChild(button);
+    }
+  }
+
+  function renderBoard() {
+    board.innerHTML = '';
+    const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+    const boardFiles = flipped ? [...files].reverse() : files;
+
+    for (const rank of ranks) {
+      for (let fileIndex = 0; fileIndex < 8; fileIndex += 1) {
+        const file = boardFiles[fileIndex];
+        const squareName = `${file}${rank}`;
+        const square = document.createElement('div');
+        const isLight = (files.indexOf(file) + rank) % 2 === 1;
+        square.className = `square ${isLight ? 'light' : 'dark'}`;
+        square.dataset.square = squareName;
+        square.role = 'gridcell';
+        square.setAttribute('aria-label', squareName);
+        square.classList.toggle('selected', selectedSquare === squareName);
+
+        if (!flipped && fileIndex === 0) {
+          const rankLabel = document.createElement('span');
+          rankLabel.className = 'coord-rank';
+          rankLabel.textContent = String(rank);
+          square.appendChild(rankLabel);
+        } else if (flipped && fileIndex === 7) {
+          const rankLabel = document.createElement('span');
+          rankLabel.className = 'coord-rank';
+          rankLabel.textContent = String(rank);
+          square.appendChild(rankLabel);
+        }
+        if (rank === (flipped ? 1 : 8)) {
+          const fileLabel = document.createElement('span');
+          fileLabel.className = 'coord-file';
+          fileLabel.textContent = file;
+          square.appendChild(fileLabel);
+        }
+
+        const piece = pieces[squareName];
+        if (piece) {
+          const pieceElement = document.createElement('div');
+          pieceElement.className = 'piece';
+          pieceElement.draggable = true;
+          pieceElement.dataset.piece = `${piece.color}${piece.type.toUpperCase()}`;
+          pieceElement.innerHTML = boardPieceSvg(`${piece.color}${piece.type.toUpperCase()}`);
+          pieceElement.addEventListener('dragstart', (event) => {
+            selectedPiece = null;
+            selectedSquare = squareName;
+            event.dataTransfer?.setData('text/plain', `square:${squareName}`);
+            renderBoard();
+          });
+          square.appendChild(pieceElement);
+        }
+
+        square.addEventListener('click', () => {
+          if (selectedPiece) {
+            const color = selectedPiece[0];
+            const type = selectedPiece[1].toLowerCase();
+            pieces[squareName] = { color, type };
+            const placedPiece = selectedPiece;
+            selectedPiece = null;
+            render();
+            fenInput.value = positionToFen();
+            setStatus(`${squareName}: placed ${placedPiece}.`);
+            return;
+          }
+          if (selectedSquare) {
+            if (selectedSquare !== squareName) {
+              pieces[squareName] = pieces[selectedSquare];
+              delete pieces[selectedSquare];
+              setStatus(`${selectedSquare} to ${squareName}.`);
+            }
+            selectedSquare = null;
+            render();
+            fenInput.value = positionToFen();
+            return;
+          }
+          if (pieces[squareName]) {
+            selectedSquare = squareName;
+            setStatus(`${squareName} selected. Choose another square.`);
+            render();
+          } else {
+            setStatus('Select a piece from the palette or choose a piece on the board.');
+          }
+        });
+
+        square.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          if (pieces[squareName]) {
+            delete pieces[squareName];
+            if (selectedSquare === squareName) selectedSquare = null;
+            render();
+            fenInput.value = positionToFen();
+            setStatus(`${squareName}: piece removed.`);
+          }
+        });
+
+        square.addEventListener('dragover', (event) => {
+          event.preventDefault();
+          square.classList.add('drag-over');
+        });
+        square.addEventListener('dragleave', () => square.classList.remove('drag-over'));
+        square.addEventListener('drop', (event) => {
+          event.preventDefault();
+          square.classList.remove('drag-over');
+          const data = event.dataTransfer?.getData('text/plain') || '';
+          if (data.startsWith('piece:')) {
+            const key = data.slice('piece:'.length);
+            pieces[squareName] = { color: key[0], type: key[1].toLowerCase() };
+            setStatus(`${squareName}: placed ${key}.`);
+          } else if (data.startsWith('square:')) {
+            const source = data.slice('square:'.length);
+            if (source !== squareName) {
+              pieces[squareName] = pieces[source];
+              delete pieces[source];
+              setStatus(`${source} to ${squareName}.`);
+            }
+          }
+          selectedPiece = null;
+          selectedSquare = null;
+          render();
+          fenInput.value = positionToFen();
+        });
+        board.appendChild(square);
+      }
+    }
+  }
+
+  function render() {
+    renderPalette();
+    renderBoard();
+  }
+
+  document.getElementById('paPracticePresetStart')?.addEventListener('click', () => {
+    loadStartingPosition();
+    fenInput.value = positionToFen();
+    setStatus('Starting position loaded.');
+  });
+  document.getElementById('paPracticePresetClear')?.addEventListener('click', () => {
+    pieces = {};
+    selectedPiece = null;
+    selectedSquare = null;
+    render();
+    fenInput.value = positionToFen();
+    setStatus('Empty board ready. Pick a piece to place it.');
+  });
+  document.getElementById('paPracticeSaveBtn')?.addEventListener('click', () => {
+    const fen = positionToFen();
+    localStorage.setItem(savedKey, fen);
+    fenInput.value = fen;
+    setStatus('Practice position saved.');
+  });
+  document.getElementById('paPracticeLoadBtn')?.addEventListener('click', () => {
+    const saved = localStorage.getItem(savedKey);
+    if (!saved) {
+      setStatus('No saved practice position found.');
+      return;
+    }
+    fenInput.value = saved;
+    loadFen(saved);
+  });
+  document.getElementById('paPracticeApplyFenBtn')?.addEventListener('click', () => loadFen(fenInput.value));
+  document.getElementById('paPracticeCopyFenBtn')?.addEventListener('click', async () => {
+    const fen = positionToFen();
+    fenInput.value = fen;
+    try {
+      await navigator.clipboard.writeText(fen);
+      setStatus('FEN copied.');
+    } catch (_err) {
+      fenInput.select();
+      setStatus('FEN selected. Press Ctrl+C or Command+C to copy.');
+    }
+  });
+  document.getElementById('paPracticeFlipBtn')?.addEventListener('click', () => {
+    flipped = !flipped;
+    renderBoard();
+    setStatus(flipped ? 'Board flipped.' : 'Board restored.');
+  });
+  document.getElementById('paPracticeRemoveBtn')?.addEventListener('click', () => {
+    if (selectedSquare && pieces[selectedSquare]) {
+      delete pieces[selectedSquare];
+      setStatus(`${selectedSquare}: piece removed.`);
+      selectedSquare = null;
+    } else {
+      selectedPiece = null;
+      setStatus('Piece selection cleared. Right-click a board piece to remove it.');
+    }
+    render();
+    fenInput.value = positionToFen();
+  });
+
+  const saved = localStorage.getItem(savedKey);
+  if (saved) {
+    fenInput.value = saved;
+    loadFen(saved);
+  } else {
+    loadStartingPosition();
+    fenInput.value = positionToFen();
   }
 }
 
 // Boot app on load
 window.addEventListener('DOMContentLoaded', async () => {
-  updateHomeVisitorCount();
-  const learningOpeningSelect = document.getElementById('learningOpeningSelect');
   const learningGameSelect = document.getElementById('learningGameSelect');
-  if (learningOpeningSelect) {
-    for (const op of OPENING_LESSONS) {
-      const option = document.createElement('option');
-      option.value = op.id;
-      option.textContent = op.name;
-      learningOpeningSelect.appendChild(option);
-    }
-    learningOpeningSelect.addEventListener('change', () => {
-      if (learningOpeningSelect.value && learningGameSelect) learningGameSelect.value = '';
-      startLearningGame();
-    });
-    const requestedOpening = new URLSearchParams(window.location.search).get('opening');
-    if (requestedOpening && OPENING_LESSONS.some((o) => o.id === requestedOpening)) {
-      learningOpeningSelect.value = requestedOpening;
-    }
+  initializePracticeBoard();
+  for (const game of grandmasterGames) {
+    const option = document.createElement('option');
+    option.value = game.id;
+    option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
+    learningGameSelect.appendChild(option);
   }
-  if (learningGameSelect) {
-    for (const game of grandmasterGames) {
-      const option = document.createElement('option');
-      option.value = game.id;
-      option.textContent = `${game.white} vs ${game.black} — ${game.event}`;
-      learningGameSelect.appendChild(option);
-    }
-    learningGameSelect.addEventListener('change', () => {
-      if (learningOpeningSelect) learningOpeningSelect.value = '';
-      startLearningGame();
-    });
-  }
-  loadWikidataOpenings().catch(() => {});
-  loadRemoteGrandmasterGames().catch(() => {});
-  document.getElementById('learningBackBtn')?.addEventListener('click', undoLearningMove);
-  document.getElementById('learningForwardBtn')?.addEventListener('click', startTeachingGame);
-  document.getElementById('learningFlipBtn')?.addEventListener('click', () => {
-    learningFlipped = !learningFlipped;
-    const chess = learningChess || new Chess();
-    const last = chess.history({ verbose: true }).at(-1) || null;
-    renderLearningBoard(chess, last);
-  });
-  document.getElementById('learningResetBtn')?.addEventListener('click', startLearningGame);
-  document.getElementById('learningCopyFenBtn')?.addEventListener('click', async () => {
-    const fen = (learningChess || new Chess()).fen();
-    try {
-      await navigator.clipboard.writeText(fen);
-      const statusEl = document.getElementById('learningStatus');
-      if (statusEl) statusEl.textContent = `Copied FEN: ${fen}`;
-    } catch {}
-  });
+  learningGameSelect.addEventListener('change', startLearningGame);
   document.getElementById('learningRestart')?.addEventListener('click', startLearningGame);
   document.getElementById('learningStop')?.addEventListener('click', stopLearningGame);
-  document.getElementById('learningGoBtn')?.addEventListener('click', startTeachingGame);
   document.getElementById('learningTeach')?.addEventListener('click', startTeachingGame);
   loadPublicRepairNotice();
   const rawHash = window.location.hash.replace('#', '');

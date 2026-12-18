@@ -1585,129 +1585,9 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .learning-board-layout {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 220px);
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) minmax(0, 200px);
   align-items: center;
-  gap: 1.25rem;
-}
-
-#learningBoard {
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.openings-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
-  margin-top: 1rem;
-}
-
-@media (max-width: 760px) {
-  .topbar,
-  header.topbar.navbar {
-    position: relative;
-    top: auto;
-  }
-  .openings-grid-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .openings-grid-4 {
-    grid-template-columns: 1fr;
-  }
-}
-
-.opening-board-card {
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid rgba(56, 189, 248, 0.35);
-  border-radius: 12px;
-  padding: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-
-.opening-board-card:hover {
-  transform: translateY(-2px);
-  border-color: #fbbf24;
-}
-
-.opening-board-trigger {
-  background: none;
-  border: none;
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  cursor: pointer;
-  width: 100%;
-}
-
-.mini-chessboard {
-  width: 100%;
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.mini-sq {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(16px, 2.2vw, 28px);
-  line-height: 1;
-  user-select: none;
-}
-
-.mini-sq.light { background: #eeeed2; color: #111827; }
-.mini-sq.dark { background: #4f7d4b; color: #111827; }
-.mini-sq .pc-w { color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
-.mini-sq .pc-b { color: #111827; text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35); }
-
-.opening-card-title {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 800;
-  color: #fbbf24;
-  line-height: 1.3;
-}
-
-.opening-card-moves {
-  font-size: 0.76rem;
-  color: #cbd5e1;
-  line-height: 1.35;
-}
-
-.opening-wiki-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: auto;
-  padding-top: 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.74rem;
-}
-
-.opening-wiki-links a {
-  color: #38bdf8;
-  text-decoration: none;
-  padding: 0.15rem 0.45rem;
-  border-radius: 6px;
-  background: rgba(56, 189, 248, 0.12);
-}
-
-.opening-wiki-links a:hover {
-  background: rgba(56, 189, 248, 0.25);
-  text-decoration: underline;
 }
 
 @media (max-width: 800px) {
@@ -1744,6 +1624,140 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 .chessboard.theme-mono .square.dark { background-color: #666666; }
 .chessboard.theme-purple .square.light { background-color: #f2e7d5; }
 .chessboard.theme-purple .square.dark { background-color: #8062a1; }
+
+.pa-practice-card {
+  margin-bottom: 1rem;
+  border: 1.5px solid rgba(251,191,36,0.55);
+  background: rgba(15,23,42,0.96);
+  border-radius: 12px;
+  padding: 1rem;
+}
+.pa-practice-header,
+.pa-practice-actions,
+.pa-practice-layout,
+.pa-practice-piece-panel,
+.pa-practice-board-column,
+.pa-practice-tools-panel,
+.pa-practice-tool-buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+.pa-practice-header {
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+.pa-practice-header h3 {
+  margin: 0.35rem 0 0.15rem;
+  color: #fff;
+  font-size: 1.05rem;
+}
+.pa-practice-header p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+.pa-practice-actions {
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.pa-practice-layout {
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.pa-practice-piece-panel {
+  width: 150px;
+  flex-direction: column;
+  align-items: stretch;
+}
+.pa-practice-panel-title {
+  color: #fbbf24;
+  font-size: 0.82rem;
+}
+.pa-practice-palette {
+  display: grid;
+  grid-template-columns: repeat(2, 68px);
+  gap: 0.35rem;
+}
+.pa-practice-piece-btn {
+  height: 54px;
+  padding: 0.2rem;
+  border: 1px solid rgba(148,163,184,0.45);
+  border-radius: 8px;
+  background: rgba(30,41,59,0.9);
+  cursor: grab;
+}
+.pa-practice-piece-btn.selected {
+  border: 2px solid #fbbf24;
+  background: rgba(251,191,36,0.12);
+  box-shadow: 0 0 0 2px rgba(251,191,36,0.18);
+}
+.pa-practice-piece-btn .piece,
+.pa-practice-board .piece {
+  width: 92%;
+  height: 92%;
+  pointer-events: none;
+}
+.pa-practice-remove-btn {
+  white-space: normal;
+}
+.pa-practice-board-column {
+  width: min(480px, 56vw);
+  flex-direction: column;
+  align-items: center;
+}
+.pa-practice-board {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border: 2px solid rgba(56,189,248,0.65);
+  border-radius: 10px;
+}
+.pa-practice-board .square.drag-over {
+  box-shadow: inset 0 0 0 4px #38bdf8;
+}
+.pa-practice-status {
+  min-height: 1.7rem;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  text-align: center;
+  margin-top: 0.35rem;
+}
+.pa-practice-tools-panel {
+  width: 220px;
+  flex-direction: column;
+}
+.pa-practice-fen {
+  resize: vertical;
+  min-height: 74px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+}
+.pa-practice-tool-buttons {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .pa-practice-layout {
+    align-items: center;
+  }
+  .pa-practice-piece-panel {
+    width: 100%;
+  }
+  .pa-practice-palette {
+    grid-template-columns: repeat(6, minmax(48px, 1fr));
+  }
+  .pa-practice-piece-btn {
+    height: 48px;
+  }
+  .pa-practice-board-column {
+    width: 100%;
+  }
+  .pa-practice-tools-panel {
+    width: 100%;
+  }
+}
 
 .square {
   position: relative;
@@ -1816,8 +1830,8 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 /* Chess Piece SVG / Glyph */
 .piece {
-  width: 98%;
-  height: 98%;
+  width: 92%;
+  height: 92%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2047,6 +2061,69 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   margin-top: 0.2rem;
 }
 
+#tab-players .queue-header {
+  padding: 1.25rem;
+  text-align: center;
+  background: linear-gradient(135deg, #103e49, #14253d);
+  border: 1px solid #327077;
+  border-radius: 1rem;
+}
+#tab-players .queue-header h2 { margin: .65rem 0 .35rem; }
+#tab-players .queue-header p { max-width: 58ch; margin: auto; color: #c7dbe7; line-height: 1.5; }
+#tab-players .queue-header span, #localQueueStatus {
+  display: inline-block;
+  background: #0b2835;
+  border: 1px solid #28686c;
+  color: #99f6e4;
+  border-radius: 1rem;
+  padding: .3rem .75rem;
+  font-size: .8rem;
+}
+#localQueueForm, #tab-players .queue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+#onlineProfileName { color: #99f6e4; overflow-wrap: anywhere; }
+#tab-players .table-responsive { border-radius: .65rem; background: #0e1e32; }
+#tab-players .data-table td, #tab-players .data-table th { padding: .65rem; }
+#waitingTimes p { margin: .5rem 0; font-size: .88rem; color: #c7dbe7; }
+#waitingTimes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+#waitingTimes h4 { margin: .85rem 0 .4rem; color: #bde7ff; }
+#waitingCustom { margin-bottom: .9rem; border: 1px solid #45647e; border-radius: .7rem; padding: .8rem; }
+#waitingCustom summary { cursor: pointer; font-weight: 700; }
+#waitingCustom span { color: #5eead4; }
+#waitingCustomForm { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-top: .8rem; }
+#waitingCustomForm label { flex: 1 1 9rem; min-width: 0; }
+#waitingCustomForm input { margin: .35rem 0 0; width: 100%; }
+#waitingTimes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  padding: .9rem .35rem;
+  border: 1px solid #45647e;
+  border-radius: .7rem;
+  background: #182f49;
+  color: #f1f8ff;
+  font: inherit;
+  cursor: pointer;
+}
+#waitingTimes button:hover, #waitingTimes button:focus-visible { border-color: #99f6e4; }
+#waitingTimes button[aria-pressed="true"] { background: #115e59; border-color: #5eead4; }
+#waitingTimes button[aria-pressed="true"] strong::before { content: '✓ '; }
+#waitingTimes small { color: #d1e2f1; }
+#onlineListStatus:not(:empty) { padding: .75rem; margin-bottom: .75rem; border-radius: .6rem; background: #132f3f; color: #bcf5ef; }
+@media (max-width: 540px) {
+  #waitingTimes > div { grid-template-columns: 1fr; }
+  #waitingTimes button { flex-direction: row; justify-content: space-between; padding: .75rem; }
+  #waitingTimes small { max-width: 55%; text-align: right; }
+  #tab-players > .panel { padding: .65rem; }
+}
+
 .table-responsive {
   overflow-x: auto;
 }
@@ -2196,13 +2273,68 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   max-width: 100%;
 }
 
+@media (min-width: 861px) and (max-width: 1110px) {
+  .home-hero.with-auth-open {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .home-hero.with-auth-open #homeAdBannerBar {
+    grid-column: 1 / -1;
+  }
+}
+
 .landing-cta-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
-  margin-top: 1.15rem;
+  margin-bottom: 1.15rem;
   flex-wrap: wrap;
+}
+
+.home-game,
+.home-pricing {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: #0b2029;
+  border: 1px solid #31625e;
+  border-radius: 14px;
+  color: #cde0dc;
+  line-height: 1.5;
+}
+
+.home-game h2 {
+  color: #ffd37b;
+  font-size: 1.22rem;
+  margin-bottom: 0.35rem;
+}
+
+.home-game video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #081522;
+  margin-top: 0.75rem;
+}
+
+.home-game-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  margin: 0.7rem 0;
+}
+
+.home-hero-content a:not(.btn),
+.home-hero summary {
+  color: #73e7be;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.home-hero details p {
+  margin: 0.65rem 0;
 }
 
 .btn-lg {
@@ -2257,7 +2389,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .home-features-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0.9rem;
   margin-bottom: 1.5rem;
 }
@@ -2898,19 +3030,10 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   letter-spacing: 0.04em;
 }
 
-#tab-plans {
-  contain: layout style;
-}
-
-.ad-banner-bar {
-  min-height: 90px;
-}
-
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1.25rem;
-  contain: layout style;
 }
 
 @media (max-width: 920px) {
@@ -2924,7 +3047,6 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 1.4rem;
-  min-height: 290px;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -3021,6 +3143,13 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 }
 
 /* FIDE Tournaments Video Broadcast Theater */
+@media (max-width: 760px), (max-height: 600px) {
+  body:has(#tab-tournaments.active) .navbar { position: relative; }
+  body:has(#tab-tournaments.active) #siteRepairNotice { position: static !important; }
+}
+
+.fide-video-theater [hidden] { display: none !important; }
+.fide-video-theater .elo-tag { white-space: normal; }
 .fide-video-theater {
   background: var(--bg-dark);
   border: 1px solid var(--border-color);
@@ -3046,14 +3175,14 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .fide-video-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 1rem;
   align-items: stretch;
 }
 
 @media (max-width: 860px) {
   .fide-video-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

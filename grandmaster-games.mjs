@@ -181,6 +181,22 @@ export const grandmasterGames = [
       d8=Q Bxd8 Bxd8+ Kxh5 Kf3 Ra1 Bc7 Rf1+ Kg2 Ra1 Rd4 Kg5 Bf4+ Kh5 Rd6 Rb1 Rh6+`.split(/\s+/)
   },
   {
+    id: 'RxhRsNmg',
+    white: 'Magnus Carlsen',
+    black: 'Hikaru Nakamura',
+    event: '3rd Norway Chess 2015',
+    result: 'Draw',
+    moves: `d4 d5 c4 e6 Nf3 Nf6 Nc3 Be7 Bg5 h6 Bh4 O-O e3 Ne4 Bxe7 Qxe7 Rc1 c6 Qc2 Nxc3 Qxc3 dxc4 Bxc4
+      b6 O-O Nd7 Rfd1 Bb7 h3 c5 d5 exd5 Bxd5 Bxd5 Rxd5 Nf6 Rd3 Rad8 Rcd1 Rxd3 Qxd3 Rc8 a4 c4 Qc2
+      Qe4 Nd4 c3 Qb3 Qd5 Qc2 Qe4 Qxe4 Nxe4 b3 Nd2 Rc1 a5 Rc2 Nb1 Rc1 Nd2 Rc2 Nb1 Nb5 Kf8 f3 Rd8
+      Nd4 Rc8 Rc1 Na3 Nc2 Nxc2 Rxc2 Rc5 Kf2 b5 axb5 Rxb5 Rxc3 g6 f4 h5 Rc8+ Kg7 Ra8 Rxb3 Rxa5
+      Rb2+ Kf3 Rb3 Ra7 Rc3 Re7 Rb3 Kg3 Rb2 Kf3 Rb3 g4 hxg4+ hxg4 Rb1 Rd7 Rf1+ Ke4 Rg1 g5 Ra1 Ke5
+      Ra3 e4 Ra5+ Kd6 Ra6+ Ke5 Ra5+ Rd5 Ra4 Rc5 Ra1 Rc2 Rf1 Rc7 Re1 Ra7 Rg1 Ra4 Rf1 Ra6 Re1 Kd4
+      Rd1+ Ke3 Re1+ Kf3 Rf1+ Kg3 Re1 e5 Re3+ Kf2 Rb3 Rd6 Ra3 Rd8 Rc3 Ke2 Ra3 Rd3 Ra1 Ke3 Re1+
+      Kd4 Rf1 Ke4 Ra1 Rd7 Ra4+ Rd4 Ra5 Rc4 Kf8 Rc8+ Kg7 Rc7 Kf8 Kd4 Ra4+ Rc4 Ra5 Rc8+ Kg7 e6
+      fxe6 Rc5 Ra7 Ke5 Rf7 Rc4 Rf5+ Kxe6 Kg8 Rc8+ Kg7 Rc7+ Kg8 Rc8+ Kg7`.split(/\s+/)
+  },
+  {
     id: 'IyXf8bOi',
     white: 'Magnus Carlsen',
     black: 'Veselin Topalov',
@@ -480,6 +496,32 @@ export const grandmasterGames = [
     moves: `Nf3 c5 g3 g6 c3 Bg7 d4 cxd4 cxd4 d5 Bg2 Nc6 Nc3 e6 O-O Nge7 b3 O-O e3 Bd7 Qd2 Qa5 Na4 b6
       Qxa5 Nxa5 Ba3 Rfe8 Nc3 Rac8 Rfc1 Rc6 Bf1 Rec8 Bb5 Rxc3 Bxd7 Rxc1+ Rxc1 Rxc1+ Bxc1 Nec6 Bd2
       Bf8 Bxa5 Nxa5 Ne5`.split(/\s+/)
+  },
+  {
+    id: '4beBChZJ',
+    white: 'Anatoly Karpov',
+    black: 'Garry Kasparov',
+    event: 'World Championship 35th-KK5, 1990, round 21',
+    result: 'Draw',
+    moves: `d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 e5 d5 Nh5 Qd2 f5 O-O-O a6 Bd3 c5 dxc6 Nxc6 Nd5 Be6
+      Bb6 Qd7 Ne2 Rac8 Kb1 Qf7 Rhe1 Kh8 Bc2 Nf6 Bd3 Nd7 Bg1 Nc5 Nb6 Rcd8 Nc3 Nd4 Ncd5 Bxd5 Nxd5
+      fxe4 fxe4 b5 Rf1 Qd7 cxb5 axb5 Rxf8+ Rxf8 h3 Qd8 Bxd4 exd4 Qe2 Qh4 Rf1 Re8 Rf4 Qg5 a3 h5
+      Ka2 b4 axb4 Ra8+ Kb1 Nb3 Kc2 Na1+ Kb1 Nb3 Qf2 Qd8 Rf7 Qe8 b5 Ra1+ Kc2 Nc5 Rxg7 Kxg7 Qxd4+
+      Qe5 Qxe5+ dxe5 b6 Rg1 Ne3 Re1 Nc4 Rg1 Ne3 Re1 Nc4 Rg1 b4 Rxg2+ Kc3 Na4+ Kb3 Nxb6 Nxb6 Rg3
+      Kc3 Rxh3 b5 h4 Nc4 Rxd3+ Kxd3 h3 b6 h2 b7 h1=Q b8=Q Qf1+ Kc3 Qc1+ Kb3 Qd1+ Ka2 Qa4+ Na3
+      Qxe4 Qc7+ Kh6 Nc4 Qd5 Kb2 e4 Qf4+ Kg7 Kc3 Qd3+ Kb4 Qd4 Qh4 Kf7 Kb5 Qd5+ Kb4 Qd4 Qh7+ Qg7
+      Qh1 Qd4 Qh4 Kg8 Qf4 Kg7 Qc1 Kf6 Kb5 Qd5+ Kb4 Qd4 Kb5 Qd5+ Kb6 Qd4+ Kc6 Ke6 Ne3 Qa4+ Kb6
+      Qb4+`.split(/\s+/)
+  },
+  {
+    id: 'Tt3UpaJm',
+    white: 'Anatoly Karpov',
+    black: 'Garry Kasparov',
+    event: 'World Championship 35th-KK5, 1990, round 23',
+    result: 'White won',
+    moves: `d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 e5 d5 Nh5 Qd2 Qh4+ g3 Qe7 O-O-O f5 exf5 gxf5 Nh3 Na6
+      Rg1 Nf6 Nf2 Kh8 Be2 Bd7 Bg5 Nc5 g4 e4 fxe4 fxe4 Be3 Na4 g5 Nxc3 bxc3 Ng8 Ng4 c5 dxc6 Bxc6
+      h4 d5 cxd5 Bxd5 Qxd5 Rac8 Qd6 Rxc3+ Kb1 Qf7 Bd4`.split(/\s+/)
   },
   {
     id: 'VN0G2kbh',
