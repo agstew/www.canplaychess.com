@@ -3078,7 +3078,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'players'].includes(viewName);
   if (signInRequired) {
     viewName = 'auth';
     updateHash = true;
@@ -3107,7 +3107,7 @@ function navigateTo(viewName, updateHash = true) {
   const targetDataView =
     viewName === 'auth'
       ? 'home'
-      : viewName === 'board' || viewName === 'players'
+      : viewName === 'board'
       ? 'arena'
       : viewName;
   document.body.classList.toggle('view-player-admin', targetDataView === 'player-admin');
@@ -7998,6 +7998,57 @@ function initEventListeners() {
   let currentPeopleFilter = 'all';
   let currentOnlinePageTc = '15|10';
   let currentOnlinePageColor = '⚪ White';
+  const queueKey = 'cpc_local_waiting_v1';
+  const queueName = document.getElementById('localQueueName');
+  const queueRows = document.getElementById('localQueueRows');
+  const queueStatus = document.getElementById('localQueueStatus');
+
+  function updateLocalQueue(change) {
+    try {
+      const entries = JSON.parse(localStorage.getItem(queueKey) ?? '[]');
+      if (!Array.isArray(entries) || entries.some(entry =>
+        !entry || ![entry.name, entry.timer, entry.color].every(value => typeof value === 'string'))) {
+        throw new Error('Invalid local waiting list.');
+      }
+      if (change) {
+        change(entries);
+        localStorage.setItem(queueKey, JSON.stringify(entries));
+      }
+      queueRows.replaceChildren();
+      for (const entry of entries) {
+        const row = queueRows.insertRow();
+        for (const value of [entry.name, entry.timer, entry.color]) row.insertCell().textContent = value;
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'btn btn-sm btn-secondary';
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', () => updateLocalQueue(list => {
+          const index = list.findIndex(item => item.name === entry.name);
+          if (index !== -1) list.splice(index, 1);
+        }));
+        row.insertCell().append(cancel);
+      }
+      queueStatus.textContent = entries.length ? `Waiting in this browser: ${entries.length}` : 'No players waiting yet.';
+    } catch (error) {
+      console.error('Local waiting list unavailable:', error);
+      queueStatus.textContent = 'Cannot access the waiting list. Check browser storage settings.';
+    }
+  }
+
+  document.getElementById('localQueueForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = queueName.value.trim();
+    updateLocalQueue(list => {
+      const entry = { name, timer: formatTcLabel(currentOnlinePageTc), color: currentOnlinePageColor };
+      const index = list.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+      if (index === -1) list.push(entry);
+      else list[index] = entry;
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === queueKey || event.key === null) updateLocalQueue();
+  });
+  updateLocalQueue();
   let currentOnlinePageRating = 'all';
   const personColorOverrides = new Map();
   const personTcOverrides = new Map();

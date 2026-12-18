@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217online1';
+      var LATEST_VER = '20261217localqueue1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261216practice1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217online1" />
+  <link rel="modulepreload" href="./app.js?v=20261217localqueue1" />
   <link rel="stylesheet" href="./styles.css?v=20261216practice1" />
   <style>
 body {
@@ -399,7 +399,7 @@ body:not(.is-admin) .admin-only {
       e.preventDefault();
       var route = btn.getAttribute('data-route') || 'home';
       if (route === 'online') route = 'players';
-      var targetView = route === 'auth' ? 'home' : (route === 'board' || route === 'players') ? 'arena' : route;
+      var targetView = route === 'auth' ? 'home' : route === 'board' ? 'arena' : route;
       var authGateEl = document.getElementById('authGateScreen');
       if (authGateEl) {
         var showHome = targetView === 'home';
@@ -2474,7 +2474,8 @@ body:not(.is-admin) .admin-only {
         <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
             <h2>🌐 Play Online — 15 + 10 • 10 min • 30 min</h2>
-            <p class="text-muted">This browser's player list is not shared. Live player matchmaking with verified accounts is not yet available.</p>
+            <h3>Waiting list &mdash; This browser only</h3>
+            <p>Find Game adds your name to this local list until you cancel. It does not connect to other devices or start a game.</p>
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <label class="field-label" for="playersPageTimerSelect" style="margin:0;">⏱️ Timer:</label>
@@ -2515,8 +2516,21 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
+        <form id="localQueueForm" class="panel-header-flex">
+          <label for="localQueueName" class="field-label">Player name</label>
+          <input id="localQueueName" class="input-text" style="flex:1;min-width:10rem;margin:0;" placeholder="Enter a nickname" maxlength="24" required pattern=".*\S.*" />
+          <button class="btn btn-primary" type="submit">Find Game</button>
+        </form>
+        <div class="table-responsive">
+          <table class="data-table" aria-label="Local waiting list">
+            <thead><tr><th>Player</th><th>Timer</th><th>Color</th><th>Action</th></tr></thead>
+            <tbody id="localQueueRows"></tbody>
+          </table>
+        </div>
+        <p id="localQueueStatus" role="status"></p>
+
         <!-- Layout Grid on Play Online Page: All People List Box on Left + Ads on the Right -->
-        <div class="board-right-side-columns" style="margin-top:0.85rem;">
+        <div class="board-right-side-columns auth-only" style="margin-top:0.85rem;">
           <!-- Box with Scrollable List of All People Inside -->
           <div id="onlinePeopleListBox" class="panel" style="margin:0;border:2px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.92);border-radius:12px;padding:1rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap;margin-bottom:0.85rem;padding-bottom:0.65rem;border-bottom:1px solid rgba(255,255,255,0.1);">
@@ -2984,6 +2998,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217online1"></script>
+  <script type="module" src="./app.js?v=20261217localqueue1"></script>
 </body>
 </html>
