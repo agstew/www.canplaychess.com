@@ -9334,14 +9334,6 @@ function initEventListeners() {
     renderOnlinePeopleDirectory();
   });
 
-  const chooseWaitingTime = document.getElementById('chooseWaitingTime');
-  const waitingTimes = document.getElementById('waitingTimes');
-  chooseWaitingTime.addEventListener('click', () => {
-    waitingTimes.hidden = !waitingTimes.hidden;
-    chooseWaitingTime.setAttribute('aria-expanded', String(!waitingTimes.hidden));
-    if (!waitingTimes.hidden) waitingTimes.querySelector('button').focus();
-  });
-
   document.getElementById('addPersonOnlineForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = onlineProfileName();
