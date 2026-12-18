@@ -3165,7 +3165,7 @@ function navigateTo(viewName, updateHash = true) {
     authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  if (viewName === 'home') {
+  if (viewName === 'home' || viewName === 'tournaments') {
     setTimeout(() => initGoogleAdsenseUnit(), 40);
   }
   if (viewName === 'players') {
