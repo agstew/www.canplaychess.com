@@ -2210,13 +2210,68 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   max-width: 100%;
 }
 
+@media (min-width: 861px) and (max-width: 1110px) {
+  .home-hero.with-auth-open {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .home-hero.with-auth-open #homeAdBannerBar {
+    grid-column: 1 / -1;
+  }
+}
+
 .landing-cta-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
-  margin-top: 1.15rem;
+  margin-bottom: 1.15rem;
   flex-wrap: wrap;
+}
+
+.home-game,
+.home-pricing {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: #0b2029;
+  border: 1px solid #31625e;
+  border-radius: 14px;
+  color: #cde0dc;
+  line-height: 1.5;
+}
+
+.home-game h2 {
+  color: #ffd37b;
+  font-size: 1.22rem;
+  margin-bottom: 0.35rem;
+}
+
+.home-game video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #081522;
+  margin-top: 0.75rem;
+}
+
+.home-game-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  margin: 0.7rem 0;
+}
+
+.home-hero-content a:not(.btn),
+.home-hero summary {
+  color: #73e7be;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.home-hero details p {
+  margin: 0.65rem 0;
 }
 
 .btn-lg {
@@ -2271,7 +2326,7 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
 
 .home-features-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0.9rem;
   margin-bottom: 1.5rem;
 }

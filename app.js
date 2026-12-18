@@ -1074,7 +1074,7 @@ async function handleStaticFallback(url, options = {}) {
       user,
       provider: providerTitle,
       database: 'MongoDB',
-      message: `Connected with ${providerTitle} (MongoDB) — Verified FIDE Rated: ${user.fideTitle} (${user.rating} FIDE ELO, ID #${user.fideId})`
+      message: `Opened the local profile for ${user.username}.`
     };
   }
   if (cleanUrl === '/api/auth/register') {
@@ -5227,7 +5227,6 @@ function appendChatUserMessage(sender, text) {
 
 async function loadLeaderboard() {
   const tbody = document.getElementById('leaderboard-body') || document.getElementById('leaderboardBody');
-  const homePreviewBody = document.getElementById('homeLeaderboardPreviewBody');
   if (tbody) tbody.innerHTML = '<tr><td colspan="8">Loading standings...</td></tr>';
   try {
     const data = await apiFetch('/api/leaderboard');
@@ -5271,23 +5270,6 @@ async function loadLeaderboard() {
           startNewBackendArenaGame({ forceNew: true });
         });
       });
-    }
-    if (homePreviewBody) {
-      homePreviewBody.innerHTML = players
-        .slice(0, 3)
-        .map((row, idx) => {
-          const rankNum = idx + 1;
-          const medal = rankNum === 1 ? '🥇 ' : rankNum === 2 ? '🥈 ' : rankNum === 3 ? '🥉 ' : '';
-          return `
-            <tr>
-              <td>${medal}#${rankNum}</td>
-              <td><strong>${escapeHTML(row.username)}</strong></td>
-              <td><span class="elo-tag">${row.rating}</span></td>
-              <td>${row.wins || 0} / ${row.draws || 0} / ${row.losses || 0}</td>
-            </tr>
-          `;
-        })
-        .join('');
     }
   } catch (err) {
     if (tbody) tbody.innerHTML = '<tr><td colspan="8">Unable to load leaderboard.</td></tr>';
@@ -6908,7 +6890,7 @@ function initEventListeners() {
     const customName = document.getElementById('socialQuickNameInput')?.value.trim() || '';
     if (!customName) {
       if (authErrorBox) {
-        authErrorBox.textContent = '⚠️ Player name is required when you first login.';
+        authErrorBox.textContent = 'Enter a player name to open your profile.';
         authErrorBox.classList.remove('hidden');
       }
       document.getElementById('socialQuickNameInput')?.focus();
@@ -6916,7 +6898,7 @@ function initEventListeners() {
     }
     if (customName.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(customName)) {
       if (authErrorBox) {
-        authErrorBox.textContent = '🚫 You cannot use your Email as your Player name.';
+        authErrorBox.textContent = 'Use a nickname instead of your email address.';
         authErrorBox.classList.remove('hidden');
       }
       document.getElementById('socialQuickNameInput')?.focus();
@@ -6925,7 +6907,7 @@ function initEventListeners() {
     try {
       const data = await apiFetch('/api/auth/oauth', {
         method: 'POST',
-        body: JSON.stringify({ provider: 'google', username: customName, customName })
+        body: JSON.stringify({ provider: document.getElementById('previousProfile').value, username: customName, customName })
       });
       setSession(data.token, data.user);
       navigateTo('player-admin');
@@ -7516,7 +7498,7 @@ function initEventListeners() {
     });
   });
 
-  // Auth Gate Controls (World Chess Social accounts | E-mail + MongoDB)
+  // Local profile controls
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
   const switchLogin = document.getElementById('switchToLoginTab');
@@ -7540,40 +7522,6 @@ function initEventListeners() {
 
   socialTab?.addEventListener('click', () => setAuthMethodTab('social'));
   emailTab?.addEventListener('click', () => setAuthMethodTab('email'));
-
-  async function handleSocialAuthContinue(provider) {
-    authErrorBox.classList.add('hidden');
-    const quickName = document.getElementById('socialQuickNameInput')?.value.trim() || '';
-    if (!quickName) {
-      authErrorBox.textContent = '⚠️ Player name is required when you first login.';
-      authErrorBox.classList.remove('hidden');
-      document.getElementById('socialQuickNameInput')?.focus();
-      return;
-    }
-    if (quickName.includes('@') || /\.(com|net|org|edu|gov|io|co)\b/i.test(quickName)) {
-      authErrorBox.textContent = '🚫 You cannot use your Email as your Player name.';
-      authErrorBox.classList.remove('hidden');
-      document.getElementById('socialQuickNameInput')?.focus();
-      return;
-    }
-    try {
-      const data = await apiFetch('/api/auth/oauth', {
-        method: 'POST',
-        body: JSON.stringify({ provider, username: quickName, customName: quickName })
-      });
-      setSession(data.token, data.user);
-      navigateTo('player-admin');
-      appendChatSystemMessage(`🍃 ${data.message}`);
-    } catch (err) {
-      authErrorBox.textContent = err.message;
-      authErrorBox.classList.remove('hidden');
-    }
-  }
-
-  document.getElementById('continueWithAppleBtn')?.addEventListener('click', () => handleSocialAuthContinue('apple'));
-  document.getElementById('continueWithGoogleBtn')?.addEventListener('click', () => handleSocialAuthContinue('google'));
-  document.getElementById('continueWithFacebookBtn')?.addEventListener('click', () => handleSocialAuthContinue('facebook'));
-  document.getElementById('continueWithOutlookBtn')?.addEventListener('click', () => handleSocialAuthContinue('outlook'));
 
   // Can Play Chess Cookie Consent Banner Controls
   const cookieBanner = document.getElementById('cookie-banner') || document.getElementById('cookieConsentBanner');
@@ -7713,24 +7661,6 @@ function initEventListeners() {
     document.getElementById('regUsername')?.focus();
   });
 
-  // Landing Page New CanPlayChess Flash Sale Claim Buttons
-  document.querySelectorAll('.landing-sale-claim-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const salePlan = btn.dataset.salePlan || 'noads_yearly';
-      const saleTitle = btn.dataset.saleTitle || 'CanPlayChess 50% Off Flash Sale';
-      state.pendingSalePlan = salePlan;
-      state.pendingSaleTitle = saleTitle;
-      showAuthForm('register');
-      const regPlan = document.getElementById('regPlanSelect');
-      if (regPlan) regPlan.value = salePlan;
-      if (authErrorBox) {
-        authErrorBox.textContent = `🔥 Sale Activated: ${saleTitle}! Complete registration below or click Social accounts to claim your sale pass.`;
-        authErrorBox.classList.remove('hidden');
-      }
-      document.getElementById('regUsername')?.focus();
-    });
-  });
-
   // Clicking any Ad Banner:
   // - If not registered/signed in yet, remembers the tournament and opens Registration so they must register first to play!
   // - Once registered/signed in, immediately registers them into that FIDE Tournament and starts the playable match on the chessboard!
@@ -7744,7 +7674,7 @@ function initEventListeners() {
     if (!state.user || !state.enteredArena) {
       state.pendingTournamentPlay = tourneyKey;
       showAuthForm('social');
-      authErrorBox.textContent = '🔒 Must Register to Play! Continue with Apple, Google, Facebook, Outlook, or E-mail below to register & play this tournament match.';
+      authErrorBox.textContent = 'Open a local player profile to play this tournament match.';
       authErrorBox.classList.remove('hidden');
       document.getElementById('socialQuickNameInput')?.focus();
       return;
@@ -10330,6 +10260,7 @@ window.addEventListener('storage', (e) => {
 
 // Sync hash routing across #arena, #online, #players, #leaderboard, #plans, #tournaments, #history
 window.addEventListener('hashchange', () => {
+  if (location.hash && location.hash !== '#home') document.querySelector('.home-game video')?.pause();
   const rawHash = window.location.hash.replace('#', '');
   if (rawHash && VALID_VIEW_NAMES.has(rawHash)) {
     const normalized = rawHash === 'online' ? 'players' : rawHash;

@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217camera1';
+      var LATEST_VER = '20261217home1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -91,15 +91,15 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
+  <meta name="description" content="Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://canplaychess.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Can Play Chess" />
-  <meta property="og:title" content="www.canplaychess.com — Play Chess Online, vs ELO 3000 AI &amp; Live Players" />
-  <meta property="og:description" content="Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts." />
+  <meta property="og:title" content="Can Play Chess — Play and Practice with Stockfish" />
+  <meta property="og:description" content="Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop." />
   <meta property="og:url" content="https://canplaychess.com/" />
-  <title>www.canplaychess.com — Play Chess Online, vs AI &amp; Local</title>
+  <title>Can Play Chess — Play and Practice with Stockfish</title>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -110,7 +110,7 @@
         "url": "https://canplaychess.com/",
         "name": "Can Play Chess",
         "alternateName": "www.canplaychess.com",
-        "description": "Play rated chess online at www.canplaychess.com against our Stockfish 19 Lite NNUE 3000 ELO AI engine, challenge live players, and watch FIDE TV broadcasts.",
+        "description": "Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop.",
         "publisher": {
           "@type": "Person",
           "name": "Allen Stewart"
@@ -119,7 +119,7 @@
       {
         "@type": "WebApplication",
         "@id": "https://canplaychess.com/#webapp",
-        "name": "Can Play Chess — Stockfish 19 Lite NNUE 3000 ELO Arena",
+        "name": "Can Play Chess — Stockfish 19 Lite",
         "url": "https://canplaychess.com/",
         "applicationCategory": "GameApplication",
         "genre": "Chess",
@@ -135,9 +135,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261216practice1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217picture1" />
-  <link rel="stylesheet" href="./styles.css?v=20261216practice1" />
+  <link rel="preload" href="./styles.css?v=20261217home1" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261217home1" />
+  <link rel="stylesheet" href="./styles.css?v=20261217home1" />
   <style>
 body {
   background-color: #0b1120 !important;
@@ -570,219 +570,98 @@ body:not(.is-admin) .admin-only {
     <section id="authGateScreen" class="view active home-page" data-view="home">
       <div class="home-hero with-auth-open" aria-label="Welcome &amp; Registration">
         <div class="home-hero-content">
-          <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to www.canplaychess.com</span>
-          <h1 class="hero-headline">Master the Royal Game against ELO 3000 AI &amp; Live Players</h1>
-
-          <!-- Top UI & UX Showcase Card: Super GM 3000 Engine Overview -->
-          <div class="panel super-gm-ux-card" id="superGmTopUxSection" style="margin-bottom:0.85rem;padding:1rem 1.15rem;border-radius:14px;border:1.5px solid rgba(56,189,248,0.45);background:linear-gradient(145deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.92) 100%);box-shadow:0 8px 24px rgba(0,0,0,0.35);">
-            <p style="font-size:0.88rem;line-height:1.55;color:#f1f5f9;margin:0 0 0.85rem;">
-              The <strong style="color:#fbbf24;">Super GM 3000 Engine</strong> on <a href="https://canplaychess.com/" data-route="home" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Can Play Chess</a> is a high-rated AI opponent and training suite accessible through the site's Arena. Play rated matches, review live evaluations, and train with Chess960:
-            </p>
-
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.75rem;margin-bottom:0.75rem;">
-              <!-- Core Gameplay & Strength -->
-              <div style="background:rgba(15,23,42,0.82);border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:0.75rem 0.85rem;">
-                <h3 style="font-size:0.92rem;color:#fbbf24;margin:0 0 0.45rem;display:flex;align-items:center;gap:0.35rem;">⚡ Core Gameplay &amp; Strength</h3>
-                <ul style="margin:0;padding-left:1.1rem;font-size:0.8rem;line-height:1.5;color:#e2e8f0;display:flex;flex-direction:column;gap:0.35rem;">
-                  <li><strong style="color:#fff;">ELO 3000 Rated AI:</strong> Designed to simulate Grandmaster-level play for rated matches inside the <a href="https://canplaychess.com/#arena" data-route="arena" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Play Arena</a>.</li>
-                  <li><strong style="color:#fff;">Global Leaderboard Integration:</strong> Matches played against the engine count toward climbing the site's global ELO rankings on the <a href="https://canplaychess.com/#leaderboard" data-route="leaderboard" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Leaderboard</a>.</li>
-                </ul>
-              </div>
-
-              <!-- Included Training & Game Mode Features -->
-              <div style="background:rgba(15,23,42,0.82);border:1px solid rgba(16,185,129,0.4);border-radius:10px;padding:0.75rem 0.85rem;">
-                <h3 style="font-size:0.92rem;color:#34d399;margin:0 0 0.4rem;display:flex;align-items:center;gap:0.35rem;">🎯 Included Training &amp; Game Mode Features</h3>
-                <p style="font-size:0.76rem;line-height:1.45;color:#cbd5e1;margin:0 0 0.45rem;">
-                  Access to the engine is bundled into the <strong style="color:#fff;">Inside Arena Pass</strong> (currently promoted under the <strong style="color:#fbbf24;">Super GM 3000 Pass</strong> holiday/launch sale at <strong style="color:#34d399;">$9.99/yr</strong>, down from $19.00, or standard pricing of <strong style="color:#fff;">$4.99/month</strong> / <strong style="color:#fff;">$39.00/year</strong> via <a href="https://canplaychess.com/#plans" data-route="plans" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Membership</a>), which unlocks:
-                </p>
-                <ul style="margin:0;padding-left:1.1rem;font-size:0.78rem;line-height:1.45;color:#e2e8f0;display:grid;grid-template-columns:1fr 1fr;gap:0.25rem 0.5rem;">
-                  <li><strong style="color:#fff;">Inside Arena Access:</strong> Entry into the dedicated Arena environment to challenge the AI.</li>
-                  <li><strong style="color:#fff;">Live Eval Bar:</strong> Real-time position evaluation feedback during matches.</li>
-                  <li><strong style="color:#fff;">Chess960:</strong> Use the Chess960 tile or the Chess Variant menu inside the Arena.</li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Stockfish 19 Lite NNUE & Neural Network Evaluation Engine Specifications -->
-            <div id="homeStockfishSpecsCard" style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.55);border-radius:10px;padding:0.8rem 0.95rem;margin-bottom:0.65rem;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-                <h3 style="font-size:0.92rem;color:#38bdf8;margin:0;display:flex;align-items:center;gap:0.35rem;">🧠 Stockfish 19 Lite NNUE &amp; Neural Network Evaluation Engine Specs</h3>
-                <span class="online-pill" style="font-size:0.7rem;">⚡ Stockfish 19 Lite • nn-61e7af4bb97d.nnue • 3000 ELO</span>
-              </div>
-              <ul style="margin:0;padding-left:1.1rem;font-size:0.79rem;line-height:1.5;color:#e2e8f0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.35rem 0.75rem;">
-                <li><strong style="color:#fbbf24;">Engine:</strong> Stockfish 19 Lite running in a browser Web Worker with WebAssembly.</li>
-                <li><strong style="color:#fbbf24;">Neural Network (NNUE):</strong> <code>nn-61e7af4bb97d.nnue</code>.</li>
-                <li><strong style="color:#fbbf24;">Search:</strong> AI moves use a one-second search; actual depth varies with the position and device.</li>
-                <li><strong style="color:#fbbf24;">Strength:</strong> UCI <code>Skill Level 0–20</code>; displayed ratings are approximate, not official FIDE ratings.</li>
-              </ul>
-            </div>
-
-            <div style="font-size:0.74rem;line-height:1.45;color:#94a3b8;background:rgba(15,23,42,0.65);border-left:3px solid #38bdf8;padding:0.45rem 0.65rem;border-radius:6px;">
-              <strong>Stockfish:</strong> <span id="homeStockfishStatusText" style="color:#34d399;font-weight:700;">Stockfish 19 Lite NNUE • Browser engine</span> — Test the engine directly inside the <a href="https://canplaychess.com/#arena" data-route="arena" style="color:#38bdf8;font-weight:700;text-decoration:underline;">Play Arena</a>!
-            </div>
+          <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to Can Play Chess</span>
+          <h1 class="hero-headline">Play chess against Stockfish</h1>
+          <p class="hero-description">Choose your difficulty or try Chess960 for a new starting position. Engine strength and site ratings are estimates, not official FIDE ratings.</p>
+          <div class="landing-cta-bar" id="landingCtaBar">
+            <a class="btn btn-primary" href="#play-ai" data-route="play-ai">Play AI</a>
+            <button type="button" class="btn btn-secondary guest-only" id="landingOpenRegisterBtn">Create a free profile</button>
           </div>
+
+          <figure class="home-game">
+            <figcaption>
+              <h2 id="sampleGameTitle">Legal&rsquo;s Mate in seven moves</h2>
+              <p>White gives up the queen. Can you spot the checkmate before the last move?</p>
+            </figcaption>
+            <video controls playsinline preload="none" poster="./legals-mate.jpg" width="1280" height="720" aria-labelledby="sampleGameTitle">
+              <source src="./CanPlayChess-Legals-Mate.mp4" type="video/mp4" />
+              Your browser cannot play this video. Use the download link below.
+            </video>
+            <div class="home-game-links">
+              <span>57 seconds &middot; On-screen explanations</span>
+              <a href="./CanPlayChess-Legals-Mate.mp4" download>Download MP4 (1 MB)</a>
+            </div>
+            <details>
+              <summary>Read the moves and solution</summary>
+              <p>1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#</p>
+              <p>Black takes the queen on d1. White checks with the bishop on f7, forcing the king to e7. The knight from c3 jumps to d5 for checkmate.</p>
+            </details>
+          </figure>
 
           <div class="home-features-grid">
             <div class="home-feature-card">
-              <span class="feature-icon">🆓</span>
-              <div>
-                <strong>Free Registration (With Ads)</strong>
-                <p>Register for free ($0) with ads included.</p>
-              </div>
+              <strong>Practice a position</strong>
+              <p>Set up the board in the <a href="#practice" data-route="practice">Position Trainer</a> and try different moves without changing your rating.</p>
             </div>
             <div class="home-feature-card">
-              <span class="feature-icon">♟︎</span>
-              <div>
-                <strong>Inside Arena Pass</strong>
-                <p><strong>$4.99 / month</strong> or <strong>$39.00 / year</strong> to get inside the Arena.</p>
-              </div>
+              <strong>Learn move by move</strong>
+              <p>Follow a grandmaster game or explore Stockfish suggestions. Look for Chess Lessons in Player Admin on eligible yearly plans.</p>
             </div>
             <div class="home-feature-card">
-              <span class="feature-icon">🚫</span>
-              <div>
-                <strong>No-Ads VIP Pass</strong>
-                <p>Pay <strong>$7.99 / month</strong> or <strong>$59.00 / year</strong> for 100% No Ads.</p>
-              </div>
+              <strong>Make it yours</strong>
+              <p>Add a profile picture and customize the board in <a href="#player-admin" data-route="player-admin">Player Admin</a>. Pictures stay in this browser.</p>
+            </div>
+            <div class="home-feature-card">
+              <strong>Play Online</strong>
+              <p>The <a href="#players" data-route="players">waiting list</a> is local to this browser. It does not match you with players on other devices.</p>
             </div>
           </div>
-
-        <!-- NEW CanPlayChess Grandmaster Flash Sale Showcase on Landing Page -->
-        <div class="panel" id="landingNewSaleSection" style="margin-bottom:0.85rem;border:1px solid rgba(251,191,36,0.55);background:linear-gradient(135deg, rgba(16,185,129,0.14), rgba(251,191,36,0.12));padding:0.85rem 1rem;border-radius:12px;">
-          <div class="panel-header-flex" style="margin-bottom:0.55rem;flex-wrap:wrap;gap:0.4rem;">
-            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-              <span class="fide-badge" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none;">🔥 NEW CANPLAYCHESS SALE — 50% OFF</span>
-              <h3 style="font-size:0.96rem;margin:0;color:#fff;">CanPlayChess Grandmaster Holiday &amp; Launch Sale</h3>
-            </div>
-            <span class="online-pill">⚡ Limited-Time Offer</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:0.55rem;">
-            <div style="background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.35);border-radius:9px;padding:0.6rem;">
-              <div style="font-size:0.72rem;color:#38bdf8;font-weight:700;">⚡ 50% OFF ARENA PASS</div>
-              <strong style="color:#fff;font-size:0.88rem;display:block;margin:0.15rem 0;">Super GM 3000 Pass</strong>
-              <div style="font-size:0.82rem;color:#fbbf24;font-weight:800;">$9.99 / yr <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.74rem;">$19.00</span></div>
-              <p style="font-size:0.72rem;color:#cbd5e1;margin:0.25rem 0 0.45rem;">Inside Arena + Live Eval Bar + Chess960</p>
-              <button type="button" class="btn btn-xs btn-primary btn-block landing-sale-claim-btn" data-sale-plan="inside_yearly" data-sale-title="Super GM 3000 Pass ($9.99/yr Sale)">🔥 Claim $9.99/yr Sale →</button>
-            </div>
-
-            <div style="background:rgba(15,23,42,0.82);border:1px solid rgba(16,185,129,0.45);border-radius:9px;padding:0.6rem;">
-              <div style="font-size:0.72rem;color:#34d399;font-weight:700;">🚫 50% OFF NO-ADS VIP</div>
-              <strong style="color:#fff;font-size:0.88rem;display:block;margin:0.15rem 0;">No-Ads VIP + Club ID</strong>
-              <div style="font-size:0.82rem;color:#fbbf24;font-weight:800;">$14.99 / yr <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.74rem;">$30.00</span></div>
-              <p style="font-size:0.72rem;color:#cbd5e1;margin:0.25rem 0 0.45rem;">100% Zero Ads + CanPlayChess Club ID &amp; Certificate</p>
-              <button type="button" class="btn btn-xs btn-primary btn-block landing-sale-claim-btn" data-sale-plan="noads_yearly" data-sale-title="No-Ads VIP + Club ID ($14.99/yr Sale)">🔥 Claim $14.99/yr VIP →</button>
-            </div>
-
-            <div style="background:rgba(15,23,42,0.82);border:1px solid rgba(251,191,36,0.55);border-radius:9px;padding:0.6rem;">
-              <div style="font-size:0.72rem;color:#fbbf24;font-weight:700;">👑 SAVE $100 BUNDLE</div>
-              <strong style="color:#fff;font-size:0.88rem;display:block;margin:0.15rem 0;">Buy Everything Box</strong>
-              <div style="font-size:0.82rem;color:#fbbf24;font-weight:800;">$99.00 <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.74rem;">$199.00</span></div>
-              <p style="font-size:0.72rem;color:#cbd5e1;margin:0.25rem 0 0.45rem;">No-Ads VIP + Club ID + Rosewood Set &amp; DGT Clock + Coaching</p>
-              <button type="button" class="btn btn-xs btn-primary btn-block landing-sale-claim-btn" data-sale-plan="noads_yearly" data-sale-title="Buy Everything Grandmaster Box ($99.00 Sale)">👑 Claim $99 Everything →</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="home-leaderboard-preview panel">
-          <div class="panel-header-flex" style="margin-bottom: 0.65rem;">
-            <h3 style="font-size: 0.95rem;">🏆 Top Grandmasters on www.canplaychess.com</h3>
-            <span class="online-pill">● Live Standings</span>
-          </div>
-          <table class="data-table compact-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Player</th>
-                <th>Rating</th>
-                <th>W / D / L</th>
-              </tr>
-            </thead>
-            <tbody id="homeLeaderboardPreviewBody">
-              <tr><td>🥇 #1</td><td><strong>Magnus_CPC</strong></td><td><span class="elo-tag">2831</span></td><td>24 / 5 / 3</td></tr>
-              <tr><td>🥈 #2</td><td><strong>Hikaru_Blitz</strong></td><td><span class="elo-tag">2802</span></td><td>19 / 2 / 5</td></tr>
-              <tr><td>🥉 #3</td><td><strong>Judit_Tactics</strong></td><td><span class="elo-tag">2735</span></td><td>15 / 4 / 4</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="landing-cta-bar" id="landingCtaBar">
-          <button type="button" class="btn btn-primary btn-lg" id="landingOpenRegisterBtn">♟︎ Create Free Account (Register)</button>
-        </div>
+          <details class="home-pricing">
+            <summary>Membership prices</summary>
+            <p>Free registration includes ads. Inside Arena costs $4.99 monthly or $39 yearly. No-Ads VIP costs $7.99 monthly or $59 yearly.</p>
+            <a href="#plans" data-route="plans">Compare memberships</a>
+          </details>
       </div>
 
       <div class="auth-gate-card" id="homeAuthCard">
         <div class="can-play-chess-auth-header">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-            <span class="can-play-chess-kicker">Your first move</span>
-            <span class="online-pill" style="font-size:0.68rem;">🍃 MongoDB</span>
+            <span class="can-play-chess-kicker">This browser only</span>
           </div>
-          <h2 class="can-play-chess-title">Welcome to Can Play Chess</h2>
-          <p class="can-play-chess-subtitle">Free to play. Sign up takes ten seconds.</p>
+          <h2 class="can-play-chess-title">Your player profile</h2>
+          <p class="can-play-chess-subtitle">Profiles stay in this browser. Clearing site data can erase them. Password recovery is not available.</p>
         </div>
 
-        <!-- Primary Method Switcher: Social accounts | E-mail -->
-        <div class="can-play-chess-method-tabs" role="tablist" aria-label="Authentication Method">
-          <button type="button" class="can-play-method-tab active" id="authMethodSocialTab" role="tab" aria-selected="true">Social accounts</button>
-          <button type="button" class="can-play-method-tab" id="authMethodEmailTab" role="tab" aria-selected="false">E-mail</button>
+        <div class="can-play-chess-method-tabs" role="tablist" aria-label="Profile type">
+          <button type="button" class="can-play-method-tab active" id="authMethodSocialTab" role="tab" aria-selected="true">Quick play</button>
+          <button type="button" class="can-play-method-tab" id="authMethodEmailTab" role="tab" aria-selected="false">Email profile</button>
         </div>
 
         <div id="authRequiredNotice" class="notice-box hidden" role="status">Sign in or register to open that page.</div>
         <div id="authErrorBox" class="alert-error hidden"></div>
 
-        <!-- TAB 1: Social accounts (Continue with Apple / Google / Facebook) -->
         <div id="socialAuthSection" class="social-auth-section">
           <div class="social-quick-profile">
-            <label class="field-label" for="socialQuickNameInput">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
-            <input type="text" id="socialQuickNameInput" class="input-text" placeholder="Enter Player name (No Email)" value="" maxlength="28" required />
+            <label class="field-label" for="socialQuickNameInput">Player name</label>
+            <input type="text" id="socialQuickNameInput" class="input-text" placeholder="Enter a nickname" maxlength="28" required />
           </div>
 
-          <div class="social-quick-profile">
-            <label class="field-label" for="socialQuickPasswordInput">Password</label>
-            <div class="password-input-wrap">
-              <input type="password" id="socialQuickPasswordInput" class="input-text" placeholder="Enter password" value="chess3000" />
-              <button type="button" class="password-eye-btn" data-target="socialQuickPasswordInput" onclick="window.togglePasswordVisibility('socialQuickPasswordInput', this)" aria-label="Show or Hide Password" title="Show / Hide Password">👁️ Show</button>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-primary btn-block btn-lg" id="socialQuickLoginBtn" style="margin-bottom:0.75rem;font-size:1rem;">🔑 Sign In / Register</button>
-
-          <div class="social-buttons-stack">
-            <button type="button" class="btn-social btn-social-apple" id="continueWithAppleBtn" data-provider="apple">
-              <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="currentColor" d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-              </svg>
-              <span>Continue with Apple</span>
-            </button>
-
-            <button type="button" class="btn-social btn-social-google" id="continueWithGoogleBtn" data-provider="google">
-              <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
-                <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"/>
-                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 21.4 7.4 24 12 24z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-
-            <button type="button" class="btn-social btn-social-facebook" id="continueWithFacebookBtn" data-provider="facebook">
-              <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="#ffffff" d="M22.675 0h-21.35C.597 0 0 .597 0 1.326v21.348C0 23.403.597 24 1.325 24H12.82v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.325-.597 1.325-1.326V1.326C24 .597 23.403 0 22.675 0z"/>
-              </svg>
-              <span>Continue with Facebook</span>
-            </button>
-
-            <button type="button" class="btn-social btn-social-outlook" id="continueWithOutlookBtn" data-provider="outlook">
-              <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="#ffffff" d="M13 2v20l-11-2V4l11-2zm1 3h8a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-8v-2h7V9.4l-3.5 2.45L14 9.4V7l3.5 2.45L21 7V6h-7V5zm-6.5 3.5C5.67 8.5 4.2 10.07 4.2 12s1.47 3.5 3.3 3.5 3.3-1.57 3.3-3.5-1.47-3.5-3.3-3.5zm0 5.3c-.94 0-1.7-.81-1.7-1.8s.76-1.8 1.7-1.8 1.7.81 1.7 1.8-.76 1.8-1.7 1.8z"/>
-              </svg>
-              <span>Continue with Outlook</span>
-            </button>
-          </div>
-
-          <p class="demo-hint" style="margin-top:0.85rem;">Prefer E-mail? Click <strong>E-mail</strong> above to register or sign in.</p>
+          <p class="demo-hint">Use a nickname, not an email address. Anyone using this browser can open a quick profile by name.</p>
+          <details>
+            <summary>Used a social button before?</summary>
+            <label for="previousProfile" class="field-label">Choose the old button to find your local profile. This does not sign you in to another service.</label>
+            <select id="previousProfile" class="input-select">
+              <option value="google">Quick play or Google</option>
+              <option value="apple">Apple</option>
+              <option value="facebook">Facebook</option>
+              <option value="outlook">Outlook</option>
+            </select>
+          </details>
+          <button type="button" class="btn btn-primary btn-block" id="socialQuickLoginBtn">Open player profile</button>
         </div>
 
-        <!-- TAB 2: E-mail Registration & Sign In -->
         <div id="emailAuthSection" class="hidden">
+          <p class="demo-hint">Use a unique password, not your email password. This profile is stored locally.</p>
           <div class="auth-mode-tabs">
             <button class="auth-tab active" id="switchToRegisterTab">Create Account</button>
             <button class="auth-tab" id="switchToLoginTab">Sign In</button>
@@ -790,8 +669,8 @@ body:not(.is-admin) .admin-only {
 
           <!-- Register Form -->
           <form id="registerForm" class="auth-form">
-            <label class="field-label" for="regUsername">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
-            <input type="text" id="regUsername" class="input-text" placeholder="Enter Player name (No Email, 3-24 chars)" minlength="3" maxlength="24" required />
+            <label class="field-label" for="regUsername">Player name (3–24 characters)</label>
+            <input type="text" id="regUsername" class="input-text" placeholder="Enter a nickname" minlength="3" maxlength="24" required />
 
             <label class="field-label" for="regEmail">Email Address</label>
             <input type="email" id="regEmail" class="input-text" placeholder="you@canplaychess.com" required />
@@ -819,8 +698,8 @@ body:not(.is-admin) .admin-only {
 
           <!-- Login Form -->
           <form id="loginForm" class="auth-form hidden">
-            <label class="field-label" for="loginIdentifier">Player <span style="color:#fbbf24;font-size:0.72rem;">(Required • No Email • 3 Changes)</span></label>
-            <input type="text" id="loginIdentifier" class="input-text" placeholder="Enter Player name (No Email)" required />
+            <label class="field-label" for="loginIdentifier">Player name</label>
+            <input type="text" id="loginIdentifier" class="input-text" placeholder="Enter your player name" required />
 
             <label class="field-label" for="loginPassword">Password</label>
             <div class="password-input-wrap">
@@ -2975,6 +2854,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217picture1"></script>
+  <script type="module" src="./app.js?v=20261217home1"></script>
 </body>
 </html>
