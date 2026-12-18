@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217time2';
+      var LATEST_VER = '20261217online1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -130,9 +130,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217time2" />
-  <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
+  <link rel="preload" href="./styles.css?v=20261217online1" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261217online1" />
+  <link rel="stylesheet" href="./styles.css?v=20261217online1" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261217ads1"></script>
   <link rel="stylesheet" href="./board-call.css?v=20261217call1" />
@@ -2369,13 +2369,11 @@ body:not(.is-admin) .admin-only {
     <!-- 5B. PLAY ONLINE PEOPLE DIRECTORY PAGE & BOX (15 + 10 • 10 min • 30 min) -->
     <section id="tab-players" class="tab-panel view" data-view="players" hidden>
       <div class="panel full-panel">
-        <div class="panel-header-flex" style="flex-wrap:wrap;gap:0.75rem;">
-          <div>
-            <h2>🌐 Play Online</h2>
-            <h3>Waiting list &mdash; This browser only</h3>
-            <p>Find Game adds your name to this local list until you cancel. It does not connect to other devices or start a game.</p>
-          </div>
-        </div>
+        <header class="queue-header">
+          <span>This browser only</span>
+          <h2>🌐 Play Online</h2>
+          <p>Join the waiting list until you cancel. This list does not connect to other devices or start a game.</p>
+        </header>
 
         <form id="localQueueForm" class="panel-header-flex">
           <label for="localQueueName" class="field-label guest-only">Player name</label>
@@ -2383,13 +2381,16 @@ body:not(.is-admin) .admin-only {
           <strong id="onlineProfileName" class="auth-only"></strong>
           <button class="btn btn-primary" type="submit">Find Game</button>
         </form>
+        <div class="queue-heading">
+          <h3>Waiting list</h3>
+          <span id="localQueueStatus" role="status"></span>
+        </div>
         <div class="table-responsive">
           <table class="data-table" aria-label="Local waiting list">
             <thead><tr><th>Player</th><th>Timer</th><th>Color</th><th>Action</th></tr></thead>
             <tbody id="localQueueRows"></tbody>
           </table>
         </div>
-        <p id="localQueueStatus" role="status"></p>
 
         <!-- Layout Grid on Play Online Page: All People List Box on Left + Ads on the Right -->
         <div class="board-right-side-columns auth-only" style="margin-top:0.85rem;">
@@ -2400,8 +2401,8 @@ body:not(.is-admin) .admin-only {
                 <button type="button" class="btn btn-xs btn-primary online-people-filter-btn active" data-filter="all">🌐 All People (<span id="countAllPeople">12</span>)</button>
                 <button type="button" class="btn btn-xs btn-secondary online-people-filter-btn" data-filter="played">♟︎ Played a Match</button>
               </div>
-              <div style="display:flex;gap:0.45rem;align-items:center;flex:1;min-width:220px;max-width:340px;">
-                <input type="text" id="onlinePeopleSearchInput" class="input-text" placeholder="🔍 Search player name, rating, or timer..." style="margin:0;padding:0.38rem 0.65rem;font-size:0.82rem;" />
+              <div style="flex:1 1 220px;min-width:0;max-width:340px;">
+                <input type="search" id="onlinePeopleSearchInput" class="input-text" aria-label="Search players" placeholder="Search by name, rating or time" style="margin:0;" />
               </div>
             </div>
 
@@ -2419,11 +2420,11 @@ body:not(.is-admin) .admin-only {
                 <button type="submit" class="btn btn-primary btn-block">➕ Add to Online List</button>
               </div>
               <div id="waitingTimes" style="grid-column:1 / -1;">
-                <p>Choose a time to join the waiting list in this browser.</p>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                  <button type="submit" class="btn btn-primary" name="time" value="15|10" title="15 minutes plus 10 seconds per move">15 + 10</button>
-                  <button type="submit" class="btn btn-primary" name="time" value="10|0">10 min</button>
-                  <button type="submit" class="btn btn-primary" name="time" value="30|0">30 min</button>
+                <p>Choose a time to join or update your spot</p>
+                <div role="group" aria-label="Join by game time">
+                  <button type="submit" name="time" value="15|10"><strong>15 + 10</strong><small>15 min + 10 sec per move</small></button>
+                  <button type="submit" name="time" value="10|0"><strong>10 min</strong><small>No increment</small></button>
+                  <button type="submit" name="time" value="30|0"><strong>30 min</strong><small>No increment</small></button>
                 </div>
               </div>
             </form>
@@ -2887,6 +2888,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217time2"></script>
+  <script type="module" src="./app.js?v=20261217online1"></script>
 </body>
 </html>

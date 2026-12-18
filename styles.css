@@ -2061,6 +2061,62 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   margin-top: 0.2rem;
 }
 
+#tab-players .queue-header {
+  padding: 1.25rem;
+  text-align: center;
+  background: linear-gradient(135deg, #103e49, #14253d);
+  border: 1px solid #327077;
+  border-radius: 1rem;
+}
+#tab-players .queue-header h2 { margin: .65rem 0 .35rem; }
+#tab-players .queue-header p { max-width: 58ch; margin: auto; color: #c7dbe7; line-height: 1.5; }
+#tab-players .queue-header span, #localQueueStatus {
+  display: inline-block;
+  background: #0b2835;
+  border: 1px solid #28686c;
+  color: #99f6e4;
+  border-radius: 1rem;
+  padding: .3rem .75rem;
+  font-size: .8rem;
+}
+#localQueueForm, #tab-players .queue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+#onlineProfileName { color: #99f6e4; overflow-wrap: anywhere; }
+#tab-players .table-responsive { border-radius: .65rem; background: #0e1e32; }
+#tab-players .data-table td, #tab-players .data-table th { padding: .65rem; }
+#waitingTimes p { margin: .5rem 0; font-size: .88rem; color: #c7dbe7; }
+#waitingTimes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+#waitingTimes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  padding: .9rem .35rem;
+  border: 1px solid #45647e;
+  border-radius: .7rem;
+  background: #182f49;
+  color: #f1f8ff;
+  font: inherit;
+  cursor: pointer;
+}
+#waitingTimes button:hover, #waitingTimes button:focus-visible { border-color: #99f6e4; }
+#waitingTimes button[aria-pressed="true"] { background: #115e59; border-color: #5eead4; }
+#waitingTimes button[aria-pressed="true"] strong::before { content: '✓ '; }
+#waitingTimes small { color: #d1e2f1; }
+#onlineListStatus:not(:empty) { padding: .75rem; margin-bottom: .75rem; border-radius: .6rem; background: #132f3f; color: #bcf5ef; }
+@media (max-width: 540px) {
+  #waitingTimes > div { grid-template-columns: 1fr; }
+  #waitingTimes button { flex-direction: row; justify-content: space-between; padding: .75rem; }
+  #waitingTimes small { max-width: 55%; text-align: right; }
+  #tab-players > .panel { padding: .65rem; }
+}
+
 .table-responsive {
   overflow-x: auto;
 }

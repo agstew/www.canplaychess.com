@@ -7820,7 +7820,7 @@ function initEventListeners() {
         cancel.addEventListener('click', () => cancelWaiting(entry.name));
         row.insertCell().append(cancel);
       }
-      queueStatus.textContent = entries.length ? `Waiting in this browser: ${entries.length}` : 'No players waiting yet.';
+      queueStatus.textContent = entries.length ? `${entries.length} waiting` : 'No players waiting yet';
       waitingEntries = entries;
     } catch (error) {
       console.error('Local waiting list unavailable:', error);
@@ -8103,6 +8103,10 @@ function initEventListeners() {
     const boardTbody = document.getElementById('boardOnlinePeopleListBody');
     const paFriendTbody = document.getElementById('paFriendListTableBody');
     const allPeople = buildUnifiedOnlinePeopleList();
+    const listing = allPeople.find(person => person.isWaiting);
+    for (const button of document.querySelectorAll('#waitingTimes button')) {
+      button.setAttribute('aria-pressed', String(listing?.timer === formatTcLabel(button.value)));
+    }
     const ownName = String((AppState.user || state.user)?.username || '').trim().toLowerCase();
     const playerFriends = allPeople.filter((person) => !ownName || String(person.name || '').trim().toLowerCase() !== ownName);
     const countEl = document.getElementById('countAllPeople');
