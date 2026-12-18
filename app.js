@@ -1,5 +1,6 @@
 "use strict";
 
+import { initGoogleAdsenseUnit, setAdAudience } from './site-ads.mjs?v=20261217ads1';
 import { Chess } from './vendor/chess.js';
 import { showPlayerPicture } from './profile-picture.mjs';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
@@ -2287,14 +2288,7 @@ function applyAuthUI(user) {
     }
   }
 
-  // Hide ads automatically for paid No-Ads subscribers
-  const isPaidNoAds =
-    user &&
-    (user.plan === 'no-ads' || user.plan === 'noads_yearly' || user.plan === 'noads_monthly');
-  const showAds = !isPaidNoAds;
-  document.querySelectorAll('.ad-slot').forEach((ad) => {
-    ad.style.display = showAds ? 'block' : 'none';
-  });
+  setAdAudience(user);
 }
 
 function escapeHTML(str) {
@@ -6127,195 +6121,7 @@ function applyAdSlideToBanners(baseSlide) {
   });
 }
 
-async function initGoogleAdsenseUnit() {
-  const prevScrollY = window.scrollY;
-  try {
-    const allSlots = Array.from(document.querySelectorAll('ins[data-ad-slot]'));
-    // Hide zero-width slots from adsbygoogle.push({}) so Google's script never stalls on an earlier hidden view's slot
-    allSlots.forEach((ins) => {
-      if (ins.getAttribute('data-adsbygoogle-status') === 'done') return;
-      if (ins.offsetWidth > 0) {
-        ins.classList.add('adsbygoogle');
-      } else {
-        ins.classList.remove('adsbygoogle');
-      }
-    });
-    allSlots.forEach((ins) => {
-      if (!ins.dataset.adsenseInitialized && ins.offsetWidth > 0 && ins.classList.contains('adsbygoogle')) {
-        ins.dataset.adsenseInitialized = 'true';
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-      }
-    });
-  } catch (e) {
-    // ignore adsbygoogle push errors
-  }
-  if (window.scrollY !== prevScrollY) {
-    window.scrollTo(0, prevScrollY);
-  }
-  setTimeout(() => {
-    if (prevScrollY === 0 && window.scrollY > 200) {
-      window.scrollTo(0, 0);
-    }
-  }, 150);
-  setTimeout(() => {
-    if (prevScrollY === 0 && window.scrollY > 200) {
-      window.scrollTo(0, 0);
-    }
-  }, 450);
-}
-window.initGoogleAdsenseUnit = initGoogleAdsenseUnit;
 
-// Live rotation of Ads About Other Things (Sports, Shopping, Tech, Travel, Cars, Streaming, Food, Luxury) across Ad #1 – Ad #6
-const OTHER_PEOPLES_PARTNER_ADS = [
-  {
-    sponsor: 'NBA • LA Lakers',
-    icon: '🏀',
-    bg: 'linear-gradient(135deg,#552583,#fdb927)',
-    title: 'Los Angeles Lakers — Official NBA Tickets & Gear',
-    desc: 'Watch Live NBA Games, Schedule, Scores & Official Team Store',
-    domain: 'www.nba.com/lakers',
-    url: 'https://www.nba.com/lakers',
-    cta: 'View Schedule ↗'
-  },
-  {
-    sponsor: 'Amazon Prime',
-    icon: '📦',
-    bg: 'linear-gradient(135deg,#ea580c,#0f172a)',
-    title: 'Amazon Prime — Fast Free Same-Day Delivery & Deals',
-    desc: 'Shop Electronics, Home, Fashion & Stream Prime Video',
-    domain: 'www.amazon.com',
-    url: 'https://www.amazon.com/',
-    cta: 'Shop Deals ↗'
-  },
-  {
-    sponsor: 'Apple Store',
-    icon: '🍎',
-    bg: 'linear-gradient(135deg,#2563eb,#0f172a)',
-    title: 'Apple — iPhone 16 Pro, MacBook Air & iPad Pro',
-    desc: 'Trade In Your Device & Experience Apple Intelligence',
-    domain: 'www.apple.com',
-    url: 'https://www.apple.com/',
-    cta: 'Explore Apple ↗'
-  },
-  {
-    sponsor: 'Expedia Travel',
-    icon: '✈️',
-    bg: 'linear-gradient(135deg,#0284c7,#0f172a)',
-    title: 'Expedia — Flights, Hotels, Resorts & Car Rentals',
-    desc: 'Save Up to 30% When You Bundle Flights + Hotels Worldwide',
-    domain: 'www.expedia.com',
-    url: 'https://www.expedia.com/',
-    cta: 'Book Trip ↗'
-  },
-  {
-    sponsor: 'Nike Sportswear',
-    icon: '👟',
-    bg: 'linear-gradient(135deg,#dc2626,#0f172a)',
-    title: 'Nike — Air Jordan, Running Shoes & Pro Gear',
-    desc: "New Arrivals in Men's, Women's & Kids' Footwear",
-    domain: 'www.nike.com',
-    url: 'https://www.nike.com/',
-    cta: 'Shop Nike ↗'
-  },
-  {
-    sponsor: 'Tesla Motors',
-    icon: '🚗',
-    bg: 'linear-gradient(135deg,#059669,#0f172a)',
-    title: 'Tesla — Model Y, Model 3 & Cybertruck Electric',
-    desc: 'Schedule a Demo Drive & Explore Clean Solar Energy',
-    domain: 'www.tesla.com',
-    url: 'https://www.tesla.com/',
-    cta: 'Order Now ↗'
-  },
-  {
-    sponsor: 'Netflix Streaming',
-    icon: '🎬',
-    bg: 'linear-gradient(135deg,#b91c1c,#0f172a)',
-    title: 'Netflix — Watch Hit Movies, TV Series & Live Events',
-    desc: 'Stream Unlimited 4K Ultra HD Shows on Any Device',
-    domain: 'www.netflix.com',
-    url: 'https://www.netflix.com/',
-    cta: 'Watch Now ↗'
-  },
-  {
-    sponsor: 'DoorDash Delivery',
-    icon: '🍔',
-    bg: 'linear-gradient(135deg,#e11d48,#0f172a)',
-    title: 'DoorDash — Local Restaurants & Groceries Delivered',
-    desc: '$0 Delivery Fee on Your First Month with DashPass',
-    domain: 'www.doordash.com',
-    url: 'https://www.doordash.com/',
-    cta: 'Order Food ↗'
-  },
-  {
-    sponsor: 'Spotify Premium',
-    icon: '🎧',
-    bg: 'linear-gradient(135deg,#16a34a,#0f172a)',
-    title: 'Spotify Premium — Ad-Free Music, Podcasts & Books',
-    desc: 'Listen Offline with High-Fidelity Audio Everywhere',
-    domain: 'www.spotify.com',
-    url: 'https://www.spotify.com/',
-    cta: 'Listen Free ↗'
-  },
-  {
-    sponsor: 'Booking.com',
-    icon: '🏨',
-    bg: 'linear-gradient(135deg,#1d4ed8,#0f172a)',
-    title: 'Booking.com — Worldwide Hotels, Homes & Vacation Stays',
-    desc: 'Free Cancellation on Most Rooms & Genius Member Discounts',
-    domain: 'www.booking.com',
-    url: 'https://www.booking.com/',
-    cta: 'Find Stays ↗'
-  },
-  {
-    sponsor: 'Samsung Galaxy',
-    icon: '📺',
-    bg: 'linear-gradient(135deg,#4f46e5,#0f172a)',
-    title: 'Samsung — 8K Neo QLED TVs & Galaxy S25 Ultra',
-    desc: 'Save Big on Smart TVs, Appliances & Galaxy Tablets',
-    domain: 'www.samsung.com',
-    url: 'https://www.samsung.com/',
-    cta: 'Shop Samsung ↗'
-  },
-  {
-    sponsor: 'Rolex Timepieces',
-    icon: '⌚',
-    bg: 'linear-gradient(135deg,#047857,#0f172a)',
-    title: 'Rolex — Official Perpetual Swiss Luxury Watches',
-    desc: 'Explore the Submariner, Daytona & Datejust Collections',
-    domain: 'www.rolex.com',
-    url: 'https://www.rolex.com/',
-    cta: 'Discover ↗'
-  }
-];
-function syncPartnerAdCards() {
-  document.querySelectorAll('[data-adsense-card][data-ad-slot-idx]').forEach((card) => {
-    const slotIdx = Number(card.getAttribute('data-ad-slot-idx')) || 0;
-    const ad = OTHER_PEOPLES_PARTNER_ADS[(partnerAdRotOffset + slotIdx) % OTHER_PEOPLES_PARTNER_ADS.length];
-    const sponsorEl = card.querySelector('.ext-ad-sponsor');
-    const bgEl = card.querySelector('.ext-ad-bg');
-    const iconEl = card.querySelector('.ext-ad-icon');
-    const titleEl = card.querySelector('.ext-ad-title');
-    const descEl = card.querySelector('.ext-ad-desc');
-    const domainEl = card.querySelector('.ext-ad-domain');
-    const ctaEl = card.querySelector('.ext-ad-cta');
-    const linkEl = card.querySelector('.ext-ad-link');
-    if (sponsorEl) sponsorEl.textContent = ad.sponsor;
-    if (bgEl) bgEl.style.background = ad.bg;
-    if (iconEl) iconEl.textContent = ad.icon;
-    if (titleEl) titleEl.textContent = ad.title;
-    if (descEl) descEl.textContent = ad.desc;
-    if (domainEl) domainEl.textContent = ad.domain;
-    if (ctaEl) ctaEl.textContent = ad.cta;
-    if (linkEl) linkEl.href = ad.url;
-  });
-}
-let partnerAdRotOffset = 0;
-setTimeout(syncPartnerAdCards, 50);
-setInterval(() => {
-  partnerAdRotOffset = (partnerAdRotOffset + 1) % OTHER_PEOPLES_PARTNER_ADS.length;
-  syncPartnerAdCards();
-}, 6000);
 
 function renderTotalPaymentsEverywhere() {
   const stats = getTotalPaymentsStats();
@@ -7566,6 +7372,7 @@ function initEventListeners() {
   function applyCookieConsent(choice) {
     if (choice !== 'accepted_all' && choice !== 'essential_only') return;
     cookieBanner?.classList.add('hidden');
+    if (choice === 'accepted_all') initGoogleAdsenseUnit();
     if (choice === 'accepted_all') window.gtag('config', 'G-9DHB8SPQ8Z');
   }
   applyCookieConsent(savedConsent);
