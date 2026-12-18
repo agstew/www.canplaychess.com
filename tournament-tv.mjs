@@ -96,6 +96,10 @@ directory.innerHTML = `
         <strong id="tv-white"></strong>
       </div>
       <div>
+        <aside id="tv-why">
+          <strong>Why this move?</strong>
+          <p id="tv-reason"></p>
+        </aside>
         <input id="tv-timeline" type="range" aria-label="Replay position" min="0" value="0">
         <div id="tv-controls">
           <button id="tv-first" aria-label="Starting position">|◀</button>
@@ -395,6 +399,53 @@ tv('game').onchange = () => {
   }
 };
 
+function explainMove(move, position) {
+  if (!move) return 'Select a move or press Play to see what changes on the board.';
+  const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const { from, to, color, san } = move;
+  const side = color === 'w' ? 'White' : 'Black';
+  const opponent = color === 'w' ? 'b' : 'w';
+  const before = new Chess(move.before);
+  const piece = names[position.get(to).type];
+  const effects = [];
+  if (position.isCheckmate()) return `${side} plays ${san}. Checkmate! The opposing king is in check and no legal move can save it.`;
+  if (before.isCheck()) effects.push('This gets the king out of check.');
+  if (position.isCheck()) effects.push('The opposing king is in check, so the next move must deal with it.');
+  if (san.startsWith('O-O')) {
+    effects.push('Castling moves the king and rook together, bringing the rook toward the center.');
+  } else {
+    if (move.captured) effects.push(`This captures the opposing ${names[move.captured]}${move.flags.includes('e') ? ' en passant' : ''}.`);
+    if (move.promotion) effects.push(`The pawn becomes a ${piece}.`);
+    const center = ['d4', 'e4', 'd5', 'e5'];
+    const gains = [];
+    const guards = [];
+    const targets = [];
+    for (const [i, occupant] of position.board().flat().entries()) {
+      const square = 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
+      if (!position.attackers(square, color).includes(to) || before.attackers(square, color).includes(from)) continue;
+      if (occupant && occupant.type !== 'k') {
+        if (occupant.color === opponent) targets.push(occupant);
+        else if (position.isAttacked(square, opponent)) guards.push(occupant);
+      }
+      if (!occupant) gains.push(square);
+    }
+    const describe = p => `${names[p.type]} on ${p.square}`;
+    if (targets.length) {
+      effects.push(`The ${piece} now attacks the ${targets.slice(0, 2).map(describe).join(' and the ')}.`);
+    }
+    if (guards.length) effects.push(`The ${piece} adds protection to the threatened ${describe(guards[0])}.`);
+    const central = gains.filter(square => center.includes(square));
+    if (central.length) effects.push(`The ${piece} helps control the center by covering ${central.join(' and ')}.`);
+    if (move.piece === 'p' && center.includes(to)) effects.push(`The pawn claims space in the center on ${to}.`);
+    if (!effects.length && before.isAttacked(from, opponent) && !position.isAttacked(to, opponent)) {
+      effects.push(`The ${piece} leaves an attacked square for one the opponent does not attack.`);
+    }
+    if (!effects.length && gains.length) effects.push(`The ${piece} now covers ${gains.slice(0, 2).join(' and ')}.`);
+  }
+  if (!effects.length) return `${side} moves the ${piece} from ${from} to ${to}. No clear tactical reason stands out from this move alone.`;
+  return `${side} plays ${san}. ${effects.slice(0, 2).join(' ')}`;
+}
+
 function draw(index, emptyFen) {
   ply = index;
   const last = moves[ply - 1];
@@ -402,7 +453,9 @@ function draw(index, emptyFen) {
   const board = tv('board');
   const glyph = { p: '♟︎', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
   board.replaceChildren();
-  for (const [i, piece] of new Chess(fen).board().flat().entries()) {
+  const position = new Chess(fen);
+  tv('reason').textContent = explainMove(last, position);
+  for (const [i, piece] of position.board().flat().entries()) {
     const square = document.createElement('span');
     const name = 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
     square.className = (Math.floor(i / 8) + i) % 2 ? 'tv-dark' : 'tv-light';
