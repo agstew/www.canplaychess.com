@@ -1,3 +1,5 @@
+import { Chess } from '/vendor/chess.js';
+
 // Lichess broadcast paths for events with at least one completed round.
 const groups = {
   'World events': [
@@ -70,27 +72,58 @@ const groups = {
 const directory = document.getElementById('tournament-tv');
 directory.innerHTML = `
   <h2>📺 Tournament broadcasts &amp; replays</h2>
-  <a href="https://lichess.org/broadcast" target="_blank" rel="noopener noreferrer">Browse live broadcasts ↗</a>
-  <p>Choose an event to replay games by round. Boards open on Lichess in a new tab.</p>
-  <input type="search" aria-label="Search tournament replays" placeholder="Search events or years">
-  <p role="status"></p>`;
-const search = directory.querySelector('input');
-const status = directory.querySelector('[role="status"]');
+  <p>Choose an event, round and game to watch here. Game data from Lichess.</p>
+  <div id="tv-events">
+    <button id="tv-current">Current broadcasts</button>
+    <input type="search" aria-label="Search tournament replays" placeholder="Search events or years">
+    <p role="status"></p>
+  </div>
+  <div id="tv-viewer" hidden>
+    <button id="tv-back">← All events</button>
+    <h3 id="tv-title"></h3>
+    <label>Round<select id="tv-round"></select></label>
+    <label>Game<select id="tv-game"></select></label>
+    <p id="tv-status" role="status"></p>
+    <button id="tv-retry" hidden>Retry</button>
+    <div id="tv-position" hidden>
+      <div>
+        <strong id="tv-black"></strong>
+        <div id="tv-board" role="img"></div>
+        <strong id="tv-white"></strong>
+      </div>
+      <div>
+        <div id="tv-controls">
+          <button id="tv-first" aria-label="Starting position">|◀</button>
+          <button id="tv-prev" aria-label="Previous move">◀</button>
+          <button id="tv-play">Play</button>
+          <button id="tv-next" aria-label="Next move">▶</button>
+          <button id="tv-last" aria-label="Latest position">▶|</button>
+          <button id="tv-follow">Follow live</button>
+        </div>
+        <p id="tv-progress"></p>
+        <div id="tv-notation" aria-label="Move list"></div>
+      </div>
+    </div>
+  </div>`;
+const tv = id => document.getElementById(`tv-${id}`);
+const search = tv('events').querySelector('input');
+const status = tv('events').querySelector('[role="status"]');
+function eventButton(name, id) {
+  const button = document.createElement('button');
+  button.textContent = `📺 ${name}`;
+  button.onclick = () => selectEvent(name, id);
+  return button;
+}
 for (const [category, events] of Object.entries(groups)) {
   const group = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = `${category} (${events.length})`;
   const grid = document.createElement('div');
   for (const [name, path] of events) {
-    const link = document.createElement('a');
-    link.href = `https://lichess.org/broadcast/${path}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = `📺 ${name} ↗`;
-    grid.append(link);
+    grid.append(eventButton(name, path.split('/').pop()));
   }
   group.append(summary, grid);
-  directory.append(group);
+  tv('events').append(group);
 }
 
 function filterEvents() {
@@ -98,9 +131,9 @@ function filterEvents() {
   let total = 0;
   for (const group of directory.querySelectorAll('details')) {
     let matches = 0;
-    for (const link of group.querySelectorAll('a')) {
-      link.hidden = !link.textContent.toLowerCase().includes(query);
-      if (!link.hidden) matches++;
+    for (const button of group.querySelectorAll('button')) {
+      button.hidden = !button.textContent.toLowerCase().includes(query);
+      if (!button.hidden) matches++;
     }
     group.hidden = !matches;
     group.open = query ? !!matches : group === directory.querySelector('details');
@@ -110,3 +143,295 @@ function filterEvents() {
 }
 search.addEventListener('input', filterEvents);
 filterEvents();
+
+let request;
+let retryAfter = 0;
+let games = [];
+let moves = [];
+let ply = 0;
+let playback;
+let refresh;
+let following = false;
+const eventCache = new Map();
+let previousRound;
+
+function pause() {
+  clearInterval(playback);
+  playback = null;
+  tv('play').textContent = 'Play';
+}
+
+function stopFollowing() {
+  clearTimeout(refresh);
+  following = false;
+  tv('follow').textContent = 'Follow live';
+}
+
+function resetViewer() {
+  request?.abort();
+  pause();
+  stopFollowing();
+  tv('position').hidden = tv('retry').hidden = true;
+  tv('status').textContent = '';
+}
+
+async function load(path, render, retry) {
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  const timeout = setTimeout(() => controller.abort('timeout'), 30000);
+  tv('retry').hidden = true;
+  try {
+    if (Date.now() < retryAfter) throw new Error('Please wait a minute before retrying.');
+    const response = await fetch(`https://lichess.org/api/broadcast/${path}`, {
+      signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer'
+    });
+    if (response.status === 429) {
+      retryAfter = Date.now() + 60000;
+      throw new Error('Broadcast request limit reached. Please retry in a minute.');
+    }
+    if (!response.ok) throw new Error(`Broadcast unavailable (${response.status}).`);
+    const data = path.endsWith('.pgn') ? await response.text() : await response.json();
+    if (!controller.signal.aborted) render(data);
+  } catch (error) {
+    if (controller !== request || controller.signal.reason?.name === 'AbortError') return;
+    stopFollowing();
+    tv('status').textContent = controller.signal.aborted ? 'Broadcast timed out.' : `Could not load broadcast: ${error.message}`;
+    tv('retry').hidden = false;
+    tv('retry').onclick = retry;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+tv('back').onclick = () => {
+  resetViewer();
+  tv('events').hidden = false;
+  tv('viewer').hidden = true;
+  search.focus();
+};
+
+const currentList = document.createElement('div');
+tv('current').after(currentList);
+tv('current').onclick = () => {
+  const button = tv('current');
+  if (currentList.childElementCount) {
+    currentList.hidden = !currentList.hidden;
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Checking broadcasts…';
+  load('top', ({ active }) => {
+    for (const { tour } of active) currentList.append(eventButton(tour.name, tour.id));
+    status.textContent = active.length ? 'Current events include breaks between rounds.' : 'No current broadcasts.';
+  }, button.onclick).finally(() => {
+    button.disabled = false;
+    if (!tv('retry').hidden && tv('viewer').hidden) status.textContent = tv('status').textContent;
+  });
+};
+
+function selectEvent(name, id) {
+  resetViewer();
+  tv('events').hidden = true;
+  tv('viewer').hidden = false;
+  tv('title').textContent = name;
+  tv('round').replaceChildren();
+  tv('game').replaceChildren();
+  tv('status').textContent = 'Loading rounds…';
+  tv('back').focus();
+  function showRounds({ rounds }) {
+    if (!rounds?.length) throw new Error('No rounds are available yet.');
+    if (rounds.every(round => round.finished)) eventCache.set(id, { rounds });
+    tv('round').add(new Option('Choose a round', ''));
+    for (const round of rounds) {
+      const state = round.finished ? 'Replay' : round.ongoing ? 'In progress' : 'Scheduled';
+      tv('round').add(new Option(`${round.name} · ${state}`, round.id));
+    }
+    tv('status').textContent = 'Choose a round to see its games.';
+    tv('round').focus();
+  }
+  if (eventCache.has(id)) showRounds(eventCache.get(id));
+  else load(id, showRounds, () => selectEvent(name, id));
+}
+
+function readGames(pgn) {
+  return pgn.trim().split(/(?=^\[Event )/m).filter(part => part.startsWith('[Event ')).map(part => {
+    const tags = Object.fromEntries([...part.matchAll(/^\[(\w+) "(.*)"\]\r?$/gm)].map(m => [m[1], m[2]]));
+    const key = tags.GameURL || `${tags.Round}:${tags.White}:${tags.Black}`;
+    return { tags, key, part };
+  });
+}
+
+tv('round').onchange = () => {
+  resetViewer();
+  tv('game').replaceChildren();
+  const round = tv('round').value;
+  if (!round) return;
+  tv('status').textContent = 'Loading games…';
+  function showGames(rows) {
+    games = rows;
+    if (!games.length) throw new Error('No games posted for this round yet.');
+    if (games.every(g => g.tags.Result && g.tags.Result !== '*')) previousRound = { round, games };
+    tv('game').add(new Option('Choose a game', ''));
+    games.forEach(({ tags }, index) => tv('game').add(new Option(
+      `${index + 1}. ${tags.White} vs ${tags.Black}`, String(index))));
+    tv('status').textContent = `${games.length} games available.`;
+    tv('game').focus();
+  }
+  if (previousRound?.round === round) showGames(previousRound.games);
+  else load(`round/${round}.pgn`, pgn => showGames(readGames(pgn)), tv('round').onchange);
+};
+
+// chess.js assumes standard rook and king files. For a published Chess960
+// castle, move both pieces to the prescribed destination files before resuming.
+function freestyleMoves(chess, notation) {
+  const san = notation.split(/\r?\n\r?\n/).slice(1).join(' ')
+    .replace(/\d+\.+|\$\d+/g, ' ').trim().split(/\s+/);
+  const history = [];
+  for (const token of san) {
+    if (!token || ['*', '1-0', '0-1', '1/2-1/2'].includes(token)) break;
+    if (!/^O-O(-O)?[+#]?[!?]*$/.test(token)) {
+      history.push(chess.move(token));
+      continue;
+    }
+    const before = chess.fen();
+    const color = chess.turn();
+    const rank = color === 'w' ? '1' : '8';
+    const row = chess.board()[color === 'w' ? 7 : 0];
+    const king = row.findIndex(p => p?.type === 'k' && p.color === color);
+    const long = token.startsWith('O-O-O');
+    const rook = row.findIndex((p, i) => p?.type === 'r' && p.color === color && (long ? i < king : i > king));
+    if (king < 0 || rook < 0) throw new Error('Missing castling pieces');
+    const from = 'abcdefgh'[king] + rank;
+    const to = (long ? 'c' : 'g') + rank;
+    chess.remove(from);
+    chess.remove('abcdefgh'[rook] + rank);
+    chess.put({ type: 'k', color }, to);
+    chess.put({ type: 'r', color }, (long ? 'd' : 'f') + rank);
+    const fields = before.split(' ');
+    chess.load(`${chess.fen().split(' ')[0]} ${color === 'w' ? 'b' : 'w'} - - ${Number(fields[4]) + 1} ${Number(fields[5]) + (color === 'b' ? 1 : 0)}`);
+    history.push({ before, after: chess.fen(), from, to, color, san: token });
+  }
+  return history;
+}
+
+function showGame(game, latest) {
+  const chess = new Chess();
+  try {
+    // The feed can contain consecutive clock and evaluation comments.
+    const notation = game.part.replace(/\{[^}]*\}/g, ' ');
+    if (game.tags.Variant === 'Chess960') {
+      chess.load(game.tags.FEN.replace(/^(\S+ [wb]) \S+/, '$1 -'));
+      moves = freestyleMoves(chess, notation);
+    } else {
+      chess.loadPgn(notation);
+      moves = chess.history({ verbose: true });
+    }
+  } catch (error) {
+    console.error('Cannot replay broadcast notation:', error);
+    throw new Error(`Unsupported or invalid ${game.tags.Variant || 'chess'} notation. Choose another game.`);
+  }
+  const { tags } = game;
+  const finished = tags.Result && tags.Result !== '*';
+  const player = color => `${color}: ${tags[color]}${tags[color + 'Elo'] ? ` (${tags[color + 'Elo']})` : ''}`;
+  tv('white').textContent = player('White');
+  tv('black').textContent = player('Black');
+  tv('position').hidden = false;
+  tv('follow').hidden = !!finished;
+  tv('play').disabled = !moves.length;
+  if (finished) stopFollowing();
+  tv('status').textContent = finished ? `Final result: ${tags.Result}` :
+    following ? 'Following the broadcast · updates every 30 seconds' : 'Game not marked finished.';
+  tv('notation').replaceChildren(...moves.map((move, i) => {
+    const button = document.createElement('button');
+    button.textContent = `${move.before.split(' ')[5]}${move.color === 'w' ? '.' : '…'} ${move.san}`;
+    button.onclick = () => seek(i + 1);
+    return button;
+  }));
+  draw(latest ? moves.length : 0, chess.fen());
+}
+
+tv('game').onchange = () => {
+  resetViewer();
+  if (!tv('game').value) return;
+  try {
+    const game = games[Number(tv('game').value)];
+    showGame(game, game.tags.Result === '*');
+  } catch (error) {
+    tv('status').textContent = error.message;
+  }
+};
+
+function draw(index, emptyFen) {
+  ply = index;
+  const last = moves[ply - 1];
+  const fen = last?.after || moves[0]?.before || emptyFen;
+  const board = tv('board');
+  const glyph = { p: '♟︎', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+  board.replaceChildren();
+  for (const [i, piece] of new Chess(fen).board().flat().entries()) {
+    const square = document.createElement('span');
+    const name = 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
+    square.className = (Math.floor(i / 8) + i) % 2 ? 'tv-dark' : 'tv-light';
+    if (name === last?.from || name === last?.to) square.classList.add('tv-highlight');
+    if (piece) {
+      square.textContent = glyph[piece.type];
+      if (piece.color === 'w') square.classList.add('tv-white');
+    }
+    board.append(square);
+  }
+  const progress = `${ply} / ${moves.length} · ${last?.san || 'Starting position'}`;
+  board.setAttribute('aria-label', `Chessboard: ${progress}`);
+  tv('progress').textContent = progress;
+  tv('first').disabled = tv('prev').disabled = !ply;
+  tv('next').disabled = tv('last').disabled = ply === moves.length;
+  const list = tv('notation');
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const selected = list.children[ply - 1];
+  selected?.setAttribute('aria-current', 'step');
+  list.scrollTop = selected ? selected.offsetTop - list.clientHeight / 2 : 0;
+  if (ply === moves.length) pause();
+}
+
+function seek(index) {
+  pause();
+  if (following) {
+    request?.abort();
+    stopFollowing();
+    tv('status').textContent = 'Live updates paused.';
+  }
+  draw(index);
+}
+tv('first').onclick = () => seek(0);
+tv('prev').onclick = () => seek(ply - 1);
+tv('next').onclick = () => seek(ply + 1);
+tv('last').onclick = () => seek(moves.length);
+tv('play').onclick = () => {
+  if (playback) return pause();
+  seek(ply === moves.length ? 0 : ply);
+  tv('play').textContent = 'Pause';
+  playback = setInterval(() => draw(ply + 1), 1100);
+};
+
+function updateLive() {
+  const game = games[Number(tv('game').value)];
+  load(`round/${tv('round').value}.pgn`, pgn => {
+    const next = readGames(pgn).find(g => g.key === game.key);
+    if (!next) throw new Error('The selected board is no longer listed.');
+    showGame(next, true);
+    games[Number(tv('game').value)] = next;
+    if (following) refresh = setTimeout(updateLive, 30000);
+  }, tv('follow').onclick);
+}
+tv('follow').onclick = () => {
+  if (following) return seek(ply);
+  pause();
+  following = true;
+  tv('follow').textContent = 'Stop following';
+  updateLive();
+};
+
+const panel = directory.closest('.view, #watch');
+new MutationObserver(() => {
+  if (panel.hidden && (following || playback)) seek(ply);
+}).observe(panel, { attributes: true, attributeFilter: ['hidden'] });

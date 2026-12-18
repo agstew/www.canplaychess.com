@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217tv3';
+      var LATEST_VER = '20261217viewer1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -138,8 +138,8 @@
   <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
   <link rel="modulepreload" href="./app.js?v=20261217tv3" />
   <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
-  <link rel="stylesheet" href="./tournament-tv.css" />
-  <script type="module" src="./tournament-tv.mjs"></script>
+  <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer1" />
+  <script type="module" src="./tournament-tv.mjs?v=20261217viewer1"></script>
   <style>
 body {
   background-color: #0b1120 !important;
@@ -1824,6 +1824,7 @@ body:not(.is-admin) .admin-only {
 
     <!-- TAB: TOURNAMENTS & TV -->
     <section id="tab-tournaments" class="tab-panel view" data-view="tournaments" hidden>
+      <div id="tournament-tv"></div>
       <div class="panel full-panel auth-only">
         <!-- CanPlayChess Club ID & Rating Certificate Card -->
         <div class="fide-rating-box" id="fideApplicationSection">
@@ -2003,7 +2004,6 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
-        <div id="tournament-tv"></div>
       </div>
       <div class="panel full-panel auth-only">
         <!-- 📢 Sponsored Ad inside FIDE Tournaments & Official FIDE Advertising Submission -->
