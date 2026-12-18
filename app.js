@@ -3159,10 +3159,7 @@ function navigateTo(viewName, updateHash = true) {
     authCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  if (viewName === 'home') {
-    document.getElementById('homeAuthCard').classList.add('hidden');
-    document.querySelector('.home-hero').classList.remove('with-auth-open');
-  } else {
+  if (viewName === 'home' || viewName === 'tournaments') {
     setTimeout(() => initGoogleAdsenseUnit(), 40);
   }
   if (viewName === 'players') {
@@ -3583,6 +3580,10 @@ function updateAuthUI({ keepHome = false } = {}) {
         ? currentHashView
         : 'home';
     navigateTo(guestTargetView, false);
+    if (guestTargetView === 'home' || guestTargetView === 'auth') {
+      document.getElementById('homeAuthCard')?.classList.remove('hidden');
+      document.querySelector('.home-hero')?.classList.add('with-auth-open');
+    }
 
     if (tabBtnAdmin) {
       tabBtnAdmin.classList.add('hidden');

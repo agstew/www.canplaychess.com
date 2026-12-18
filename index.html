@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217home1';
+      var LATEST_VER = '20261217home2';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -130,9 +130,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=20261217home1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217home1" />
-  <link rel="stylesheet" href="./styles.css?v=20261217home1" />
+  <link rel="preload" href="./styles.css?v=20261217tv3" as="style" />
+  <link rel="modulepreload" href="./app.js?v=20261217ads1" />
+  <link rel="stylesheet" href="./styles.css?v=20261217tv3" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261217ads1"></script>
   <style>
@@ -565,7 +565,7 @@ body:not(.is-admin) .admin-only {
 
     <!-- 1. LANDING / AUTH VIEW -->
     <section id="authGateScreen" class="view active home-page" data-view="home">
-      <div class="home-hero" aria-label="Welcome &amp; Registration">
+      <div class="home-hero with-auth-open" aria-label="Welcome &amp; Registration">
         <div class="home-hero-content">
           <span class="hero-badge"><svg class="brand-pawn-white-svg" viewBox="0 0 45 45" width="26" height="26" aria-hidden="true" style="vertical-align:-5px;margin-right:0.2rem;"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg> Welcome to Can Play Chess</span>
           <h1 class="hero-headline">Play chess against Stockfish</h1>
@@ -587,10 +587,39 @@ body:not(.is-admin) .admin-only {
             <div class="home-game-links">
               <span>57 seconds &middot; On-screen explanations</span>
             </div>
+            <details>
+              <summary>Read the moves and solution</summary>
+              <p>1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#</p>
+              <p>Black takes the queen on d1. White checks with the bishop on f7, forcing the king to e7. The knight from c3 jumps to d5 for checkmate.</p>
+            </details>
           </figure>
+
+          <div class="home-features-grid">
+            <div class="home-feature-card">
+              <strong>Practice a position</strong>
+              <p>Set up the board in the <a href="#practice" data-route="practice">Position Trainer</a> and try different moves without changing your rating.</p>
+            </div>
+            <div class="home-feature-card">
+              <strong>Learn move by move</strong>
+              <p>Follow a grandmaster game or explore Stockfish suggestions. Look for Chess Lessons in Player Admin on eligible yearly plans.</p>
+            </div>
+            <div class="home-feature-card">
+              <strong>Make it yours</strong>
+              <p>Add a profile picture and customize the board in <a href="#player-admin" data-route="player-admin">Player Admin</a>. Pictures stay in this browser.</p>
+            </div>
+            <div class="home-feature-card">
+              <strong>Play Online</strong>
+              <p>The <a href="#players" data-route="players">waiting list</a> is local to this browser. It does not match you with players on other devices.</p>
+            </div>
+          </div>
+          <details class="home-pricing">
+            <summary>Membership prices</summary>
+            <p>Free registration includes ads. Inside Arena costs $4.99 monthly or $39 yearly. No-Ads VIP costs $7.99 monthly or $59 yearly.</p>
+            <a href="#plans" data-route="plans">Compare memberships</a>
+          </details>
       </div>
 
-      <div class="auth-gate-card hidden" id="homeAuthCard">
+      <div class="auth-gate-card" id="homeAuthCard">
         <div class="can-play-chess-auth-header">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
             <span class="can-play-chess-kicker">This browser only</span>
@@ -687,6 +716,29 @@ body:not(.is-admin) .admin-only {
         </p>
       </div>
 
+      <!-- Official Google AdSense Unit + One Ad on the Home Page -->
+      <aside id="homeAdBannerBar" class="google-ads-right-stack ad-slot" aria-label="Sponsored Advertisement" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="google-adsense-unit-card" data-adsense-card data-ad-slot-idx="0">
+          <div class="google-adsense-topbar">
+            <span class="google-adsense-badge">Sponsored • <strong class="ext-ad-sponsor">NBA • LA Lakers</strong></span>
+            <span class="google-adsense-choices">Ad #1</span>
+          </div>
+          <!-- Ad_1 -->
+          <ins class="adsbygoogle"
+               style="display:block"
+               data-ad-client="ca-pub-9780378328307996"
+               data-ad-slot="8678438813"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+          <a href="https://www.nba.com/lakers" target="_blank" rel="noopener noreferrer" class="google-adsense-fallback-body ext-ad-link" style="text-align:center;align-items:center;">
+            <div class="google-adsense-visual ext-ad-bg" style="background:linear-gradient(135deg,#552583,#fdb927);"><span class="ext-ad-icon">🏀</span></div>
+            <div class="google-adsense-title ext-ad-title">Los Angeles Lakers — Official NBA Tickets &amp; Gear</div>
+            <div class="google-adsense-desc ext-ad-desc">Watch Live NBA Games, Schedule, Scores &amp; Official Team Store</div>
+            <div class="google-adsense-url ext-ad-domain">www.nba.com/lakers</div>
+            <span class="google-adsense-cta ext-ad-cta">View Schedule ↗</span>
+          </a>
+        </div>
+      </aside>
       </div>
     </section>
 
@@ -2825,6 +2877,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217home1"></script>
+  <script type="module" src="./app.js?v=20261217ads1"></script>
 </body>
 </html>
