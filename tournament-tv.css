@@ -1,3 +1,89 @@
+#tab-tournaments {
+  max-width: 1060px;
+  margin-inline: auto;
+  text-align: center;
+}
+#tab-tournaments :is(.panel-header-flex, .fide-rating-box, .fide-rate-form,
+  .fide-external-links, .fide-video-header, .fide-video-channel-btns,
+  .fide-replay-controls, .tournament-actions, .tournament-card-header) {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+#tab-tournaments .fide-video-grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 800px;
+  margin-inline: auto;
+}
+#tab-tournaments :is(.fide-replay-header, #fideRatedTournamentsSection) > div:first-child {
+  justify-content: center !important;
+}
+#tab-tournaments :is(.fide-rate-form, .data-table) :is(label, input, select, th, td) {
+  text-align: center;
+}
+#tab-tournaments .table-wrapper { overflow-x: auto; }
+#tab-tournaments .data-table { margin-inline: auto; }
+#tab-tournaments #tv-events > div { justify-content: center; }
+#tab-tournaments #tv-events button, #tab-tournaments #tv-events input { text-align: center; }
+#tab-tournaments #tv-current { display: block; margin-inline: auto; }
+#tab-tournaments #tv-events input { display: block; margin-inline: auto; }
+#tab-tournaments #tv-events details > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#tab-tournaments #tv-events details button { flex: 0 1 235px; min-height: 3.4rem; }
+#tab-tournaments #tournament-tv {
+  background: linear-gradient(165deg, #163b4c, #101e33 45%);
+  padding: clamp(.75rem, 3vw, 2rem);
+  border-radius: 1.25rem;
+}
+#tab-tournaments #tournament-tv h2 { font-size: clamp(1.25rem, 3vw, 1.85rem); }
+#tournament-tv #tv-current { padding: .8rem 1.4rem; border-radius: 2rem; font-weight: 700; }
+#tv-events #tv-tools {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  max-width: 46rem;
+  margin: 1rem auto;
+}
+#tournament-tv #tv-tools input {
+  flex: 1 1 15rem;
+  min-width: 0;
+  border: 1px solid #50718a;
+  background: #0d1c30;
+  color: white;
+  border-radius: .6rem;
+}
+#tv-tools input::placeholder { color: #bad1e3; }
+#tv-events > p { color: #99f6e4; font-weight: 600; }
+#tournament-tv #tv-events summary {
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+  padding: .9rem 2rem;
+  border-radius: .7rem;
+  border: 1px solid #35536b;
+  font-weight: 650;
+  background: #1a3047;
+}
+#tv-events summary::-webkit-details-marker { display: none; }
+#tv-events summary::after { content: '+'; position: absolute; right: 1rem; }
+#tv-events details[open] summary::after { content: '−'; }
+#tournament-tv #tv-events details[open] summary { border-color: #59cabc; background: #154451; }
+#tv-events summary span {
+  display: inline-block;
+  background: #102237;
+  color: #99f6e4;
+  border-radius: 1rem;
+  padding: .15rem .55rem;
+  font-size: .8rem;
+}
+#tab-tournaments .data-table th { position: sticky; top: 0; z-index: 1; }
+#tab-tournaments .data-table tbody tr:nth-child(even) { background: #ffffff08; }
+#tab-tournaments .data-table tbody tr:hover { background: #38bdf81a; }
+
 #tournament-tv {
   background: #122338;
   color: #d5e4f1;
@@ -31,7 +117,7 @@
   background: #0f766e;
 }
 #tv-current { margin: 0 .5rem .6rem 0; }
-#tv-events > div:not(:empty) {
+#tv-current + div:not(:empty) {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem;

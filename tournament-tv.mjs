@@ -75,7 +75,11 @@ directory.innerHTML = `
   <p>Choose an event, round and game to watch here. Game data from Lichess.</p>
   <div id="tv-events">
     <button id="tv-current">Current broadcasts</button>
-    <input type="search" aria-label="Search tournament replays" placeholder="Search events or years">
+    <div id="tv-tools">
+      <input type="search" aria-label="Search tournament replays" placeholder="Search events or years">
+      <button id="tv-expand">Expand all</button>
+      <button id="tv-clear" hidden>Clear search</button>
+    </div>
     <p role="status"></p>
   </div>
   <div id="tv-viewer" hidden>
@@ -118,14 +122,30 @@ function eventButton(name, id) {
 for (const [category, events] of Object.entries(groups)) {
   const group = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = `${category} (${events.length})`;
+  const count = document.createElement('span');
+  summary.append(category, ' ', count);
   const grid = document.createElement('div');
   for (const [name, path] of events) {
     grid.append(eventButton(name, path.split('/').pop()));
   }
   group.append(summary, grid);
+  group.ontoggle = updateExpandButton;
   tv('events').append(group);
 }
+
+function updateExpandButton() {
+  tv('expand').textContent = directory.querySelector('details:not([hidden]):not([open])')
+    ? 'Expand all' : 'Collapse all';
+}
+tv('expand').onclick = () => {
+  const expand = !!directory.querySelector('details:not([hidden]):not([open])');
+  for (const group of directory.querySelectorAll('details:not([hidden])')) group.open = expand;
+};
+tv('clear').onclick = () => {
+  search.value = '';
+  filterEvents();
+  search.focus();
+};
 
 function filterEvents() {
   const query = search.value.trim().toLowerCase().replaceAll("'", '’');
@@ -137,9 +157,13 @@ function filterEvents() {
       if (!button.hidden) matches++;
     }
     group.hidden = !matches;
+    group.querySelector('summary span').textContent = matches;
     group.open = query ? !!matches : group === directory.querySelector('details');
     total += matches;
   }
+  tv('clear').hidden = !query;
+  tv('expand').hidden = !total;
+  updateExpandButton();
   status.textContent = total ? `${total} ${total === 1 ? 'event' : 'events'}` : 'No matches. Try another name or year.';
 }
 search.addEventListener('input', filterEvents);
