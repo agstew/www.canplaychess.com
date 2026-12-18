@@ -13,7 +13,7 @@
   </script>
   <script>
     (function() {
-      var LATEST_VER = '20261217home1';
+      var LATEST_VER = '20261217facetime1';
       try {
         var url = new URL(window.location.href);
         if (url.hostname === 'www.canplaychess.com') {
@@ -136,7 +136,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261217home1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261217home1" />
+  <link rel="modulepreload" href="./app.js?v=20261217facetime1" />
   <link rel="stylesheet" href="./styles.css?v=20261217home1" />
   <style>
 body {
@@ -2490,6 +2490,15 @@ body:not(.is-admin) .admin-only {
           <button type="button" class="btn btn-primary" data-route="auth">Sign In / Register</button>
         </div>
         <div id="playerAdminContent" class="player-admin-account-only">
+        <form id="paFaceTimeForm" class="panel" style="margin-bottom:1rem;" autocomplete="off" data-clarity-mask="true">
+          <h3>FaceTime with another player</h3>
+          <p class="text-muted" id="paFaceTimeHelp">In FaceTime, choose Create Link and share it privately with your opponent. If you received a link, paste it below. The host may need to let you in.</p>
+          <div class="player-admin-tool-actions">
+            <label for="paFaceTimeLink">FaceTime invitation link</label>
+            <input id="paFaceTimeLink" class="input-text" style="flex:1;min-width:min(100%,220px);margin:0;" type="url" placeholder="https://facetime.apple.com/join#…" aria-describedby="paFaceTimeHelp" required spellcheck="false" />
+            <button class="btn btn-primary" type="submit">Join FaceTime</button>
+          </div>
+        </form>
         <section class="panel" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;" aria-labelledby="paPictureTitle">
           <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;background:#0f172a;border:2px solid #38bdf8;text-align:center;line-height:92px;font-size:3rem;">
             <button type="button" id="paPicturePlaceholder" aria-label="Choose profile picture" title="Choose profile picture" onclick="document.getElementById('paPictureChoose').click()" style="width:100%;height:100%;padding:0;border:0;border-radius:50%;background:transparent;color:#7dd3fc;cursor:pointer;vertical-align:top;outline-offset:-5px;">
@@ -2854,6 +2863,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261217home1"></script>
+  <script type="module" src="./app.js?v=20261217facetime1"></script>
 </body>
 </html>

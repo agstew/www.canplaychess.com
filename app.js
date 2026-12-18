@@ -3142,6 +3142,9 @@ function navigateTo(viewName, updateHash = true) {
   });
 
   const previousView = AppState.currentView;
+  if (previousView === 'player-admin' && viewName !== 'player-admin') {
+    document.getElementById('paFaceTimeForm').reset();
+  }
   if (previousView === 'learn' && viewName !== 'learn') stopLearningGame();
   AppState.currentView = viewName;
   if (updateHash && !window.location.hash.includes('google')) {
@@ -9391,6 +9394,20 @@ function initEventListeners() {
     } catch (err) {
       // ignore
     }
+  });
+
+  const faceTimeLink = document.getElementById('paFaceTimeLink');
+  faceTimeLink.addEventListener('input', () => faceTimeLink.setCustomValidity(''));
+  document.getElementById('paFaceTimeForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const invite = faceTimeLink.value.trim();
+    if (!/^https:\/\/facetime\.apple\.com\/join#\S+$/.test(invite)) {
+      faceTimeLink.setCustomValidity('Paste the complete invitation link from FaceTime, starting with https://facetime.apple.com/join#');
+      faceTimeLink.reportValidity();
+      return;
+    }
+    window.open(invite, '_blank', 'noopener,noreferrer');
+    faceTimeLink.value = '';
   });
 
   document.getElementById('paSaveToMongoBtn')?.addEventListener('click', () => {
