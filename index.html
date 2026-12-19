@@ -135,6 +135,7 @@
   <link rel="stylesheet" href="./styles.css?v=20261218home1" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
+  <script type="module" src="./playing-now.mjs?v=20261218playingnow2"></script>
   <link rel="stylesheet" href="./broadcast-calendar.css" />
   <script type="module" src="./broadcast-calendar.mjs"></script>
   <link rel="stylesheet" href="./board-call.css?v=20261217call1" />
@@ -2447,6 +2448,12 @@ body:not(.is-admin) .admin-only {
         <p>Open the online board to find an opponent, watch games, or invite a friend. The board opens on a separate page and uses its own guest profile.</p>
         <p>Choose a time control and click Find Game, or click Go beside a waiting player. Keep the board open while you wait.</p>
         <a class="btn btn-primary" href="https://chess-matchmaking-production.up.railway.app/">Open Online Board</a>
+        <p id="playingNowStatus" role="status">Loading players and games…</p>
+        <h3>Waiting for a game</h3>
+        <ul id="playingNowWaiting"></ul>
+        <h3>Games in progress</h3>
+        <ul id="playingNowGames"></ul>
+        <p>Up to 50 entries are shown in each list. Private games are not listed.</p>
       </div>
     </section>
 
