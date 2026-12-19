@@ -12,11 +12,13 @@ function renderList(list, entries, action, emptyMessage) {
       throw new Error('The board returned an invalid game.');
     }
     const row = document.createElement('li');
-    const description = action === 'join' ? entry.player : `${entry.white} vs ${entry.black}`;
+    const description = action === 'join'
+      ? `${entry.player}${entry.profileName ? ' (unverified)' : ''}`
+      : `${entry.white} vs ${entry.black}`;
     row.append(document.createTextNode(`${description} · ${entry.timeControl} · ${entry.rated ? 'Rated' : 'Casual'} `));
     const link = document.createElement('a');
     link.className = 'btn btn-secondary';
-    link.href = `${boardUrl}#${action}=${entry.id}`;
+    link.href = window.onlineBoardUrl(action, entry.id);
     link.textContent = action === 'join' ? 'Go' : 'Watch';
     row.append(link);
     return row;
@@ -53,6 +55,7 @@ window.addEventListener('cpc:react-nav-sync', () => {
   clearTimeout(timer);
   generation++;
   if (!view.hidden) {
+    document.getElementById('playingNowOpenBoard').href = window.onlineBoardUrl();
     status.textContent = 'Loading players and games…';
     refresh();
   }

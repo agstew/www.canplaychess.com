@@ -3067,6 +3067,13 @@ function startTeachingGame() {
 
 const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'playing-now', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 let pendingSignInRoute = null;
+window.onlineBoardUrl = (action, id) => {
+  const fragment = new URLSearchParams();
+  if (action && id) fragment.set(action, id);
+  if (AppState.user?.username) fragment.set('profile', AppState.user.username);
+  const query = fragment.toString();
+  return `https://chess-matchmaking-production.up.railway.app/${query ? `#${query}` : ''}`;
+};
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
@@ -3100,7 +3107,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = 'players';
   }
   if (viewName === 'players') {
-    window.location.assign('https://chess-matchmaking-production.up.railway.app/');
+    window.location.assign(window.onlineBoardUrl());
     return;
   }
   if (viewName === 'learn' && !canUseLearning(AppState.user)) {
