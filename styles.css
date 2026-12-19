@@ -2426,6 +2426,118 @@ ins.adsbygoogle[data-ad-status="filled"] + .google-adsense-fallback-body {
   line-height: 1.4;
 }
 
+.home-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #477f69;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #102d26 0%, #142e31 65%, #1f3a38 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+}
+
+.home-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 48%;
+  z-index: -1;
+  opacity: 0.16;
+  background: conic-gradient(#93bb9e 25%, transparent 0 50%, #93bb9e 0 75%, transparent 0)
+    0 0 / 64px 64px;
+  mask-image: linear-gradient(to right, transparent, #000);
+}
+
+.home-intro-piece {
+  position: absolute;
+  right: 0.3rem;
+  bottom: -3rem;
+  z-index: -1;
+  color: rgba(215, 237, 215, 0.12);
+  font-size: clamp(9rem, 24vw, 16rem);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.home-intro .hero-badge {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #b7e9c8;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-intro .hero-headline {
+  max-width: 13ch;
+  font-size: clamp(2.1rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.home-intro .hero-description {
+  max-width: 34rem;
+  margin-bottom: 1.1rem;
+  color: #d7e8df;
+}
+
+.home-intro .landing-cta-bar {
+  margin-bottom: 0.85rem;
+}
+
+.home-rating-note {
+  margin: 0;
+  color: #c1d5ca;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.home-page .home-feature-card {
+  padding: 1.1rem;
+  border-color: #31574e;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #142d2d, #101f27);
+}
+
+.home-page .home-feature-online {
+  grid-column: 1 / -1;
+  border-color: #71ac80;
+  background: linear-gradient(120deg, #214a36, #152e30);
+}
+
+.home-feature-kicker {
+  color: #b9dcae;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.home-page .home-feature-card strong {
+  font-size: 1.08rem;
+}
+
+.home-page .home-feature-card p {
+  color: #d2e0d9;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.home-page .home-game,
+.home-page .home-pricing {
+  border-color: #31574e;
+  background: #10272a;
+}
+
+@media (max-width: 480px) {
+  .home-intro .landing-cta-bar .btn {
+    flex: 1 1 100%;
+  }
+}
+
 .home-leaderboard-preview {
   padding: 1rem;
 }
