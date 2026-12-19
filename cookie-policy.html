@@ -83,6 +83,7 @@
         <li><strong>Essential Authentication &amp; Security Cookies:</strong> Used to verify registered accounts, maintain your active login session, and enforce our strict registration gate.</li>
         <li><strong>Game Preferences &amp; MongoDB Sync Storage:</strong> Saves your preferred time control (<code>15 | 10</code>, <code>10 mins</code>), board theme (<code>Emerald Grandmaster</code>), and FIDE ID certificate details.</li>
         <li><strong>Advertisements:</strong> Guests and ad-supported members may see rotating promotional cards. We request Google AdSense ads only after you accept all cookies. Essential Only keeps local promotional cards without requesting AdSense. No-Ads plans hide both.</li>
+        <li><strong>Online count:</strong> The site and online board use a randomly generated browser identifier in local storage and send it to our online game service every 30 seconds to estimate active browsers. The service stores a hash and an expiry time, and removes expired records. The identifier changes after at least 90 seconds of inactivity; its last value remains in your browser until replaced or you clear site data. Each site address has separate storage, so moving between them can briefly count the same browser twice.</li>
       </ul>
 
       <h3 style="color:#fbbf24;margin:1.1rem 0 0.4rem;">Optional board video calls</h3>
@@ -101,6 +102,7 @@
   </main>
 
   <script type="module" src="./site-ads.mjs?v=20261218ads2"></script>
+  <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs"></script>
   <footer class="home-footer">
     <span>&copy; 2026 <strong>www.canplaychess.com</strong> — Can Play Chess • <a href="./terms-of-use.html" class="footer-legal-link">Terms of Use</a> • <a href="./fair-play-policy.html" class="footer-legal-link">Fair Play Policy</a> • <a href="./cookie-policy.html" class="footer-legal-link">Cookie Policy</a></span>
   </footer>

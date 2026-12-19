@@ -574,6 +574,7 @@ body:not(.is-admin) .admin-only {
           <div class="home-intro">
             <span class="home-intro-piece" aria-hidden="true">&#9822;</span>
             <span class="hero-badge">Can Play Chess &middot; Your move</span>
+            <p class="home-rating-note"><span id="onlineBrowserCount" role="status">Browsers online: loading</span> &middot; <a href="./cookie-policy.html">How this count works</a></p>
             <h1 class="hero-headline">Every game starts with a move.</h1>
             <p class="hero-description">Challenge another player, take on Stockfish, or sharpen your skills one position at a time.</p>
             <div class="landing-cta-bar" id="landingCtaBar">
@@ -2953,5 +2954,6 @@ body:not(.is-admin) .admin-only {
     }
   </script>
   <script type="module" src="./app.js?v=20261218ads2"></script>
+  <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs" onerror="document.getElementById('onlineBrowserCount').textContent='Browsers online: unavailable'"></script>
 </body>
 </html>
