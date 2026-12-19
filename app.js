@@ -3065,7 +3065,7 @@ function startTeachingGame() {
   });
 }
 
-const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'playing-now', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 let pendingSignInRoute = null;
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
@@ -3241,6 +3241,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnArena', route: 'arena', label: '♞ Play Arena' },
   { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
+  { id: 'tabBtnPlayingNow', route: 'playing-now', label: '♟️ Playing Now' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },

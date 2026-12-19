@@ -131,7 +131,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261218home1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261218ads2" />
+  <link rel="modulepreload" href="./app.js?v=20261218playingnow1" />
   <link rel="stylesheet" href="./styles.css?v=20261218home1" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
@@ -530,6 +530,7 @@ body:not(.is-admin) .admin-only {
       <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">&#9822; Play Arena</a>
       <a href="#play-ai" class="nav-tab" data-route="play-ai" data-tab="play-ai" id="tabBtnPlayAi" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('play-ai',true);}">🤖 Play AI</a>
       <a href="#players" class="nav-tab" data-route="players" data-tab="players" id="tabBtnPlayers" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('players',true);}">🌐 Play Online</a>
+      <a href="#playing-now" class="nav-tab" data-route="playing-now" data-tab="playing-now" id="tabBtnPlayingNow" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('playing-now',true);}">♟️ Playing Now</a>
       <a href="#leaderboard" class="nav-tab" data-route="leaderboard" data-tab="leaderboard" id="tabBtnLeaderboard" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('leaderboard',true);}">🏆 Leaderboard</a>
       <a href="#plans" class="nav-tab" data-route="plans" data-tab="plans" id="tabBtnPlans" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('plans',true);}">💳 Membership</a>
       <a href="#tournaments" class="nav-tab" data-route="tournaments" data-tab="tournaments" id="tabBtnTournaments" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('tournaments',true);}">🏛️ Tournaments &amp; TV</a>
@@ -2440,6 +2441,15 @@ body:not(.is-admin) .admin-only {
     </section>
 
     <!-- 5B. PLAY ONLINE PEOPLE DIRECTORY PAGE & BOX (15 + 10 • 10 min • 30 min) -->
+    <section id="tab-playing-now" class="tab-panel view" data-view="playing-now" hidden>
+      <div class="panel">
+        <h2>♟️ Playing Now</h2>
+        <p>Open the online board to find an opponent, watch games, or invite a friend. The board opens on a separate page and uses its own guest profile.</p>
+        <p>Choose a time control and click Find Game, or click Go beside a waiting player. Keep the board open while you wait.</p>
+        <a class="btn btn-primary" href="https://chess-matchmaking-production.up.railway.app/">Open Online Board</a>
+      </div>
+    </section>
+
     <section id="tab-players" class="tab-panel view" data-view="players" hidden>
       <div class="panel full-panel">
         <header class="queue-header">
@@ -2964,7 +2974,7 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261218ads2"></script>
+  <script type="module" src="./app.js?v=20261218playingnow1"></script>
   <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs" onerror="document.getElementById('onlineBrowserCount').textContent='Browsers online: unavailable'"></script>
 </body>
 </html>
