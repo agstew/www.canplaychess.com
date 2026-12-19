@@ -3066,17 +3066,14 @@ function startTeachingGame() {
 }
 
 const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
+let pendingSignInRoute = null;
 
 // 1. Clean View Switcher (Switches cleanly across all Navbar tabs!)
 function navigateTo(viewName, updateHash = true) {
-  if (['players', 'online', 'play-area'].includes(viewName)) {
-    window.location.assign('https://chess-matchmaking-production.up.railway.app/');
-    return;
-  }
   if (viewName === 'board') {
     viewName = 'arena';
   }
-  if (viewName === 'online') {
+  if (viewName === 'online' || viewName === 'play-area') {
     viewName = 'players';
   }
   if (viewName === 'history') {
@@ -3086,10 +3083,13 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'arena', 'board', 'plans', 'players', 'tournaments'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
   if (signInRequired) {
+    pendingSignInRoute = viewName;
     viewName = 'auth';
     updateHash = true;
+  } else if (viewName === 'home') {
+    pendingSignInRoute = null;
   }
   if (signInRequired) {
     document.getElementById('authRequiredNotice')?.classList.remove('hidden');
@@ -3098,6 +3098,10 @@ function navigateTo(viewName, updateHash = true) {
   }
   if (AppState.user && viewName === 'auth') {
     viewName = 'players';
+  }
+  if (viewName === 'players') {
+    window.location.assign('https://chess-matchmaking-production.up.railway.app/');
+    return;
   }
   if (viewName === 'learn' && !canUseLearning(AppState.user)) {
     viewName = 'player-admin';
@@ -3234,7 +3238,7 @@ window.navigateToRoute = navigateToRoute;
 // React 18 Navbar & View Switcher Component
 // =========================================================
 const REACT_NAV_ITEMS = [
-  { id: 'tabBtnArena', route: 'arena', label: 'Play Arena' },
+  { id: 'tabBtnArena', route: 'arena', label: '♞ Play Arena' },
   { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
@@ -6764,8 +6768,10 @@ function initEventListeners() {
         method: 'POST',
         body: JSON.stringify({ provider: document.getElementById('previousProfile').value, username: customName, customName })
       });
+      const destination = pendingSignInRoute || 'player-admin';
+      pendingSignInRoute = null;
       setSession(data.token, data.user);
-      navigateTo('player-admin');
+      navigateTo(destination);
     } catch (err) {
       if (authErrorBox) {
         authErrorBox.textContent = err.message;
@@ -7467,8 +7473,10 @@ function initEventListeners() {
         method: 'POST',
         body: JSON.stringify({ identifier, password, fideId })
       });
+      const destination = pendingSignInRoute || 'player-admin';
+      pendingSignInRoute = null;
       setSession(data.token, data.user);
-      navigateTo('player-admin');
+      navigateTo(destination);
       appendChatSystemMessage(`🏛️ ${data.message}`);
     } catch (err) {
       authErrorBox.textContent = err.message;
@@ -7489,7 +7497,10 @@ function initEventListeners() {
         method: 'POST',
         body: JSON.stringify({ username, email, password, plan, fideId })
       });
+      const destination = pendingSignInRoute;
+      pendingSignInRoute = null;
       setSession(data.token, data.user);
+      if (destination) navigateTo(destination);
       const fideMsg = data.user.fideVerified
         ? `Verified FIDE Rated (#${data.user.fideId} — ${data.user.rating} ELO)`
         : `Not FIDE Rated (Starting at ${data.user.rating} ELO)`;

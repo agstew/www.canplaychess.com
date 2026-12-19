@@ -131,7 +131,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=20261218home1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261218match1" />
+  <link rel="modulepreload" href="./app.js?v=20261218gate1" />
   <link rel="stylesheet" href="./styles.css?v=20261218home1" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
@@ -527,7 +527,7 @@ body:not(.is-admin) .admin-only {
     <a href="https://canplaychess.com/" id="appBrandLogo" class="hidden" hidden></a>
 
     <nav class="nav-links nav-tabs" aria-label="Main Navigation">
-      <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">Play Arena</a>
+      <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">&#9822; Play Arena</a>
       <a href="#play-ai" class="nav-tab" data-route="play-ai" data-tab="play-ai" id="tabBtnPlayAi" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('play-ai',true);}">🤖 Play AI</a>
       <a href="#players" class="nav-tab" data-route="players" data-tab="players" id="tabBtnPlayers" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('players',true);}">🌐 Play Online</a>
       <a href="#leaderboard" class="nav-tab" data-route="leaderboard" data-tab="leaderboard" id="tabBtnLeaderboard" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('leaderboard',true);}">🏆 Leaderboard</a>
@@ -588,7 +588,7 @@ body:not(.is-admin) .admin-only {
             <div class="home-feature-card home-feature-online">
               <span class="home-feature-kicker">01 &middot; Face an opponent</span>
               <strong>Play a person online</strong>
-              <p>Open the <a href="#players" data-route="players">online board</a> on its separate page and join as a guest. One player selects a time and clicks Find Game; the other clicks Go beside their name within 30 seconds. Guest names are separate from your site profile.</p>
+              <p>Open or create a site profile, then visit the <a href="#players" data-route="players">online board</a> on its separate page. You will join that board as a guest. One player selects a time and clicks Find Game; the other clicks Go beside their name within 30 seconds. Guest names are separate from your site profile.</p>
             </div>
             <div class="home-feature-card">
               <span class="home-feature-kicker">02 &middot; Train your game</span>
@@ -648,7 +648,7 @@ body:not(.is-admin) .admin-only {
           <button type="button" class="can-play-method-tab" id="authMethodEmailTab" role="tab" aria-selected="false">Email profile</button>
         </div>
 
-        <div id="authRequiredNotice" class="notice-box hidden" role="status">Sign in or register to open that page.</div>
+        <div id="authRequiredNotice" class="notice-box hidden" role="status">Open or create a site profile to use that page.</div>
         <div id="authErrorBox" class="alert-error hidden"></div>
 
         <div id="socialAuthSection" class="social-auth-section">
@@ -2929,6 +2929,6 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261218match1"></script>
+  <script type="module" src="./app.js?v=20261218gate1"></script>
 </body>
 </html>
