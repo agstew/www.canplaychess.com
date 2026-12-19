@@ -21,24 +21,34 @@ for (const index of [3, 4, 5]) {
 
 let enabled = false;
 let loader;
+let loaderReady = false;
+const slotObserver = new ResizeObserver(() => initGoogleAdsenseUnit());
 export function initGoogleAdsenseUnit() {
   if (!enabled || localStorage.getItem('canplaychess_cookie_consent') !== 'accepted_all') return;
+  const slots = document.querySelectorAll('ins[data-ad-slot]:not([data-adsense-initialized]):not([data-adsbygoogle-status])');
+  for (const slot of slots) slotObserver.observe(slot);
   if (!loader) {
     loader = document.createElement('script');
     loader.async = true;
     loader.crossOrigin = 'anonymous';
     loader.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9780378328307996';
+    loader.onload = () => {
+      loaderReady = true;
+      initGoogleAdsenseUnit();
+    };
     loader.onerror = () => console.warn('AdSense unavailable. Showing promotional cards.');
     document.head.append(loader);
   }
-  const slots = document.querySelectorAll('ins[data-ad-slot]:not([data-adsense-initialized]):not([data-adsbygoogle-status])');
-  for (const slot of slots) slot.classList.toggle('adsbygoogle', slot.offsetWidth > 0);
+  if (!loaderReady) return;
   for (const slot of slots) {
     if (!slot.offsetWidth) continue;
     try {
+      slot.classList.add('adsbygoogle');
       (window.adsbygoogle = window.adsbygoogle || []).push({});
       slot.dataset.adsenseInitialized = 'true';
+      slotObserver.unobserve(slot);
     } catch (error) {
+      slot.classList.remove('adsbygoogle');
       console.warn('AdSense slot unavailable:', error);
     }
   }

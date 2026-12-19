@@ -1,6 +1,6 @@
 "use strict";
 
-import { initGoogleAdsenseUnit, setAdAudience } from './site-ads.mjs?v=20261217ads1';
+import { initGoogleAdsenseUnit, setAdAudience } from './site-ads.mjs?v=20261218ads2';
 import { Chess } from './vendor/chess.js';
 import { showPlayerPicture } from './profile-picture.mjs';
 import { React, useState, useEffect, createRoot } from './vendor/react-bundle.js';
