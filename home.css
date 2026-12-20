@@ -1,0 +1,666 @@
+#authGateScreen.home-page {
+  --home-surface: #121e27;
+  --home-surface-raised: #192833;
+  --home-border: #415665;
+  --home-copy: #e4edf0;
+  --home-muted: #c1d0d5;
+  --home-mint: #a8f0ce;
+  --home-gold: #ffd476;
+  min-height: 100vh;
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 82% 2%, rgba(52, 112, 82, 0.24), transparent 34rem),
+    linear-gradient(180deg, #0d171c, #101922 42rem, #0d171c);
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 10001;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-160%);
+  padding: 0.75rem 1rem;
+  border: 2px solid #fff;
+  border-radius: 0.5rem;
+  background: #111820;
+  color: #fff;
+  font-weight: 800;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+#authGateScreen.home-page .home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.76fr);
+  grid-template-areas:
+    "intro profile"
+    "ways profile"
+    "steps steps"
+    "learning learning"
+    "profile-info profile-info"
+    "faq faq"
+    "access access"
+    "ad ad";
+  align-items: start;
+  gap: clamp(1rem, 2.2vw, 1.6rem);
+  width: min(100%, 1320px);
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(0.85rem, 2.5vw, 1.75rem);
+}
+
+#authGateScreen.home-page .home-intro {
+  grid-area: intro;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(170px, 0.72fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1.15rem, 3.2vw, 2.25rem);
+  border: 1px solid #527b65;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(circle at 82% 50%, rgba(109, 154, 105, 0.18), transparent 14rem),
+    linear-gradient(135deg, #18372e, #16252b 72%);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.24);
+}
+
+#authGateScreen.home-page .home-intro-copy {
+  min-width: 0;
+}
+
+#authGateScreen.home-page .hero-badge {
+  margin-bottom: 0.8rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--home-mint);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#authGateScreen.home-page .hero-headline {
+  max-width: 13ch;
+  margin: 0 0 1rem;
+  color: #fff;
+  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+#authGateScreen.home-page .hero-description {
+  max-width: 42rem;
+  margin: 0 0 1.25rem;
+  color: var(--home-copy);
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  line-height: 1.65;
+}
+
+#authGateScreen.home-page .landing-cta-bar {
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+}
+
+#authGateScreen.home-page .landing-cta-bar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+#authGateScreen.home-page .landing-cta-bar .btn-primary {
+  border-color: #ffd476;
+  background: #ffd476;
+  color: #171d19;
+}
+
+#authGateScreen.home-page .landing-cta-bar .btn-primary:hover {
+  background: #ffe4a3;
+}
+
+#authGateScreen.home-page .landing-cta-bar .btn-secondary {
+  border-color: #718692;
+  background: #243641;
+  color: #fff;
+}
+
+#authGateScreen.home-page .landing-cta-bar .btn-secondary:hover {
+  border-color: #c5d5da;
+  background: #304854;
+}
+
+#authGateScreen.home-page .home-rating-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+  color: #d3e2dd;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+#authGateScreen.home-page .home-rating-note a,
+#authGateScreen.home-page .home-section a:not(.btn) {
+  color: var(--home-mint);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+#authGateScreen.home-page .home-board-art {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: min(100%, 270px);
+  justify-self: center;
+}
+
+#authGateScreen.home-page .home-board-art-frame {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid rgba(231, 221, 193, 0.65);
+  border-radius: 1.15rem;
+  background: rgba(8, 18, 19, 0.48);
+  box-shadow: 0 1.25rem 2.8rem rgba(0, 0, 0, 0.35);
+  transform: rotate(2deg);
+}
+
+#authGateScreen.home-page .home-board-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.7rem;
+}
+
+#authGateScreen.home-page .home-board-art-caption {
+  color: #e8d9b8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+#home-ways {
+  grid-area: ways;
+}
+
+#home-steps {
+  grid-area: steps;
+}
+
+#home-learning {
+  grid-area: learning;
+}
+
+#home-profile {
+  grid-area: profile-info;
+}
+
+#home-faq {
+  grid-area: faq;
+}
+
+#home-accessibility {
+  grid-area: access;
+}
+
+#homeAuthCard {
+  grid-area: profile;
+  position: static;
+  align-self: start;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(1.1rem, 2.4vw, 1.5rem);
+  border: 1px solid #4b606d;
+  border-radius: 1.25rem;
+  background: linear-gradient(155deg, #1a2a35, #121c25);
+  box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.28);
+}
+
+#authGateScreen.home-page #homeAdBannerBar {
+  grid-area: ad;
+  position: static;
+  justify-self: center;
+  width: min(100%, 760px);
+  margin-top: 0.5rem;
+}
+
+#authGateScreen.home-page .home-section {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 2.3vw, 1.6rem);
+  border: 1px solid #304451;
+  border-radius: 1.2rem;
+  background: rgba(18, 30, 39, 0.88);
+}
+
+#authGateScreen.home-page .home-section-heading {
+  max-width: 64rem;
+  margin: 0 auto 1.1rem;
+}
+
+#authGateScreen.home-page .home-section-heading .home-feature-kicker {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  color: #b7e5c4;
+  font-size: 0.76rem;
+}
+
+#authGateScreen.home-page .home-section-heading h2,
+#authGateScreen.home-page .home-accessibility-note h2 {
+  margin: 0 0 0.5rem;
+  color: #fff;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+#authGateScreen.home-page .home-section-heading > p,
+#authGateScreen.home-page .home-section p,
+#authGateScreen.home-page .home-info-card p,
+#authGateScreen.home-page .home-accessibility-note p {
+  color: var(--home-muted);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+#authGateScreen.home-page .home-section-heading > p {
+  max-width: 66ch;
+  margin: 0;
+}
+
+#authGateScreen.home-page .home-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0;
+}
+
+#authGateScreen.home-page .home-path-card,
+#authGateScreen.home-page .home-info-card {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.3rem);
+  border: 1px solid var(--home-border);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #1b2b35, #15222c);
+}
+
+#authGateScreen.home-page .home-path-card h3,
+#authGateScreen.home-page .home-info-card h3,
+#authGateScreen.home-page .home-steps h3,
+#authGateScreen.home-page .home-game h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.17rem;
+  line-height: 1.35;
+}
+
+#authGateScreen.home-page .home-path-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border: 1px solid #658575;
+  border-radius: 0.85rem;
+  background: #223b35;
+  color: #d4efcf;
+  font-size: 1.5rem;
+}
+
+#authGateScreen.home-page .home-path-card p,
+#authGateScreen.home-page .home-info-card p {
+  margin: 0;
+}
+
+#authGateScreen.home-page .home-path-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-weight: 800;
+}
+
+#authGateScreen.home-page .home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#authGateScreen.home-page .home-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--home-border);
+  border-radius: 1rem;
+  background: #172630;
+}
+
+#authGateScreen.home-page .home-step-number {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #3a6049;
+  color: #fff;
+  font-weight: 900;
+}
+
+#authGateScreen.home-page .home-steps h3 {
+  margin: 0 0 0.35rem;
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+#authGateScreen.home-page .home-steps p {
+  margin: 0;
+}
+
+#authGateScreen.home-page .home-learning-section {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+#authGateScreen.home-page .home-learning-section .home-section-heading {
+  margin: 0;
+}
+
+#authGateScreen.home-page .home-game {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #54725f;
+  border-radius: 1rem;
+  background: #10251f;
+  color: var(--home-copy);
+}
+
+#authGateScreen.home-page .home-game figcaption p {
+  margin: 0.45rem 0;
+}
+
+#authGateScreen.home-page .home-game video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border-radius: 0.65rem;
+  background: #081522;
+}
+
+#authGateScreen.home-page .home-game-links {
+  margin: 0.5rem 0;
+  color: var(--home-muted);
+  font-size: 0.9rem;
+}
+
+#authGateScreen.home-page details > summary {
+  min-height: 44px;
+  padding: 0.55rem 0;
+  color: #f1dfaa;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+#authGateScreen.home-page .home-game details p {
+  margin: 0.5rem 0;
+}
+
+#authGateScreen.home-page .home-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+#authGateScreen.home-page .home-info-card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+}
+
+#authGateScreen.home-page .home-faq > details {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid #3a4e5c;
+}
+
+#authGateScreen.home-page .home-faq > details:last-child {
+  border-bottom: 0;
+}
+
+#authGateScreen.home-page .home-faq > details p {
+  margin: 0 0 0.8rem;
+}
+
+#authGateScreen.home-page .home-faq > details a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.4rem;
+}
+
+#authGateScreen.home-page .home-accessibility-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border: 1px solid #527665;
+  border-radius: 1rem;
+  background: #172d28;
+}
+
+#authGateScreen.home-page .home-accessibility-icon {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: #d8f3dc;
+  color: #14251b;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+#authGateScreen.home-page .home-accessibility-note h2 {
+  font-size: 1.3rem;
+}
+
+#authGateScreen.home-page .home-accessibility-note p {
+  max-width: 78ch;
+  margin: 0;
+}
+
+#authGateScreen.home-page .auth-gate-card {
+  color: var(--home-copy);
+}
+
+#authGateScreen.home-page .can-play-chess-subtitle,
+#authGateScreen.home-page .demo-hint,
+#authGateScreen.home-page .field-label,
+#authGateScreen.home-page .auth-legal-links {
+  color: var(--home-muted);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+#authGateScreen.home-page .can-play-chess-method-tabs {
+  min-height: 3.25rem;
+}
+
+#authGateScreen.home-page .can-play-method-tab,
+#authGateScreen.home-page .auth-tab,
+#authGateScreen.home-page .auth-gate-card button,
+#authGateScreen.home-page .auth-gate-card summary {
+  min-height: 44px;
+}
+
+#authGateScreen.home-page .auth-gate-card .input-text,
+#authGateScreen.home-page .auth-gate-card .input-select {
+  min-height: 48px;
+  border-color: #718692;
+  font-size: 1rem;
+}
+
+#authGateScreen.home-page .auth-gate-card input::placeholder {
+  color: #aab9c1;
+  opacity: 1;
+}
+
+#authGateScreen.home-page .auth-gate-card a,
+#authGateScreen.home-page .home-faq a {
+  color: var(--home-mint);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+#authGateScreen.home-page :where(a, button, input, select, summary, video, [tabindex]):focus-visible,
+.skip-link:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #121e27;
+}
+
+#authGateScreen.home-page .auth-error,
+#authGateScreen.home-page #authErrorBox {
+  line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+  #authGateScreen.home-page .home-hero,
+  #authGateScreen.home-page .home-hero.with-auth-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "intro"
+      "profile"
+      "ways"
+      "steps"
+      "learning"
+      "profile-info"
+      "faq"
+      "access"
+      "ad";
+  }
+
+  #homeAuthCard {
+    width: min(100%, 38rem);
+    justify-self: center;
+  }
+
+  #authGateScreen.home-page .home-learning-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #authGateScreen.home-page .home-learning-section .home-section-heading {
+    max-width: 72ch;
+    margin: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  #authGateScreen.home-page .home-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #authGateScreen.home-page .home-board-art {
+    width: min(58vw, 230px);
+  }
+
+  #authGateScreen.home-page .home-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  #authGateScreen.home-page .home-hero {
+    gap: 0.85rem;
+    padding: 0.65rem;
+  }
+
+  #authGateScreen.home-page .home-intro {
+    padding: 1.1rem;
+    border-radius: 1rem;
+  }
+
+  #authGateScreen.home-page .home-intro .hero-headline {
+    font-size: clamp(2.15rem, 11vw, 3rem);
+  }
+
+  #authGateScreen.home-page .landing-cta-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #authGateScreen.home-page .landing-cta-bar .btn {
+    width: 100%;
+  }
+
+  #authGateScreen.home-page .home-features-grid,
+  #authGateScreen.home-page .home-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #authGateScreen.home-page .home-accessibility-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #authGateScreen.home-page .home-section {
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #authGateScreen.home-page *,
+  .skip-link {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  #authGateScreen.home-page .home-intro,
+  #authGateScreen.home-page .home-section,
+  #authGateScreen.home-page .home-path-card,
+  #authGateScreen.home-page .home-info-card,
+  #authGateScreen.home-page .auth-gate-card,
+  #authGateScreen.home-page .home-accessibility-note {
+    border: 1px solid CanvasText;
+  }
+
+  #authGateScreen.home-page :where(a, button, input, select, summary, video):focus-visible,
+  .skip-link:focus-visible {
+    outline: 3px solid Highlight;
+    box-shadow: none;
+  }
+}

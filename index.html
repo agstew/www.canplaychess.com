@@ -106,13 +106,13 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop." />
+  <meta name="description" content="Play chess online, challenge Stockfish, practice positions, and explore tournament broadcasts with Can Play Chess." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://canplaychess.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Can Play Chess" />
   <meta property="og:title" content="Can Play Chess — Play and Practice with Stockfish" />
-  <meta property="og:description" content="Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop." />
+  <meta property="og:description" content="Play chess online, challenge Stockfish, practice positions, and explore tournament broadcasts with Can Play Chess." />
   <meta property="og:url" content="https://canplaychess.com/" />
   <title>Can Play Chess — Play and Practice with Stockfish</title>
   <script type="application/ld+json">
@@ -125,7 +125,7 @@
         "url": "https://canplaychess.com/",
         "name": "Can Play Chess",
         "alternateName": "www.canplaychess.com",
-        "description": "Play chess against Stockfish, practice positions and watch a 57-second game that ends in checkmate with two knights and a bishop.",
+        "description": "Play chess online, challenge Stockfish, practice positions, and explore tournament broadcasts with Can Play Chess.",
         "publisher": {
           "@type": "Person",
           "name": "Allen Stewart"
@@ -150,9 +150,10 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=playing-icon1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=route-startup1" />
-  <link rel="stylesheet" href="./styles.css?v=playing-icon1" />
+  <link rel="preload" href="./styles.css?v=mobile-menu-20261220" as="style" />
+  <link rel="modulepreload" href="./app.js?v=landing-refresh1" />
+  <link rel="stylesheet" href="./styles.css?v=mobile-menu-20261220" />
+  <link rel="stylesheet" href="./home.css?v=mobile-menu-20261220" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
   <script type="module" src="./playing-now.mjs?v=rating-match1"></script>
@@ -411,6 +412,7 @@ body:not(.is-admin) .admin-only {
       if (btnEl) {
         btnEl.innerHTML = show ? '🙈 Hide' : '👁️ Show';
         btnEl.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btnEl.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
       }
     };
     // Instant Navbar fallback so clicking any [data-route] button always switches views immediately
@@ -527,6 +529,7 @@ body:not(.is-admin) .admin-only {
 <body class="logged-out" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
 
   <p id="route-loading-status" role="status">Opening page…</p>
+  <a class="skip-link" href="#app-root">Skip to main content</a>
   <header class="topbar navbar">
     <div class="brand">
       <a href="https://canplaychess.com/" class="brand-logo" data-route="home" aria-label="Can Play Chess — Home">
@@ -550,20 +553,28 @@ body:not(.is-admin) .admin-only {
     </div>
     <a href="https://canplaychess.com/" id="appBrandLogo" class="hidden" hidden></a>
 
-    <nav class="nav-links nav-tabs" aria-label="Main Navigation">
+    <button type="button" class="nav-toggle" aria-controls="primarySiteNavigation" aria-expanded="false" aria-label="Open navigation menu">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </button>
+    <nav class="nav-quick-links" aria-label="Membership and site information">
+      <a href="#plans" class="nav-tab" data-route="plans">💳 Membership</a>
+      <a href="./about.html" class="nav-tab">ℹ️ About</a>
+    </nav>
+    <div id="primarySiteNavigation" class="navbar-menu">
+      <nav class="nav-links nav-tabs" aria-label="Main Navigation">
       <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('arena',true);}">&#9822; Play Arena</a>
       <a href="#play-ai" class="nav-tab" data-route="play-ai" data-tab="play-ai" id="tabBtnPlayAi" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('play-ai',true);}">🤖 Play AI</a>
       <a href="#players" class="nav-tab" data-route="players" data-tab="players" id="tabBtnPlayers" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('players',true);}">🌐 Play Online</a>
       <a href="#playing-now" class="nav-tab" data-route="playing-now" data-tab="playing-now" id="tabBtnPlayingNow" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('playing-now',true);}"><span class="playing-now-icon" aria-hidden="true">♟️</span> Playing Now</a>
       <a href="#leaderboard" class="nav-tab" data-route="leaderboard" data-tab="leaderboard" id="tabBtnLeaderboard" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('leaderboard',true);}">🏆 Leaderboard</a>
-      <a href="#plans" class="nav-tab" data-route="plans" data-tab="plans" id="tabBtnPlans" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('plans',true);}">💳 Membership</a>
       <a href="./membership-application.html" class="nav-tab">📝 Membership Application</a>
       <a href="#tournaments" class="nav-tab" data-route="tournaments" data-tab="tournaments" id="tabBtnTournaments" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('tournaments',true);}">🏛️ Tournaments &amp; TV</a>
       <a href="#player-admin" class="nav-tab" data-route="player-admin" data-tab="player-admin" id="tabBtnPlayerAdmin" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('player-admin',true);}">⚙️ Player Admin</a>
-      <a href="./about.html" class="nav-tab" id="tabBtnAbout">ℹ️ About</a>
-    </nav>
+      </nav>
 
-    <div class="auth-controls user-bar">
+      <div class="auth-controls user-bar">
       <button type="button" data-route="auth" class="guest-only btn btn-primary" id="homeNavSignInBtn">Sign In / Register</button>
       <button type="button" data-route="auth" class="guest-only btn btn-outline hidden" id="homeNavRegisterBtn" hidden>Get Started</button>
       <span id="nav-user-badge" class="auth-only online-pill"></span>
@@ -579,6 +590,7 @@ body:not(.is-admin) .admin-only {
         <span id="navRating"></span>
         <button type="button" id="logoutBtn">Sign Out</button>
       </div>
+      </div>
     </div>
   </header>
 
@@ -590,136 +602,210 @@ body:not(.is-admin) .admin-only {
   <style>
     .cpc-no-ads .ad-slot, .cpc-no-ads [data-adsense-card] { display: none !important; }
   </style>
-  <main id="app-root" class="container">
+  <main id="app-root" class="container" tabindex="-1">
     <div id="authenticatedApp" class="hidden" hidden></div>
 
     <!-- 1. LANDING / AUTH VIEW -->
-    <section id="authGateScreen" class="view active home-page" data-view="home">
-      <div class="home-hero with-auth-open" aria-label="Welcome &amp; Registration">
-        <div class="home-hero-content">
-          <div class="home-intro">
-            <span class="home-intro-piece" aria-hidden="true">&#9822;</span>
-            <span class="hero-badge">Welcome to Can Play Chess</span>
-            <p class="home-rating-note"><span id="onlineBrowserCount" role="status">Browsers online: loading</span> &middot; <a href="./cookie-policy.html">How this count works</a></p>
-            <h1 class="hero-headline">Master the Royal Game against AI</h1>
-            <p class="hero-description">Choose your difficulty or try Chess960 for a new starting position. Engine strength and site ratings are estimates, not official FIDE ratings.</p>
-            <div class="landing-cta-bar" id="landingCtaBar">
-              <a class="btn btn-primary" href="#players" data-route="players">Play a person</a>
-              <a class="btn btn-secondary" href="#play-ai" data-route="play-ai">Play AI</a>
-              <button type="button" class="btn btn-secondary guest-only" id="landingOpenRegisterBtn">Create a free profile</button>
-            </div>
-          </div>
-
-          <div class="home-features-grid">
-            <div class="home-feature-card home-feature-online">
-              <span class="home-feature-kicker">01 &middot; Face an opponent</span>
-              <strong>Play Online</strong>
-              <p>Open or create a site profile, then play another person on the <a href="#players" data-route="players">online board</a>. It opens on a separate page and connects you as a guest.</p>
-              <p>One player chooses a time control and clicks Find Game. The other clicks Go beside their name. Keep the online board open while waiting. Your profile name appears in the waiting list as unverified; the board uses a separate guest identity.</p>
-            </div>
-            <div class="home-feature-card">
-              <span class="home-feature-kicker">02 &middot; Train your game</span>
-              <strong>Practice a position</strong>
-              <p>Set up the board in the <a href="#practice" data-route="practice">Position Trainer</a> and try different moves without changing your rating.</p>
-            </div>
-            <div class="home-feature-card">
-              <span class="home-feature-kicker">03 &middot; See the ideas</span>
-              <strong>Learn move by move</strong>
-              <p>Follow a grandmaster game or explore Stockfish suggestions. Look for Chess Lessons in Player Admin on eligible yearly plans.</p>
-            </div>
-            <div class="home-feature-card">
-              <span class="home-feature-kicker">04 &middot; Your board</span>
-              <strong>Make it yours</strong>
-              <p>Add a profile picture and customize the board in <a href="#player-admin" data-route="player-admin">Player Admin</a>. Pictures stay in this browser.</p>
-            </div>
-            <div class="home-feature-card">
-              <span class="home-feature-kicker">05 &middot; Watch and explore</span>
-              <strong>Tournaments &amp; TV</strong>
-              <p>Visit <a href="#tournaments" data-route="tournaments">Tournaments &amp; TV</a> to explore chess broadcasts, game replays, and the tournament directory.</p>
-            </div>
-            <div class="home-feature-card">
-              <span class="home-feature-kicker">06 &middot; Get started</span>
-              <strong>Open your player profile</strong>
-              <p>Create or open a profile on this page to use the main navigation. Visit Player Admin to manage your settings, friends, and game history. Membership prices are available without a profile.</p>
-            </div>
-          </div>
-
-          <section class="home-game" aria-labelledby="homeChessTipsTitle">
-            <h2 id="homeChessTipsTitle">A little chess, every day</h2>
-            <p>Whether you are learning the pieces or looking for a new challenge, every game is a chance to discover something. Pick a way to play, take your time, and enjoy finding your next move.</p>
-            <div class="home-features-grid">
-              <div class="home-feature-card">
-                <span class="home-feature-kicker">Play at your pace</span>
-                <strong>Challenge the computer</strong>
-                <p>Choose a difficulty and play against Stockfish. Try Chess960 for a different starting position, or play a familiar game of chess.</p>
-                <a href="#play-ai" data-route="play-ai">Play AI</a>
+    <section id="authGateScreen" class="view active home-page" data-view="home" aria-labelledby="homeTitle">
+      <div class="home-hero with-auth-open">
+          <section class="home-intro" aria-labelledby="homeTitle">
+            <div class="home-intro-copy">
+              <span class="hero-badge">Play &middot; Learn &middot; Improve</span>
+              <h1 id="homeTitle" class="hero-headline">Chess for the way you want to play.</h1>
+              <p class="hero-description">Meet a player, challenge Stockfish, set up a position, or watch a game unfold. Choose one small next step and play at your own pace. Start online as a guest, or open a site profile to explore the full set of practice and account tools.</p>
+              <div class="landing-cta-bar" id="landingCtaBar" role="group" aria-label="Get started">
+                <a class="btn btn-primary" href="#players" data-route="players">Play a person</a>
+                <a class="btn btn-secondary" href="#play-ai" data-route="play-ai">Play Stockfish</a>
+                <button type="button" class="btn btn-secondary guest-only" id="landingOpenRegisterBtn">Create a profile</button>
               </div>
-              <div class="home-feature-card">
-                <span class="home-feature-kicker">Find a plan</span>
-                <strong>Think before you move</strong>
-                <p>Develop your pieces, protect your king, and look at your opponent&rsquo;s threats. Before each move, check for captures, checks, and pieces left undefended.</p>
+              <p class="home-rating-note">
+                <span id="onlineBrowserCount" role="status" aria-live="polite">Browsers online: loading</span>
+                <span> is an estimate of active browser sessions, not a player or game count.</span>
+                <a href="./cookie-policy.html">How the count works</a>
+              </p>
+            </div>
+            <div class="home-board-art" aria-hidden="true">
+              <div class="home-board-art-frame">
+                <svg viewBox="0 0 512 512" focusable="false">
+                  <defs>
+                    <pattern id="home-board-squares" width="128" height="128" patternUnits="userSpaceOnUse">
+                      <rect width="128" height="128" fill="#e9ddc7"></rect>
+                      <rect width="64" height="64" fill="#5c806b"></rect>
+                      <rect x="64" y="64" width="64" height="64" fill="#5c806b"></rect>
+                    </pattern>
+                  </defs>
+                  <rect width="512" height="512" rx="14" fill="url(#home-board-squares)"></rect>
+                  <text x="256" y="329" text-anchor="middle" font-size="310" fill="#101b20" font-family="Georgia, serif">♞</text>
+                  <circle cx="406" cy="106" r="13" fill="#f3c969"></circle>
+                </svg>
               </div>
-              <div class="home-feature-card">
-                <span class="home-feature-kicker">Learn by trying</span>
-                <strong>Explore a position</strong>
-                <p>Use the Position Trainer to try another move and see how the position changes. Moves are not checked for legality and do not affect your rating.</p>
-                <a href="#practice" data-route="practice">Open Position Trainer</a>
-              </div>
+              <span class="home-board-art-caption">Your board. Your next move.</span>
             </div>
           </section>
 
-          <figure class="home-game">
-            <figcaption>
-              <span class="home-feature-kicker">A classic on the board</span>
-              <h2 id="sampleGameTitle">Legal&rsquo;s Mate in seven moves</h2>
-              <p>White gives up the queen. Can you spot the checkmate before the last move?</p>
-            </figcaption>
-            <video controls playsinline preload="none" poster="./legals-mate.jpg" width="1280" height="720" aria-labelledby="sampleGameTitle">
-              <source src="./CanPlayChess-Legals-Mate.mp4" type="video/mp4" />
-              Your browser cannot play this video.
-            </video>
-            <div class="home-game-links">
-              <span>57 seconds &middot; On-screen explanations</span>
+          <section class="home-section" id="home-ways" aria-labelledby="homeWaysTitle">
+            <div class="home-section-heading">
+              <span class="home-feature-kicker">Choose a path</span>
+              <h2 id="homeWaysTitle">What would you like to do?</h2>
+              <p>There is more than one way to enjoy a chess session. Pick the activity that fits your time, experience, and mood. You can come back to the others whenever you like.</p>
+            </div>
+            <div class="home-features-grid home-path-grid">
+              <article class="home-feature-card home-path-card">
+                <span class="home-path-icon" aria-hidden="true">♟</span>
+                <h3>Play another person</h3>
+                <p>Open the online board and look for a player with similar settings. Casual games can start as a guest; no site profile is required. Choose a clock, select Find Game, and keep the board open while you wait. Use Go beside a compatible search to join.</p>
+                <a class="home-path-link" href="#players" data-route="players">Go to the online board <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="home-feature-card home-path-card">
+                <span class="home-path-icon" aria-hidden="true">♞</span>
+                <h3>Play against Stockfish</h3>
+                <p>Choose a computer opponent, clock, and starting position. A site profile is required for the AI page. Engine strength is an estimate, not a FIDE rating or a promise of an exact playing level.</p>
+                <a class="home-path-link" href="#play-ai" data-route="play-ai">Explore computer games <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="home-feature-card home-path-card">
+                <span class="home-path-icon" aria-hidden="true">⌘</span>
+                <h3>Explore a position</h3>
+                <p>Use the Position Trainer to place pieces, load a FEN position, flip the board, and explore ideas. Try a puzzle or follow a book. Moves are not checked for legality and do not change game ratings.</p>
+                <a class="home-path-link" href="#practice" data-route="practice">Open the Position Trainer <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="home-feature-card home-path-card">
+                <span class="home-path-icon" aria-hidden="true">♜</span>
+                <h3>Watch and learn</h3>
+                <p>Browse available broadcasts and replay games in Tournaments &amp; TV. Pause to study a position, then return to the event. Availability depends on event sources. Watching does not join a game or affect ratings.</p>
+                <a class="home-path-link" href="#tournaments" data-route="tournaments">Browse tournaments and broadcasts <span aria-hidden="true">→</span></a>
+              </article>
+            </div>
+          </section>
+
+          <section class="home-section home-steps-section" id="home-steps" aria-labelledby="homeStepsTitle">
+            <div class="home-section-heading">
+              <span class="home-feature-kicker">A simple start</span>
+              <h2 id="homeStepsTitle">From the first click to your next idea</h2>
+              <p>New here? These steps explain what opens, what is optional, and where to go next.</p>
+            </div>
+            <ol class="home-steps">
+              <li>
+                <span class="home-step-number" aria-hidden="true">01</span>
+                <div><h3>Choose how to play</h3><p>Play Online opens the separate board. Stockfish and the Position Trainer need a site profile. Browse broadcasts in Tournaments &amp; TV.</p></div>
+              </li>
+              <li>
+                <span class="home-step-number" aria-hidden="true">02</span>
+                <div><h3>Set a comfortable pace</h3><p>Choose your time control and settings before searching. Matchmaking looks for the same clock and rated or casual choice. Status updates show when a search starts. If nobody is waiting, keep the board open or cancel and try another setting.</p></div>
+              </li>
+              <li>
+                <span class="home-step-number" aria-hidden="true">03</span>
+                <div><h3>Review, reset, or try again</h3><p>After a game, review the moves or test a position. Notice one decision, explore another idea, and return when you are ready for another game.</p></div>
+              </li>
+            </ol>
+          </section>
+
+          <section class="home-section home-learning-section" id="home-learning" aria-labelledby="homeLearningTitle">
+            <div class="home-section-heading">
+              <span class="home-feature-kicker">A short lesson</span>
+              <h2 id="homeLearningTitle">Learn by watching a classic finish</h2>
+              <p>Legal&rsquo;s Mate is a classic queen sacrifice leading to checkmate. Watch the 57-second replay or follow the written moves. Pause to consider your opponent&rsquo;s threat before choosing a reply.</p>
+            </div>
+            <figure class="home-game">
+              <figcaption>
+                <h3 id="sampleGameTitle">Legal&rsquo;s Mate in seven moves</h3>
+                <p>White gives up the queen. See how the bishops and knight work together to finish the game.</p>
+              </figcaption>
+              <video controls playsinline preload="none" poster="./legals-mate.jpg" width="1280" height="720" aria-labelledby="sampleGameTitle">
+                <source src="./CanPlayChess-Legals-Mate.mp4" type="video/mp4" />
+                Your browser cannot play this video.
+              </video>
+              <p class="home-game-links">57 seconds &middot; On-screen explanations</p>
+              <details>
+                <summary>Read the moves and solution</summary>
+                <p>1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#</p>
+                <p>Black takes the queen on d1. White checks with the bishop on f7, forcing the king to e7. The knight from c3 jumps to d5 for checkmate.</p>
+              </details>
+            </figure>
+          </section>
+
+          <section class="home-section home-profile-section" id="home-profile" aria-labelledby="homeProfileTitle">
+            <div class="home-section-heading">
+              <span class="home-feature-kicker">Know before you sign in</span>
+              <h2 id="homeProfileTitle">Profiles, board accounts, and ratings</h2>
+              <p>This site has two account areas. Knowing which one you need can save time and prevent surprises.</p>
+            </div>
+            <div class="home-profile-grid">
+              <article class="home-info-card">
+                <h3>Site profile</h3>
+                <p>A quick profile uses a player name on this browser; others using it may reopen that profile. An email profile uses a name, email, and separate password. Recovery is not available. Clearing site data can remove local profile information.</p>
+                <p>Use a site profile for AI, training, and account tools. It is separate from your online board login.</p>
+              </article>
+              <article class="home-info-card">
+                <h3>Online board account</h3>
+                <p>The online board is a separate service. Guests can play casual games. Rated play requires a board account and a self-reported FIDE number, which the site does not verify. Board ratings are unofficial and not issued or endorsed by FIDE.</p>
+                <p>Names and ratings in waiting lists help with matching; they do not verify identity.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="home-section home-faq" id="home-faq" aria-labelledby="homeFaqTitle">
+            <div class="home-section-heading">
+              <span class="home-feature-kicker">Helpful details</span>
+              <h2 id="homeFaqTitle">Before you begin</h2>
             </div>
             <details>
-              <summary>Read the moves and solution</summary>
-              <p>1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#</p>
-              <p>Black takes the queen on d1. White checks with the bishop on f7, forcing the king to e7. The knight from c3 jumps to d5 for checkmate.</p>
+              <summary>Do I need to make an account to play?</summary>
+              <p>Play casual online games as a guest or browse public tournaments. AI and position training need a site profile. Rated online games use a separate board account.</p>
             </details>
-          </figure>
+            <details>
+              <summary>Are the ratings official?</summary>
+              <p>No. Site and board ratings are unofficial estimates, separate from each other and from FIDE. Engine strength is an estimate, not your personal rating.</p>
+            </details>
+            <details>
+              <summary>Why does the online search need to stay open?</summary>
+              <p>The board refreshes your waiting status while connected. Closing it or losing connection can stop your search from appearing. Reopen Play Online and check the list again.</p>
+            </details>
+            <details>
+              <summary>Can I choose a game without a clock?</summary>
+              <p>Yes. Choose an untimed option for a casual game, or select a preset clock. Make your choice before searching: matchmaking looks for the same time control and rated or casual setting. If no one is waiting, keep the board open, cancel the search, or choose another setting.</p>
+            </details>
+            <details>
+              <summary>Will choosing a membership charge me?</summary>
+              <p>Online payment is not available. Membership selections are saved in this browser and do not charge you. Read the current details first.</p>
+              <a href="#plans" data-route="plans">Read membership details</a>
+            </details>
+            <details>
+              <summary>Can I recover a forgotten profile password?</summary>
+              <p>Recovery is unavailable. Use a unique password and do not reuse your email or another important account&rsquo;s password.</p>
+            </details>
+          </section>
 
-          <details class="home-pricing">
-            <summary>Membership prices</summary>
-            <p>Free registration includes ads. Inside Arena costs $4.99 monthly or $39 yearly. No-Ads VIP costs $7.99 monthly or $59 yearly.</p>
-            <p>Online payment is not currently available. Membership selections are saved in this browser and do not charge you.</p>
-            <a href="#plans" data-route="plans">Compare memberships</a>
-          </details>
-      </div>
-
-      <div class="auth-gate-card" id="homeAuthCard">
+          <aside class="home-accessibility-note" id="home-accessibility" aria-labelledby="homeAccessTitle">
+            <span class="home-accessibility-icon" aria-hidden="true">◎</span>
+            <div>
+              <h2 id="homeAccessTitle">Designed to be easier to use</h2>
+              <p>Use Tab to move between links and controls, then Enter or Space to activate them. A visible outline marks focus. The page becomes a single column on small screens; browser zoom can enlarge it. Open the written move sequence and FAQ answers with a keyboard or touch.</p>
+            </div>
+          </aside>
+      <aside class="auth-gate-card" id="homeAuthCard" aria-labelledby="profileCardTitle">
         <div class="can-play-chess-auth-header">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
             <span class="can-play-chess-kicker">This browser only</span>
           </div>
-          <h2 class="can-play-chess-title">Your player profile</h2>
-          <p class="can-play-chess-subtitle">Profiles stay in this browser. Clearing site data can erase them. Password recovery is not available.</p>
+          <h2 class="can-play-chess-title" id="profileCardTitle">Open your player profile</h2>
+          <p class="can-play-chess-subtitle">Choose quick play for a local nickname, or use an email profile. Password recovery is not available.</p>
         </div>
 
         <div class="can-play-chess-method-tabs" role="tablist" aria-label="Profile type">
-          <button type="button" class="can-play-method-tab active" id="authMethodSocialTab" role="tab" aria-selected="true">Quick play</button>
-          <button type="button" class="can-play-method-tab" id="authMethodEmailTab" role="tab" aria-selected="false">Email profile</button>
+          <button type="button" class="can-play-method-tab active" id="authMethodSocialTab" role="tab" aria-selected="true" aria-controls="socialAuthSection" tabindex="0">Quick profile</button>
+          <button type="button" class="can-play-method-tab" id="authMethodEmailTab" role="tab" aria-selected="false" aria-controls="emailAuthSection" tabindex="-1">Email profile</button>
         </div>
 
         <div id="authRequiredNotice" class="notice-box hidden" role="status">Open or create a site profile to use that page.</div>
-        <div id="authErrorBox" class="alert-error hidden"></div>
+        <div id="authErrorBox" class="alert-error hidden" role="alert" aria-live="assertive"></div>
 
-        <div id="socialAuthSection" class="social-auth-section">
+        <div id="socialAuthSection" class="social-auth-section" role="tabpanel" aria-labelledby="authMethodSocialTab" tabindex="0">
           <div class="social-quick-profile">
             <label class="field-label" for="socialQuickNameInput">Player name</label>
-            <input type="text" id="socialQuickNameInput" class="input-text" placeholder="Enter a nickname" maxlength="28" required />
+            <input type="text" id="socialQuickNameInput" class="input-text" placeholder="Enter a nickname" maxlength="28" autocomplete="nickname" required />
           </div>
 
-          <p class="demo-hint">Use a nickname, not an email address. Anyone using this browser can open a quick profile by name.</p>
+          <p class="demo-hint">Use a nickname, not an email address. This profile stays in this browser, and other people using it can open the same nickname.</p>
           <details>
             <summary>Used a social button before?</summary>
             <label for="previousProfile" class="field-label">Choose the old button to find your local profile. This does not sign you in to another service.</label>
@@ -733,24 +819,24 @@ body:not(.is-admin) .admin-only {
           <button type="button" class="btn btn-primary btn-block" id="socialQuickLoginBtn">Open player profile</button>
         </div>
 
-        <div id="emailAuthSection" class="hidden">
-          <p class="demo-hint">Use a unique password, not your email password. This profile is stored locally.</p>
-          <div class="auth-mode-tabs">
-            <button class="auth-tab active" id="switchToRegisterTab">Create Account</button>
-            <button class="auth-tab" id="switchToLoginTab">Sign In</button>
+        <div id="emailAuthSection" class="hidden" role="tabpanel" aria-labelledby="authMethodEmailTab" tabindex="0">
+          <p class="demo-hint">Use a unique password, not your email password. Password recovery is not available.</p>
+          <div class="auth-mode-tabs" role="group" aria-label="Email profile action">
+            <button type="button" class="auth-tab active" id="switchToRegisterTab" aria-pressed="true">Create Account</button>
+            <button type="button" class="auth-tab" id="switchToLoginTab" aria-pressed="false">Sign In</button>
           </div>
 
           <!-- Register Form -->
           <form id="registerForm" class="auth-form">
             <label class="field-label" for="regUsername">Player name (3–24 characters)</label>
-            <input type="text" id="regUsername" class="input-text" placeholder="Enter a nickname" minlength="3" maxlength="24" required />
+            <input type="text" id="regUsername" class="input-text" placeholder="Enter a nickname" minlength="3" maxlength="24" autocomplete="username" required />
 
             <label class="field-label" for="regEmail">Email Address</label>
-            <input type="email" id="regEmail" class="input-text" placeholder="you@canplaychess.com" required />
+            <input type="email" id="regEmail" class="input-text" placeholder="you@example.com" autocomplete="email" required />
 
             <label class="field-label" for="regPassword">Password</label>
             <div class="password-input-wrap">
-              <input type="password" id="regPassword" class="input-text" placeholder="At least 6 characters" minlength="6" required />
+              <input type="password" id="regPassword" class="input-text" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required />
               <button type="button" class="password-eye-btn" data-target="regPassword" onclick="window.togglePasswordVisibility('regPassword', this)" aria-label="Show or Hide Password" title="Show / Hide Password">👁️ Show</button>
             </div>
 
@@ -772,11 +858,11 @@ body:not(.is-admin) .admin-only {
           <!-- Login Form -->
           <form id="loginForm" class="auth-form hidden">
             <label class="field-label" for="loginIdentifier">Player name</label>
-            <input type="text" id="loginIdentifier" class="input-text" placeholder="Enter your player name" required />
+            <input type="text" id="loginIdentifier" class="input-text" placeholder="Enter your player name" autocomplete="username" required />
 
             <label class="field-label" for="loginPassword">Password</label>
             <div class="password-input-wrap">
-              <input type="password" id="loginPassword" class="input-text" placeholder="••••••••" required />
+              <input type="password" id="loginPassword" class="input-text" placeholder="Enter your password" autocomplete="current-password" required />
               <button type="button" class="password-eye-btn" data-target="loginPassword" onclick="window.togglePasswordVisibility('loginPassword', this)" aria-label="Show or Hide Password" title="Show / Hide Password">👁️ Show</button>
             </div>
 
@@ -791,7 +877,7 @@ body:not(.is-admin) .admin-only {
         <p class="auth-legal-links">
           By continuing, you agree to the Can Play Chess <a href="./terms-of-use.html">Terms of Use</a>, <a href="./fair-play-policy.html">Fair Play Policy</a>, and <a href="./cookie-policy.html">Cookie Policy</a>.
         </p>
-      </div>
+      </aside>
 
       <!-- Official Google AdSense Unit + One Ad on the Home Page -->
       <aside id="homeAdBannerBar" class="google-ads-right-stack ad-slot" aria-label="Sponsored Advertisement" style="display:flex;flex-direction:column;gap:0.65rem;">
@@ -3014,7 +3100,7 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=route-startup1"></script>
+  <script type="module" src="./app.js?v=landing-refresh1"></script>
   <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs" onerror="document.getElementById('onlineBrowserCount').textContent='Browsers online: unavailable'"></script>
 </body>
 </html>

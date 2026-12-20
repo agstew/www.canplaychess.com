@@ -67,6 +67,98 @@ test('the router reveals the requested view or the sign-in gate', async () => {
   }
 });
 
+test('the redesigned home page makes its main tasks and account requirements clear', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const home = html.match(/<section id="authGateScreen"[\s\S]*?(?=<section id="tab-learn")/)?.[0];
+  assert.ok(home);
+  const navbar = html.match(/<header class="topbar navbar">([\s\S]*?)<\/header>/)?.[1];
+  assert.ok(navbar);
+  assert.match(navbar, /<button[^>]*class="nav-toggle"[^>]*aria-controls="primarySiteNavigation"[^>]*aria-expanded="false"/);
+  assert.match(navbar, /<nav class="nav-quick-links"[^>]*>[\s\S]*?💳 Membership[\s\S]*?ℹ️ About[\s\S]*?<\/nav>/);
+  assert.match(navbar, /<div id="primarySiteNavigation" class="navbar-menu">[\s\S]*?<nav class="nav-links nav-tabs"/);
+  assert.match(navbar, /<div id="primarySiteNavigation" class="navbar-menu">[\s\S]*?<\/nav>[\s\S]*?class="auth-controls user-bar"/);
+  assert.doesNotMatch(navbar.match(/<div id="primarySiteNavigation"[\s\S]*?<\/div>/)?.[0] || '', /💳 Membership|ℹ️ About/);
+  const editorial = home
+    .replace(/<aside class="auth-gate-card"[\s\S]*?<\/aside>|<aside id="homeAdBannerBar"[\s\S]*?<\/aside>/g, ' ')
+    .replace(/<[^>]*>/g, ' ');
+  const editorialWordCount = editorial.match(/\b[\w]+\b/g)?.length ?? 0;
+  assert.ok(editorialWordCount >= 900 && editorialWordCount <= 1100, `homepage copy has ${editorialWordCount} words`);
+  assert.match(html, /<a class="skip-link" href="#app-root">Skip to main content<\/a>/);
+  assert.match(html, /name="description" content="Play chess online, challenge Stockfish/);
+  assert.match(home, /<h1 id="homeTitle"/);
+  assert.equal((home.match(/<h1\b/g) || []).length, 1);
+  for (const id of ['home-ways', 'home-steps', 'home-learning', 'home-profile', 'home-faq', 'home-accessibility', 'homeAuthCard']) {
+    assert.match(home, new RegExp(`id="${id}"`));
+  }
+  for (const route of ['players', 'play-ai', 'practice', 'tournaments']) {
+    assert.match(home, new RegExp(`href="#${route}" data-route="${route}"`));
+  }
+  assert.match(home, /aria-controls="socialAuthSection"/);
+  assert.match(home, /aria-controls="emailAuthSection"/);
+  assert.match(home, /role="tabpanel" aria-labelledby="authMethodSocialTab"/);
+  assert.match(home, /role="tabpanel" aria-labelledby="authMethodEmailTab"/);
+  assert.match(home, /autocomplete="username"/);
+  assert.match(home, /autocomplete="email"/);
+  assert.match(home, /autocomplete="new-password"/);
+  assert.match(home, /autocomplete="current-password"/);
+  assert.match(home, /aria-live="assertive"/);
+  assert.match(home, /Read the moves and solution/);
+
+  const css = await readFile(new URL('../home.css', import.meta.url), 'utf8');
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /forced-colors:\s*active/);
+  assert.match(css, /@media \(max-width: 560px\)/);
+  const sharedCss = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
+  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-quick-links\s*\{/);
+  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\.is-open\s*\{\s*display:\s*flex/);
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /const \[menuOpen, setMenuOpen\] = useState\(false\)/);
+  assert.match(app, /'aria-expanded': menuOpen/);
+  assert.match(app, /REACT_NAV_ITEMS\.filter\(\(item\) => item\.route !== 'plans' && item\.route !== 'about'\)/);
+});
+
+test('profile tabs support arrow keys and keep selected panels in sync', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('  function setAuthMethodTab(method) {');
+  const end = app.indexOf("  socialTab?.addEventListener('click'", start);
+  assert.ok(start >= 0 && end > start);
+  const tabHandlers = app.slice(start, end);
+  const makeElement = () => {
+    const element = {
+      attributes: {},
+      hidden: false,
+      focused: false,
+      setAttribute(name, value) { this.attributes[name] = value; },
+      focus() { this.focused = true; }
+    };
+    element.classList = {
+      toggle(name, active) { if (name === 'hidden') element.hidden = active; },
+      add() {}
+    };
+    return element;
+  };
+  const socialTab = makeElement();
+  const emailTab = makeElement();
+  const socialSection = makeElement();
+  const emailSection = makeElement();
+  const testState = { prevented: false };
+  runInNewContext(`${tabHandlers}\nhandleAuthTabKeydown({currentTarget: socialTab, key: 'ArrowRight', preventDefault() { testState.prevented = true; }});`, {
+    socialTab, emailTab, socialSection, emailSection,
+    testState,
+    authErrorBox: { classList: { add() {} } }
+  });
+  assert.equal(testState.prevented, true);
+  assert.equal(emailTab.focused, true);
+  assert.equal(emailTab.attributes['aria-selected'], 'true');
+  assert.equal(emailTab.attributes.tabindex, '0');
+  assert.equal(socialTab.attributes['aria-selected'], 'false');
+  assert.equal(socialTab.attributes.tabindex, '-1');
+  assert.equal(socialSection.hidden, true);
+  assert.equal(emailSection.hidden, false);
+});
+
 test('all main site pages offer the same navigation links and icons', async () => {
   const expected = [
     ['#arena', '♞ Play Arena'], ['#play-ai', '🤖 Play AI'], ['#players', '🌐 Play Online'],
@@ -76,16 +168,19 @@ test('all main site pages offer the same navigation links and icons', async () =
   ];
   for (const page of ['index.html', 'about.html', 'cookie-policy.html', 'fair-play-policy.html', 'terms-of-use.html', 'membership-application.html']) {
     const html = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
-    const nav = html.match(/<nav class="nav-links[^"]*"[^>]*>([\s\S]*?)<\/nav>/);
-    assert.ok(nav, `${page} has a main navbar`);
-    const links = [...nav[1].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
+    const navs = [...html.matchAll(/<nav class="(?:nav-links[^"]*|nav-quick-links)"[^>]*>([\s\S]*?)<\/nav>/g)];
+    assert.ok(navs.length, `${page} has a main navbar`);
+    const navMarkup = navs.map(([, markup]) => markup).join('\n');
+    const links = [...navMarkup.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
       .map(([, href, text]) => [href, text.replace(/<[^>]+>/g, '').replace('&#9822;', '♞').replace('&amp;', '&').trim()]);
-    assert.match(nav[1], /<span class="playing-now-icon" aria-hidden="true">♟️<\/span>/, page);
+    assert.match(navMarkup, /<span class="playing-now-icon" aria-hidden="true">♟️<\/span>/, page);
     assert.equal(links.length >= expected.length, true, page);
-    for (let i = 0; i < expected.length; i++) {
-      const target = expected[i][0] === 'membership-application.html' ? links[i][0].split('#')[0] : links[i][0];
-      assert.ok(target.endsWith(expected[i][0]), `${page}: ${expected[i][1]} target`);
-      assert.equal(links[i][1], expected[i][1], page);
+    for (const [expectedHref, expectedText] of expected) {
+      const actual = links.find(([href, text]) => {
+        const target = expectedHref === 'membership-application.html' ? href.split('#')[0] : href;
+        return target.endsWith(expectedHref) && text === expectedText;
+      });
+      assert.ok(actual, `${page}: ${expectedText} target`);
     }
   }
 });

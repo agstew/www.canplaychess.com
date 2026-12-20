@@ -3253,6 +3253,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnPlayingNow', route: 'playing-now', label: '♟️ Playing Now' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
+  { id: 'tabBtnMembershipApplication', route: 'membership-application', label: '📝 Membership Application', externalHref: './membership-application.html' },
   { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
   { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
   { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' }
@@ -3264,6 +3265,7 @@ function CanPlayChessReactNavbar() {
     user: AppState.user || state.user || null,
     mongoSavedText: '🍃 Save MongoDB'
   }));
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const syncFromAppState = (ev) => {
@@ -3281,6 +3283,17 @@ function CanPlayChessReactNavbar() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      document.querySelector('.navbar .nav-toggle')?.focus();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
+
   const user = snap.user;
   const currentView = snap.currentView;
   const adminAllowed = !user || isCurrentUserAdmin(user);
@@ -3296,6 +3309,7 @@ function CanPlayChessReactNavbar() {
   const handleTabClick = (e, route) => {
     e.preventDefault();
     e.stopPropagation();
+    setMenuOpen(false);
     navigateTo(route, true);
     if (typeof window.saveStateToMongoDB === 'function') {
       window.saveStateToMongoDB(`Navbar: ${route}`, false);
@@ -3372,106 +3386,146 @@ function CanPlayChessReactNavbar() {
       )
     ),
     React.createElement(
+      'button',
+      {
+        type: 'button',
+        className: 'nav-toggle',
+        'aria-controls': 'primarySiteNavigation',
+        'aria-expanded': menuOpen,
+        'aria-label': menuOpen ? 'Close navigation menu' : 'Open navigation menu',
+        onClick: () => setMenuOpen((open) => !open)
+      },
+      React.createElement(
+        'svg',
+        { viewBox: '0 0 24 24', width: '24', height: '24', 'aria-hidden': 'true', focusable: 'false' },
+        React.createElement('path', { d: 'M4 6h16M4 12h16M4 18h16', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round' })
+      )
+    ),
+    React.createElement(
       'nav',
-      { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
-      REACT_NAV_ITEMS.map((item) => {
-        if (item.adminOnly && !adminAllowed) return null;
-        if (item.externalHref) {
+      { className: 'nav-quick-links', 'aria-label': 'Membership and site information' },
+      React.createElement(
+        'a',
+        {
+          href: '?v=20261216z#plans',
+          id: 'tabBtnPlans',
+          'data-route': 'plans',
+          className: `nav-tab${currentView === 'plans' ? ' active active-tab' : ''}`,
+          onClick: (e) => handleTabClick(e, 'plans')
+        },
+        '💳 Membership'
+      ),
+      React.createElement('a', { href: './about.html', id: 'tabBtnAbout', className: 'nav-tab' }, 'ℹ️ About')
+    ),
+    React.createElement(
+      'div',
+      {
+        id: 'primarySiteNavigation',
+        className: `navbar-menu${menuOpen ? ' is-open' : ''}`
+      },
+      React.createElement(
+        'nav',
+        { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
+        REACT_NAV_ITEMS.filter((item) => item.route !== 'plans' && item.route !== 'about').map((item) => {
+          if (item.adminOnly && !adminAllowed) return null;
+          if (item.externalHref) {
+            return React.createElement(
+              'a',
+              {
+                key: item.route,
+                href: item.externalHref,
+                id: item.id,
+                className: 'nav-tab',
+                onClick: () => setMenuOpen(false)
+              },
+              item.label
+            );
+          }
+          const isActive =
+            currentView === item.route ||
+            (currentView === 'board' && item.route === 'arena') ||
+            (currentView === 'online' && item.route === 'players');
           return React.createElement(
             'a',
             {
               key: item.route,
-              href: item.externalHref,
+              href: `?v=20261216z#${item.route}`,
               id: item.id,
-              className: 'nav-tab'
+              'data-route': item.route,
+              'data-tab': item.route,
+              className: `nav-tab${isActive ? ' active active-tab' : ''}`,
+              onMouseDown: (e) => {
+                if (e.button === 0) handleTabClick(e, item.route);
+              },
+              onClick: (e) => handleTabClick(e, item.route)
             },
             item.label
           );
-        }
-        const isActive =
-          currentView === item.route ||
-          (currentView === 'board' && item.route === 'arena') ||
-          (currentView === 'online' && item.route === 'players');
-        return React.createElement(
-          'a',
-          {
-            key: item.route,
-            href: `?v=20261216z#${item.route}`,
-            id: item.id,
-            'data-route': item.route,
-            'data-tab': item.route,
-            className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-            onMouseDown: (e) => {
-              if (e.button === 0) handleTabClick(e, item.route);
-            },
-            onClick: (e) => handleTabClick(e, item.route)
-          },
-          item.label
-        );
-      })
-    ),
-    React.createElement(
-      'div',
-      { className: 'auth-controls user-bar' },
-      !user
-        ? React.createElement(
-            'button',
-            {
-              type: 'button',
-              id: 'homeNavSignInBtn',
-              className: 'btn btn-primary',
-              onClick: (e) => handleTabClick(e, 'auth')
-            },
-            'Sign In / Register'
-          )
-        : React.createElement(
-            React.Fragment,
-            null,
-            React.createElement(
-              'span',
-              {
-                id: 'nav-user-badge',
-                className: 'online-pill',
-                style: { cursor: 'pointer' },
-                title: 'Click to open Player Admin',
-                onClick: (e) => handleTabClick(e, 'player-admin')
-              },
-              `${user.username} (${user.rating || 1400} ELO)`
-            ),
-            React.createElement(
+        })
+      ),
+      React.createElement(
+        'div',
+        { className: 'auth-controls user-bar' },
+        !user
+          ? React.createElement(
               'button',
               {
                 type: 'button',
-                id: 'planBadgePill',
-                className: 'online-pill',
-                style: { cursor: 'pointer' },
-                title: ownerPlan ? 'Open Admin' : 'Current Membership — Click to manage',
-                onClick: (e) => handleTabClick(e, ownerPlan ? 'admin' : 'plans')
+                id: 'homeNavSignInBtn',
+                className: 'btn btn-primary',
+                onClick: (e) => handleTabClick(e, 'auth')
               },
-              planLabel
-            ),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                id: 'openFideAppNavBtn',
-                className: 'btn btn-xs btn-secondary',
-                title: 'CanPlayChess Rating & Club Certificate',
-                onClick: (e) => handleTabClick(e, 'tournaments')
-              },
-              '🏛️ Club Rating ID'
-            ),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                id: 'btn-logout',
-                className: 'btn btn-sm btn-ghost',
-                onClick: signOut
-              },
-              'Sign Out'
+              'Sign In / Register'
             )
-          )
+          : React.createElement(
+              React.Fragment,
+              null,
+              React.createElement(
+                'span',
+                {
+                  id: 'nav-user-badge',
+                  className: 'online-pill',
+                  style: { cursor: 'pointer' },
+                  title: 'Click to open Player Admin',
+                  onClick: (e) => handleTabClick(e, 'player-admin')
+                },
+                `${user.username} (${user.rating || 1400} ELO)`
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  id: 'planBadgePill',
+                  className: 'online-pill',
+                  style: { cursor: 'pointer' },
+                  title: ownerPlan ? 'Open Admin' : 'Current Membership — Click to manage',
+                  onClick: (e) => handleTabClick(e, ownerPlan ? 'admin' : 'plans')
+                },
+                planLabel
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  id: 'openFideAppNavBtn',
+                  className: 'btn btn-xs btn-secondary',
+                  title: 'CanPlayChess Rating & Club Certificate',
+                  onClick: (e) => handleTabClick(e, 'tournaments')
+                },
+                '🏛️ Club Rating ID'
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  id: 'btn-logout',
+                  className: 'btn btn-sm btn-ghost',
+                  onClick: signOut
+                },
+                'Sign Out'
+              )
+            )
+      )
     )
   );
 }
@@ -7385,14 +7439,33 @@ function initEventListeners() {
     const isSocial = method === 'social';
     socialTab?.classList.toggle('active', isSocial);
     socialTab?.setAttribute('aria-selected', isSocial ? 'true' : 'false');
+    socialTab?.setAttribute('tabindex', isSocial ? '0' : '-1');
     emailTab?.classList.toggle('active', !isSocial);
     emailTab?.setAttribute('aria-selected', !isSocial ? 'true' : 'false');
+    emailTab?.setAttribute('tabindex', !isSocial ? '0' : '-1');
     socialSection?.classList.toggle('hidden', !isSocial);
     emailSection?.classList.toggle('hidden', isSocial);
   }
 
+  function handleAuthTabKeydown(event) {
+    const tabs = [socialTab, emailTab];
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    let nextIndex;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (currentIndex + tabs.length - 1) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    nextTab?.focus();
+    setAuthMethodTab(nextIndex === 0 ? 'social' : 'email');
+  }
+
   socialTab?.addEventListener('click', () => setAuthMethodTab('social'));
   emailTab?.addEventListener('click', () => setAuthMethodTab('email'));
+  socialTab?.addEventListener('keydown', handleAuthTabKeydown);
+  emailTab?.addEventListener('keydown', handleAuthTabKeydown);
 
   // Can Play Chess Cookie Consent Banner Controls
   const cookieBanner = document.getElementById('cookie-banner') || document.getElementById('cookieConsentBanner');
@@ -7429,12 +7502,16 @@ function initEventListeners() {
       setAuthMethodTab('email');
       switchLogin.classList.add('active');
       switchReg.classList.remove('active');
+      switchLogin.setAttribute('aria-pressed', 'true');
+      switchReg.setAttribute('aria-pressed', 'false');
       loginForm.classList.remove('hidden');
       registerForm.classList.add('hidden');
     } else {
       setAuthMethodTab('email');
       switchReg.classList.add('active');
       switchLogin.classList.remove('active');
+      switchReg.setAttribute('aria-pressed', 'true');
+      switchLogin.setAttribute('aria-pressed', 'false');
       registerForm.classList.remove('hidden');
       loginForm.classList.add('hidden');
     }
