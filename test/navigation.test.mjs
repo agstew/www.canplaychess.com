@@ -67,6 +67,14 @@ test('the router reveals the requested view or the sign-in gate', async () => {
   }
 });
 
+test('membership pricing does not display payment totals or the current plan badge', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const plans = html.match(/<section id="tab-plans"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(plans);
+  assert.doesNotMatch(plans, /Total Payments:|Current Plan:/);
+  assert.match(plans, /class="pricing-grid"/);
+});
+
 test('the redesigned home page makes its main tasks and account requirements clear', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const home = html.match(/<section id="authGateScreen"[\s\S]*?(?=<section id="tab-learn")/)?.[0];

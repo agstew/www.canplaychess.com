@@ -3595,13 +3595,11 @@ function updateAuthUI({ keepHome = false } = {}) {
     const hasAds = !isPaidNoAdsOnly;
     const planLabel = state.user.planName || (hasAds ? 'Free (With Ads)' : 'No-Ads VIP');
     const planBadgePill = document.getElementById('planBadgePill');
-    const currentPlanStatusText = document.getElementById('currentPlanStatusText');
     const adBannerBar = document.getElementById('adBannerBar');
     const lobbyAdBannerBar = document.getElementById('lobbyAdBannerBar');
     const hubAdBannerBar = document.getElementById('hubAdBannerBar');
 
     if (planBadgePill) planBadgePill.textContent = planLabel;
-    if (currentPlanStatusText) currentPlanStatusText.textContent = `Current Plan: ${planLabel}`;
     if (hubAdBannerBar) {
       hubAdBannerBar.classList.toggle('hidden', !hasAds);
     }
@@ -6207,9 +6205,6 @@ function renderTotalPaymentsEverywhere() {
   const stats = getTotalPaymentsStats();
   const statCard = document.getElementById('adminStatTotalPayments');
   if (statCard) statCard.textContent = `$${stats.total}`;
-
-  const plansBadge = document.getElementById('plansPageTotalPaymentsBadge');
-  if (plansBadge) plansBadge.textContent = `💰 Total Payments: $${stats.total}`;
 
 }
 window.renderTotalPaymentsEverywhere = renderTotalPaymentsEverywhere;
