@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Membership Application | Can Play Chess</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font: 16px/1.5 system-ui, sans-serif; }
+    .navbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; background: #1e293b; border-bottom: 1px solid #475569; }
+    .brand { color: #fff; font-weight: 800; font-size: 1.15rem; text-decoration: none; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+    .nav-links a { color: #e2e8f0; text-decoration: none; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: #7dd3fc; text-decoration: underline; }
+    main { max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    a { color: #7dd3fc; }
+    .application { padding: clamp(1.25rem, 4vw, 2rem); background: #1e293b; border: 1px solid #475569; border-radius: 12px; }
+    h1 { margin: 0 0 0.5rem; color: #fff; }
+    .field { margin: 1rem 0; }
+    label { display: block; margin-bottom: 0.35rem; font-weight: 700; }
+    input, textarea { display: block; width: 100%; padding: 0.65rem; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #0f172a; font: inherit; }
+    textarea { resize: vertical; }
+    button { padding: 0.7rem 1.15rem; border: 0; border-radius: 6px; background: #fbbf24; color: #111827; font: inherit; font-weight: 700; cursor: pointer; }
+    .print-value { display: none; }
+    @media print {
+      body { background: #fff; color: #000; }
+      main { max-width: none; margin: 0; padding: 0; }
+      .application { padding: 0; background: none; border: 0; }
+      h1 { color: #000; }
+      .no-print, input, textarea { display: none; }
+      .field { margin: 0.8rem 0; }
+      .print-value { display: block; min-height: 1.5em; border-bottom: 1px solid #999; white-space: pre-wrap; overflow-wrap: anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar no-print">
+    <a class="brand" href="./index.html">Can Play Chess</a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="./index.html#arena">Play Arena</a>
+      <a href="./index.html#play-ai">Play AI</a>
+      <a href="./index.html#players">Play Online</a>
+      <a href="./index.html#playing-now">Playing Now</a>
+      <a href="./index.html#leaderboard">Leaderboard</a>
+      <a href="./index.html#plans">Membership</a>
+      <a href="./index.html#tournaments">Tournaments &amp; TV</a>
+      <a href="./index.html#player-admin">Player Admin</a>
+      <a href="./about.html">About</a>
+    </nav>
+  </header>
+  <main>
+    <form class="application" id="membership-application" aria-labelledby="application-title">
+      <h1 id="application-title">Can Play Chess Membership Application</h1>
+      <p class="no-print">Complete all fields marked *, then select Print. This page does not submit or save your information.</p>
+      <p>Submission instructions: The recipient has not been provided. Please confirm where to send this application.</p>
+      <div class="field">
+        <label for="full-name">Full name *</label>
+        <input id="full-name" type="text" autocomplete="name" required />
+        <span class="print-value" data-print-for="full-name"></span>
+      </div>
+      <div class="field">
+        <label for="email">Email *</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <span class="print-value" data-print-for="email"></span>
+      </div>
+      <div class="field">
+        <label for="phone">Phone *</label>
+        <input id="phone" type="tel" autocomplete="tel" required />
+        <span class="print-value" data-print-for="phone"></span>
+      </div>
+      <div class="field">
+        <label for="address">Mailing address *</label>
+        <textarea id="address" rows="3" autocomplete="street-address" required></textarea>
+        <span class="print-value" data-print-for="address"></span>
+      </div>
+      <div class="field">
+        <label for="comments">Comments *</label>
+        <textarea id="comments" rows="4" required></textarea>
+        <span class="print-value" data-print-for="comments"></span>
+      </div>
+      <button class="no-print" id="print-application" type="submit">Print application</button>
+    </form>
+  </main>
+  <script>
+    window.addEventListener('beforeprint', function () {
+      document.querySelectorAll('[data-print-for]').forEach(function (output) {
+        output.textContent = document.getElementById(output.dataset.printFor).value;
+      });
+    });
+    const form = document.getElementById('membership-application');
+    form.addEventListener('input', function (event) {
+      event.target.setCustomValidity('');
+    });
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      form.querySelectorAll('[required]').forEach(function (field) {
+        field.setCustomValidity(field.value.trim() ? '' : 'Please fill out this field.');
+      });
+      if (!form.reportValidity()) return;
+      window.print();
+    });
+  </script>
+</body>
+</html>
