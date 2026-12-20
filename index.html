@@ -1,6 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script id="initial-route">
+    if (location.hash && location.hash !== '#home' && location.hash !== '#auth') {
+      document.documentElement.classList.add('route-loading');
+      setTimeout(function() {
+        if (!document.documentElement.classList.contains('route-loading')) return;
+        var status = document.getElementById('route-loading-status');
+        if (status) {
+          status.textContent = 'This page is taking too long to open. Refresh and try again.';
+          status.style.display = 'block';
+          status.setAttribute('role', 'alert');
+        }
+        document.documentElement.classList.remove('route-loading');
+      }, 15000);
+    }
+  </script>
+  <style>
+    #route-loading-status { display: none; }
+    html.route-loading #route-loading-status { display: block; }
+    html.route-loading #authGateScreen { display: none !important; }
+  </style>
   <script type="importmap">
   {
     "imports": {
@@ -131,7 +151,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=playing-icon1" as="style" />
-  <link rel="modulepreload" href="./app.js?v=20261218profilename1" />
+  <link rel="modulepreload" href="./app.js?v=route-startup1" />
   <link rel="stylesheet" href="./styles.css?v=playing-icon1" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
@@ -417,6 +437,8 @@ body:not(.is-admin) .admin-only {
         el.hidden = !active;
         el.style.display = active ? 'block' : 'none';
       });
+      document.documentElement.classList.remove('route-loading');
+      document.getElementById('route-loading-status').style.display = 'none';
       var boardWrapper = document.getElementById('activeBoardWrapper');
       var boardFrame = document.getElementById('activeBoardFrame');
       var leftBox = document.getElementById('boardLeftPlayersBox');
@@ -504,6 +526,7 @@ body:not(.is-admin) .admin-only {
 </head>
 <body class="logged-out" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
 
+  <p id="route-loading-status" role="status">Opening page…</p>
   <header class="topbar navbar">
     <div class="brand">
       <a href="https://canplaychess.com/" class="brand-logo" data-route="home" aria-label="Can Play Chess — Home">
@@ -2991,7 +3014,7 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=20261218profilename1"></script>
+  <script type="module" src="./app.js?v=route-startup1"></script>
   <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs" onerror="document.getElementById('onlineBrowserCount').textContent='Browsers online: unavailable'"></script>
 </body>
 </html>

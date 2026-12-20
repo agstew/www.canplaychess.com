@@ -3148,6 +3148,8 @@ function navigateTo(viewName, updateHash = true) {
     el.hidden = !active;
     el.style.display = active ? 'block' : 'none';
   });
+  document.documentElement.classList.remove('route-loading');
+  document.getElementById('route-loading-status').style.display = 'none';
   document.querySelectorAll('[data-route]').forEach((btn) => {
     const isRouteMatch =
       btn.dataset.route === viewName ||
@@ -10607,6 +10609,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (rawHash && rawHash !== 'home' && rawHash !== 'auth') {
     await initSession();
   }
-  const initialHash = VALID_VIEW_NAMES.has(rawHash) ? rawHash : 'home';
+  const currentHash = window.location.hash.replace('#', '');
+  const initialHash = VALID_VIEW_NAMES.has(currentHash) ? currentHash : 'home';
   navigateTo(initialHash, false);
 });
