@@ -12,7 +12,9 @@ function renderList(list, entries, action, emptyMessage) {
       throw new Error('The board returned an invalid game.');
     }
     const row = document.createElement('li');
-    const description = action === 'join' ? entry.player : `${entry.white} vs ${entry.black}`;
+    const description = action === 'join'
+      ? `⏳ ${entry.player}${Number.isFinite(entry.rating) ? ` · Rating ${entry.rating}${entry.provisional ? ' provisional' : ''}` : ''}`
+      : `${entry.white} vs ${entry.black}`;
     row.append(document.createTextNode(`${description} · ${entry.timeControl} · ${entry.rated ? 'Rated' : 'Casual'} `));
     const link = document.createElement('a');
     link.className = 'btn btn-secondary';
