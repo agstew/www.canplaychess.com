@@ -3067,6 +3067,7 @@ function startTeachingGame() {
 
 const VALID_VIEW_NAMES = new Set(['home', 'auth', 'arena', 'board', 'play-ai', 'learn', 'practice', 'players', 'playing-now', 'online', 'play-area', 'leaderboard', 'plans', 'tournaments', 'history', 'player-admin', 'admin']);
 let pendingSignInRoute = null;
+let playerAdminBackgroundView = 'plans';
 window.onlineBoardUrl = (action, id) => {
   const fragment = new URLSearchParams();
   if (action && id) fragment.set(action, id);
@@ -3090,7 +3091,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'player-admin'].includes(viewName);
   if (signInRequired) {
     pendingSignInRoute = viewName;
     viewName = 'auth';
@@ -3129,12 +3130,26 @@ function navigateTo(viewName, updateHash = true) {
       : viewName === 'board'
       ? 'arena'
       : viewName;
+  const previousView = AppState.currentView;
+  if (viewName === 'player-admin' && previousView !== 'player-admin') {
+    playerAdminBackgroundView = ['home', 'auth', 'players', 'online', 'play-area'].includes(previousView) ? 'plans' : previousView || 'plans';
+  }
+  const backgroundDataView = viewName === 'player-admin' ? playerAdminBackgroundView : targetDataView;
   document.body.classList.toggle('view-player-admin', targetDataView === 'player-admin');
+  const sidebarToggle = document.getElementById('playerAdminSidebarToggle');
+  if (sidebarToggle) {
+    const sidebarOpen = viewName === 'player-admin';
+    sidebarToggle.hidden = viewName === 'home' || viewName === 'auth';
+    sidebarToggle.setAttribute('aria-expanded', String(sidebarOpen));
+    sidebarToggle.setAttribute('aria-label', sidebarOpen ? 'Close Player Admin' : 'Open Player Admin');
+    sidebarToggle.title = sidebarOpen ? 'Close Player Admin' : 'Open Player Admin';
+    document.getElementById('playerAdminSidebarArrow').textContent = sidebarOpen ? '←' : '→';
+  }
 
   // Ensure body.logged-in #authGateScreen CSS rule never blocks other views, and hide #authGateScreen when viewing any non-home tab
   const authGateEl = document.getElementById('authGateScreen');
   if (authGateEl) {
-    const showHome = targetDataView === 'home';
+    const showHome = backgroundDataView === 'home';
     authGateEl.classList.toggle('active', showHome);
     authGateEl.classList.toggle('hidden', !showHome);
     authGateEl.hidden = !showHome;
@@ -3142,7 +3157,7 @@ function navigateTo(viewName, updateHash = true) {
   }
 
   document.querySelectorAll('.view').forEach((el) => {
-    const active = el.dataset.view === targetDataView;
+    const active = el.dataset.view === targetDataView || (viewName === 'player-admin' && el.dataset.view === backgroundDataView);
     el.classList.toggle('active', active);
     el.classList.toggle('hidden', !active);
     el.hidden = !active;
@@ -3160,7 +3175,6 @@ function navigateTo(viewName, updateHash = true) {
     }
   });
 
-  const previousView = AppState.currentView;
   if (previousView === 'player-admin' && viewName !== 'player-admin') {
     document.getElementById('paFaceTimeForm').reset();
   }
@@ -3214,7 +3228,7 @@ function navigateTo(viewName, updateHash = true) {
     if (previousView !== 'tournaments') switchFideVideoStream(fideBroadcastState.gameKey);
   }
   // Lazy-load view data only when opened
-  if (viewName === 'player-admin') {
+  if (viewName === 'player-admin' && AppState.user) {
     updateLearningAccess();
     if (typeof window.syncMyPlayerNameOneTimeUI === 'function') {
       window.syncMyPlayerNameOneTimeUI();
@@ -3236,37 +3250,33 @@ function navigateTo(viewName, updateHash = true) {
     loadAdminData();
     syncCopyCodeButtonsUI();
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (viewName !== 'player-admin' && !(previousView === 'player-admin' && viewName === playerAdminBackgroundView)) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 const navigateToRoute = navigateTo;
 window.navigateTo = navigateTo;
 window.navigateToRoute = navigateToRoute;
+const playerAdminSidebarToggle = document.getElementById('playerAdminSidebarToggle');
+playerAdminSidebarToggle?.addEventListener('click', () => {
+  navigateTo(AppState.currentView === 'player-admin' ? playerAdminBackgroundView : 'player-admin', true);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || AppState.currentView !== 'player-admin') return;
+  navigateTo(playerAdminBackgroundView, true);
+  if (!playerAdminSidebarToggle?.hidden) playerAdminSidebarToggle?.focus();
+});
 
 // =========================================================
 // React 18 Navbar & View Switcher Component
 // =========================================================
-const REACT_NAV_ITEMS = [
-  { id: 'tabBtnArena', route: 'arena', label: 'Play Arena' },
-  { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
-  { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
-  { id: 'tabBtnPlayingNow', route: 'playing-now', label: 'Playing Now' },
-  { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
-  { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
-  { id: 'tabBtnMembershipApplication', route: 'membership-application', label: '📝 Membership Application', externalHref: './membership-application.html' },
-  { id: 'tabBtnTournaments', route: 'tournaments', label: '🏛️ Tournaments & TV' },
-  { id: 'tabBtnPlayerAdmin', route: 'player-admin', label: '⚙️ Player Admin' },
-  { id: 'tabBtnAbout', route: 'about', label: 'ℹ️ About', externalHref: './about.html' }
-];
-
 function CanPlayChessReactNavbar() {
   const [snap, setSnap] = useState(() => ({
     currentView: AppState.currentView || 'home',
     user: AppState.user || state.user || null,
     mongoSavedText: '🍃 Save MongoDB'
   }));
-  const [menuOpen, setMenuOpen] = useState(false);
-
   useEffect(() => {
     const syncFromAppState = (ev) => {
       setSnap((prev) => ({
@@ -3283,27 +3293,8 @@ function CanPlayChessReactNavbar() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key !== 'Escape') return;
-      setMenuOpen(false);
-      document.querySelector('.navbar .nav-toggle')?.focus();
-    };
-    const closeOnOutsideClick = (event) => {
-      if (!document.querySelector('.navbar')?.contains(event.target)) setMenuOpen(false);
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape);
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-    };
-  }, [menuOpen]);
-
   const user = snap.user;
   const currentView = snap.currentView;
-  const adminAllowed = !user || isCurrentUserAdmin(user);
   const isPaidNoAdsOnly = user?.plan === 'noads_yearly' || user?.plan === 'noads_monthly';
   const hasAds = !isPaidNoAdsOnly;
   const planLabel = user?.planName || (hasAds ? 'Free (With Ads)' : 'No-Ads VIP');
@@ -3316,7 +3307,6 @@ function CanPlayChessReactNavbar() {
   const handleTabClick = (e, route) => {
     e.preventDefault();
     e.stopPropagation();
-    setMenuOpen(false);
     navigateTo(route, true);
     if (typeof window.saveStateToMongoDB === 'function') {
       window.saveStateToMongoDB(`Navbar: ${route}`, false);
@@ -3393,24 +3383,6 @@ function CanPlayChessReactNavbar() {
       )
     ),
     React.createElement(
-      'button',
-      {
-        type: 'button',
-        className: 'nav-toggle',
-        'aria-controls': 'primarySiteNavigation',
-        'aria-expanded': menuOpen,
-        'aria-label': menuOpen ? 'Close navigation menu' : 'Open navigation menu',
-        onClick: () => setMenuOpen((open) => !open)
-      },
-      React.createElement(
-        'span',
-        { className: 'nav-toggle-lines', 'aria-hidden': 'true' },
-        React.createElement('span', { className: 'nav-toggle-line' }),
-        React.createElement('span', { className: 'nav-toggle-line' }),
-        React.createElement('span', { className: 'nav-toggle-line' })
-      )
-    ),
-    React.createElement(
       'nav',
       { className: 'nav-quick-links', 'aria-label': 'Membership and site information' },
       React.createElement(
@@ -3426,62 +3398,6 @@ function CanPlayChessReactNavbar() {
       ),
       React.createElement('a', { href: './about.html', id: 'tabBtnAbout', className: 'nav-tab' }, 'ℹ️ About')
     ),
-    React.createElement(
-      'div',
-      {
-        id: 'primarySiteNavigation',
-        className: `navbar-menu${menuOpen ? ' is-open' : ''}`
-      },
-      React.createElement(
-        'nav',
-        { className: 'nav-links nav-tabs', 'aria-label': 'Main Navigation' },
-        REACT_NAV_ITEMS.filter((item) => item.route !== 'plans' && item.route !== 'about').map((item) => {
-          if (item.adminOnly && !adminAllowed) return null;
-          if (item.externalHref) {
-            return React.createElement(
-              'a',
-              {
-                key: item.route,
-                href: item.externalHref,
-                id: item.id,
-                className: 'nav-tab',
-                onClick: () => setMenuOpen(false)
-              },
-              item.label
-            );
-          }
-          const isActive =
-            currentView === item.route ||
-            (currentView === 'board' && item.route === 'arena') ||
-            (currentView === 'online' && item.route === 'players');
-          return React.createElement(
-            'a',
-            {
-              key: item.route,
-              href: `?v=20261216z#${item.route}`,
-              id: item.id,
-              'data-route': item.route,
-              'data-tab': item.route,
-              className: `nav-tab${isActive ? ' active active-tab' : ''}`,
-              onMouseDown: (e) => {
-                if (e.button === 0) handleTabClick(e, item.route);
-              },
-              onClick: (e) => handleTabClick(e, item.route)
-            },
-            item.route === 'arena' && React.createElement(
-              'span',
-              { className: 'arena-icon', 'aria-hidden': 'true' },
-              '♞'
-            ),
-            item.route === 'playing-now' && React.createElement(
-              'span',
-              { className: 'playing-now-icon', 'aria-hidden': 'true' },
-              '♟︎'
-            ),
-            item.label
-          );
-        })
-      ),
       user && React.createElement(
         'div',
         { className: 'auth-controls user-bar' },
@@ -3534,7 +3450,6 @@ function CanPlayChessReactNavbar() {
               )
             )
       )
-    )
   );
 }
 

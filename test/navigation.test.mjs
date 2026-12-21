@@ -56,7 +56,7 @@ test('the router reveals the requested view or the sign-in gate', async () => {
     };
     const window = { location: { hash: `#${route}` }, dispatchEvent() {}, scrollTo() {} };
     runInNewContext(`${router}\nnavigateTo('${route}', false);`, {
-      document, window, pendingSignInRoute: null,
+      document, window, pendingSignInRoute: null, playerAdminBackgroundView: 'home',
       VALID_VIEW_NAMES: new Set(['home', 'auth', 'plans', 'arena']),
       AppState: { user: null, currentView: 'home' }, CustomEvent: class {}, setTimeout() {}
     });
@@ -65,6 +65,68 @@ test('the router reveals the requested view or the sign-in gate', async () => {
     assert.equal(classes.has('route-loading'), false);
     assert.equal(status.style.display, 'none');
   }
+});
+
+test('Player Admin opens as a sidebar without replacing the current page and stays off home', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  const router = app.match(/function navigateTo\(viewName, updateHash = true\) \{[\s\S]*?\n\}\n\n(?=const navigateToRoute)/)?.[0];
+  assert.ok(router);
+  assert.match(html, /id="playerAdminSidebarToggle"[^>]*aria-controls="tab-player-admin"[^>]*aria-expanded="false"[^>]*hidden/);
+  assert.match(css, /#tab-player-admin\s*\{[^}]*position:\s*fixed;[^}]*left:\s*0;/);
+  const element = view => ({
+    dataset: { view }, classList: { toggle() {}, add() {}, remove() {} }, style: {}, hidden: false
+  });
+  const home = element('home');
+  const plans = element('plans');
+  const admin = element('player-admin');
+  const arrow = {};
+  const toggle = { hidden: true, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+  const status = { style: {} };
+  const document = {
+    documentElement: { classList: { remove() {} } },
+    body: { classList: { toggle() {} } },
+    getElementById(id) {
+      return {
+        authGateScreen: home, 'route-loading-status': status,
+        playerAdminSidebarToggle: toggle, playerAdminSidebarArrow: arrow,
+        paFaceTimeForm: { reset() {} }
+      }[id] || null;
+    },
+    querySelectorAll: selector => selector === '.view' ? [home, plans, admin] : [],
+    querySelector: () => null
+  };
+  const state = { user: { username: 'test' }, currentView: 'home' };
+  const window = { location: { hash: '' }, dispatchEvent() {}, scrollTo() {} };
+  const context = {
+    document, window, AppState: state, pendingSignInRoute: null, playerAdminBackgroundView: 'home',
+    VALID_VIEW_NAMES: new Set(['home', 'auth', 'plans', 'player-admin']),
+    CustomEvent: class {}, setTimeout() {}, updateLearningAccess() {}, loadMatchHistory() {}
+  };
+  runInNewContext(`${router}
+    navigateTo('home', false);
+    if (!document.getElementById('playerAdminSidebarToggle').hidden) throw new Error('toggle visible on home');
+    navigateTo('plans', false);
+    navigateTo('player-admin', false);`, context);
+  assert.equal(plans.hidden, false);
+  assert.equal(admin.hidden, false);
+  assert.equal(home.hidden, true);
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  assert.equal(arrow.textContent, '←');
+  runInNewContext("navigateTo(playerAdminBackgroundView, false);", context);
+  assert.equal(plans.hidden, false);
+  assert.equal(admin.hidden, true);
+  assert.equal(toggle.attributes['aria-expanded'], 'false');
+  assert.equal(arrow.textContent, '→');
+  runInNewContext("navigateTo('home', false);", context);
+  assert.equal(toggle.hidden, true);
+  state.user = null;
+  runInNewContext("navigateTo('plans', false); navigateTo('player-admin', false);", context);
+  assert.equal(admin.hidden, false);
+  assert.equal(plans.hidden, false);
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
 });
 
 test('membership pricing does not display payment totals or the current plan badge', async () => {
@@ -81,11 +143,9 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.ok(home);
   const navbar = html.match(/<header class="topbar navbar">([\s\S]*?)<\/header>/)?.[1];
   assert.ok(navbar);
-  assert.match(navbar, /<button[^>]*class="nav-toggle"[^>]*aria-controls="primarySiteNavigation"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(navbar, /nav-toggle|navbar-menu/);
   assert.match(navbar, /<nav class="nav-quick-links"[^>]*>[\s\S]*?💳 Membership[\s\S]*?ℹ️ About[\s\S]*?<\/nav>/);
-  assert.match(navbar, /<div id="primarySiteNavigation" class="navbar-menu">[\s\S]*?<nav class="nav-links nav-tabs"/);
-  assert.match(navbar, /<div id="primarySiteNavigation" class="navbar-menu">[\s\S]*?<\/nav>[\s\S]*?class="auth-controls user-bar"/);
-  assert.doesNotMatch(navbar.match(/<div id="primarySiteNavigation"[\s\S]*?<\/div>/)?.[0] || '', /💳 Membership|ℹ️ About/);
+  assert.match(html, /<nav class="nav-links nav-tabs player-admin-sidebar-nav"[^>]*>[\s\S]*?Play Arena[\s\S]*?Player Admin[\s\S]*?<\/nav>/);
   const editorial = home
     .replace(/<aside class="auth-gate-card"[\s\S]*?<\/aside>|<aside id="homeAdBannerBar"[\s\S]*?<\/aside>/g, ' ')
     .replace(/<[^>]*>/g, ' ');
@@ -118,25 +178,16 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.match(css, /forced-colors:\s*active/);
   assert.match(css, /@media \(max-width: 560px\)/);
   const sharedCss = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(sharedCss, /@media screen\s*\{[\s\S]*?\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
-  assert.match(sharedCss, /@media \(min-width:\s*761px\)[\s\S]*?\.navbar:has\(\.nav-toggle\) \.nav-quick-links/);
-  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
-  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-quick-links\s*\{/);
-  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\.is-open\s*\{\s*display:\s*flex/);
-  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\s*\{[\s\S]*position:\s*absolute[\s\S]*left:/);
+  assert.match(sharedCss, /@media \(max-width:\s*760px\)[\s\S]*?\.navbar:has\(\.nav-quick-links\)/);
   assert.match(sharedCss, /@media \(max-width:\s*560px\)[\s\S]*#cookie-banner[\s\S]*cookie-banner-actions/);
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /const \[menuOpen, setMenuOpen\] = useState\(false\)/);
-  assert.match(app, /'aria-expanded': menuOpen/);
-  assert.match(app, /REACT_NAV_ITEMS\.filter\(\(item\) => item\.route !== 'plans' && item\.route !== 'about'\)/);
   const reactNavbar = app.match(/function CanPlayChessReactNavbar\(\) \{[\s\S]*?\n\}\n\nlet reactNavbarRootInstance/)?.[0];
   assert.ok(reactNavbar);
   assert.doesNotMatch(reactNavbar, /Sign In \/ Register|homeNavSignInBtn/);
   assert.doesNotMatch(navbar, /Sign In \/ Register|homeNavSignInBtn/);
-  assert.match(reactNavbar, /item\.route === 'playing-now'[\s\S]*?className: 'playing-now-icon'[\s\S]*?♟︎/);
-  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.playing-now-icon\s*\{[^}]*background:\s*#263448;[^}]*color:\s*#fff;/);
-  assert.match(reactNavbar, /item\.route === 'arena'[\s\S]*?className: 'arena-icon'[\s\S]*?♞/);
-  assert.match(navbar, /<span class="arena-icon" aria-hidden="true">♞<\/span> Play Arena/);
+  assert.doesNotMatch(reactNavbar, /nav-toggle|navbar-menu/);
+  assert.match(sharedCss, /\.player-admin-sidebar-nav \.playing-now-icon\s*\{[^}]*background:\s*#263448;[^}]*color:\s*#fff;/);
+  assert.match(html, /<span class="arena-icon" aria-hidden="true">♞<\/span> Play Arena/);
   assert.match(sharedCss, /\.arena-icon\s*\{[^}]*color:\s*#fff;[^}]*font-size:\s*1\.5rem;/);
 });
 
@@ -180,39 +231,29 @@ test('profile tabs support arrow keys and keep selected panels in sync', async (
   assert.equal(emailSection.hidden, false);
 });
 
-test('mobile menu closes on outside click or Escape without blocking the toggle', async () => {
+test('sidebar toggle and Escape close the sidebar and restore focus', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-  const effect = app.match(/  useEffect\(\(\) => \{\n    if \(!menuOpen\) return undefined;[\s\S]*?\n  \}, \[menuOpen\]\);/)?.[0];
-  assert.ok(effect);
+  const handlersCode = app.match(/const playerAdminSidebarToggle = document\.getElementById\('playerAdminSidebarToggle'\);[\s\S]*?document\.addEventListener\('keydown'[\s\S]*?\n\}\);/)?.[0];
+  assert.ok(handlersCode);
   const handlers = {};
-  const inside = {};
-  let open = true;
   let focused = false;
+  let destination;
+  const toggle = { hidden: false, addEventListener(type, handler) { handlers[type] = handler; }, focus() { focused = true; } };
   const document = {
-    querySelector(selector) {
-      if (selector === '.navbar') return { contains: target => target === inside };
-      if (selector === '.navbar .nav-toggle') return { focus() { focused = true; } };
-      return null;
-    },
-    addEventListener(type, handler) { handlers[type] = handler; },
-    removeEventListener(type) { delete handlers[type]; }
+    getElementById() { return toggle; },
+    addEventListener(type, handler) { handlers[type] = handler; }
   };
-  let cleanup;
-  runInNewContext(effect, {
-    document, menuOpen: true,
-    setMenuOpen(value) { open = value; },
-    useEffect(callback) { cleanup = callback(); }
+  const AppState = { currentView: 'plans' };
+  runInNewContext(handlersCode, {
+    document, AppState, playerAdminBackgroundView: 'plans',
+    navigateTo(value) { destination = value; }
   });
-  handlers.pointerdown({ target: inside });
-  assert.equal(open, true);
-  handlers.pointerdown({ target: {} });
-  assert.equal(open, false);
-  open = true;
+  handlers.click();
+  assert.equal(destination, 'player-admin');
+  AppState.currentView = 'player-admin';
   handlers.keydown({ key: 'Escape' });
-  assert.equal(open, false);
+  assert.equal(destination, 'plans');
   assert.equal(focused, true);
-  cleanup();
-  assert.deepEqual(Object.keys(handlers), []);
 });
 
 test('all main site pages offer the same navigation links and icons', async () => {
