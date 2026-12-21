@@ -118,6 +118,8 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.match(css, /forced-colors:\s*active/);
   assert.match(css, /@media \(max-width: 560px\)/);
   const sharedCss = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(sharedCss, /@media screen\s*\{[\s\S]*?\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
+  assert.match(sharedCss, /@media \(min-width:\s*761px\)[\s\S]*?\.navbar:has\(\.nav-toggle\) \.nav-quick-links/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-quick-links\s*\{/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\.is-open\s*\{\s*display:\s*flex/);

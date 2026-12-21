@@ -243,7 +243,7 @@ body.allow-copy-mode * {
   gap: 0.4rem;
 }
 
-@media (max-width: 760px) {
+@media screen {
   .navbar:has(.nav-toggle) {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
@@ -360,6 +360,20 @@ body.allow-copy-mode * {
     width: 100%;
     padding-top: 0.65rem;
     border-top: 1px solid var(--border-color);
+  }
+}
+
+@media (min-width: 761px) {
+  .navbar:has(.nav-toggle) {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 0.45rem 0.9rem;
+  }
+
+  .navbar:has(.nav-toggle) .nav-quick-links {
+    grid-column: 3;
+    grid-row: 1;
+    width: auto;
   }
 }
 
