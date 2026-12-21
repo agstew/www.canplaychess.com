@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit an application photo | Can Play Chess</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/upload.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Submit an application photo</h1>
+    <p>Upload a photo of your completed membership application for the site owner to review. Submitting a photo does not mean your membership is approved.</p>
+    <p>Your name, email and photo are stored until the site owner deletes them; backups may keep copies longer. Only the site owner can review them. Please include only information needed for your application.</p>
+    <form id="upload-form">
+      <label for="name">Name</label>
+      <input id="name" name="name" required minlength="2" maxlength="120" autocomplete="name">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required maxlength="254" autocomplete="email">
+      <label for="photo">Application photo (JPEG, PNG or WebP; up to 5 MB)</label>
+      <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+      <button type="submit">Submit for review</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #e2e8f0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 720px; margin: 2rem auto; padding: 1.5rem; }
+h1 { color: #fff; }
+label { display: block; margin-top: 1rem; font-weight: 700; }
+input { display: block; width: 100%; margin-top: 0.3rem; padding: 0.7rem; font: inherit; }
+button, a { font: inherit; }
+button { margin: 1rem 0.5rem 0 0; padding: 0.65rem 1rem; cursor: pointer; }
+a { color: #7dd3fc; }
+.application { margin-top: 1.5rem; padding: 1rem; border: 1px solid #64748b; border-radius: 0.5rem; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
