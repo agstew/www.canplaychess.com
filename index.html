@@ -151,7 +151,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
   <link rel="preload" href="./styles.css?v=sidebar-icons-20261222" as="style" />
-  <link rel="modulepreload" href="./app.js?v=sidebar-signed-in-20261222" />
+  <link rel="modulepreload" href="./app.js?v=checkout-unavailable-20261222" />
   <link rel="stylesheet" href="./styles.css?v=sidebar-icons-20261222" />
   <link rel="stylesheet" href="./home.css?v=mobile-menu-20261220" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
@@ -2277,6 +2277,7 @@ body:not(.is-admin) .admin-only {
           </div>
         </div>
 
+        <p id="paidPlanNotice" class="room-status" role="status">Paid memberships are temporarily unavailable. No payment will be taken.</p>
         <div class="pricing-grid">
           <!-- Tier 1: Free with Ads -->
           <div class="pricing-card">
@@ -2305,8 +2306,8 @@ body:not(.is-admin) .admin-only {
               <li>📢 Standard ad-supported experience</li>
             </ul>
             <div class="pricing-btn-stack">
-              <button class="btn btn-primary btn-block select-plan-btn" data-plan="inside_monthly">Choose $4.99 / Month</button>
-              <button class="btn btn-secondary btn-block select-plan-btn" data-plan="inside_yearly">Choose $39.00 / Year</button>
+              <button class="btn btn-primary btn-block select-plan-btn" data-plan="inside_monthly" disabled aria-describedby="paidPlanNotice">Choose $4.99 / Month</button>
+              <button class="btn btn-secondary btn-block select-plan-btn" data-plan="inside_yearly" disabled aria-describedby="paidPlanNotice">Choose $39.00 / Year</button>
             </div>
           </div>
 
@@ -2324,8 +2325,8 @@ body:not(.is-admin) .admin-only {
               <li>✅ Learn chess one move at a time with Stockfish or grandmaster games (annual plan only)</li>
             </ul>
             <div class="pricing-btn-stack">
-              <button class="btn btn-primary btn-block select-plan-btn" data-plan="noads_monthly">Choose $7.99 / Month (No Ads)</button>
-              <button class="btn btn-secondary btn-block select-plan-btn" data-plan="noads_yearly">Choose $59.00 / Year (No Ads)</button>
+              <button class="btn btn-primary btn-block select-plan-btn" data-plan="noads_monthly" disabled aria-describedby="paidPlanNotice">Choose $7.99 / Month (No Ads)</button>
+              <button class="btn btn-secondary btn-block select-plan-btn" data-plan="noads_yearly" disabled aria-describedby="paidPlanNotice">Choose $59.00 / Year (No Ads)</button>
             </div>
           </div>
         </div>
@@ -2343,7 +2344,7 @@ body:not(.is-admin) .admin-only {
             <span class="fide-badge">🛒 CHECKOUT UNAVAILABLE</span>
           </div>
 
-          <div id="storeOrderNotice" class="room-status" role="status" style="margin-bottom: 1rem;font-weight:700;">Store checkout is temporarily unavailable. Orders cannot be placed until PayPal checkout is configured.</div>
+          <div id="storeOrderNotice" class="room-status" role="status" style="margin-bottom: 1rem;font-weight:700;">Store checkout is temporarily unavailable. No orders or payments can be accepted.</div>
 
           <div class="pricing-grid" id="everythingStoreGrid">
             <!-- Store Item 1: Championship Chess Set & DGT Clock -->
@@ -2947,6 +2948,7 @@ body:not(.is-admin) .admin-only {
                     <option value="noads_monthly">No-Ads VIP — $7.99/mo</option>
                     <option value="noads_yearly">No-Ads VIP — $59/yr</option>
                   </select>
+                  <p class="text-muted">Paid memberships are temporarily unavailable. No payment will be taken.</p>
                 </div>
               </div>
 
@@ -3092,7 +3094,7 @@ body:not(.is-admin) .admin-only {
         .forEach((el) => new window.bootstrap.Dropdown(el));
     }
   </script>
-  <script type="module" src="./app.js?v=sidebar-signed-in-20261222"></script>
+  <script type="module" src="./app.js?v=checkout-unavailable-20261222"></script>
   <script type="module" src="https://chess-matchmaking-production.up.railway.app/presence.mjs" onerror="document.getElementById('onlineBrowserCount').textContent='Browsers online: unavailable'"></script>
 </body>
 </html>

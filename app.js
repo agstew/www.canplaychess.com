@@ -1419,51 +1419,19 @@ async function handleStaticFallback(url, options = {}) {
   }
   if (cleanUrl === '/api/subscription/select') {
     const plan = body.plan || 'free_ads';
-    const hasAds = !plan.startsWith('noads');
-    const planName =
-      plan === 'noads_yearly'
-        ? 'No-Ads VIP — Yearly ($59/yr)'
-        : plan === 'noads_monthly'
-        ? 'No-Ads VIP — Monthly ($7.99/mo)'
-        : plan === 'inside_yearly'
-        ? 'Inside Arena — Yearly ($39/yr)'
-        : plan === 'inside_monthly'
-        ? 'Inside Arena — Monthly ($4.99/mo)'
-        : 'Free (With Ads)';
+    if (plan !== 'free_ads') {
+      throw new Error('Paid memberships are unavailable until secure checkout is configured. No payment was taken.');
+    }
     const updatedUser = {
       ...(state.user || STATIC_FALLBACK_STATE.users[0]),
       plan,
-      planName,
-      hasAds
+      planName: 'Free (With Ads)',
+      hasAds: true
     };
-    const amountMap = {
-      noads_yearly: 59.0,
-      noads_monthly: 7.99,
-      inside_yearly: 39.0,
-      inside_monthly: 4.99,
-      free_ads: 0
-    };
-    const amt = amountMap[plan] || 0;
-    const isMonthly = plan === 'inside_monthly' || plan === 'noads_monthly';
-    if (amt > 0) {
-      STATIC_FALLBACK_STATE.payments.unshift({
-        id: 'pay_' + Date.now(),
-        username: updatedUser.username || 'Allen Stewart',
-        email: updatedUser.email || 'agstew1@gmail.com',
-        plan,
-        planName,
-        interval: isMonthly ? 'month' : 'year',
-        amount: amt,
-        cancelPolicy: isMonthly ? '📧 Email Cancel 3 Days (Monthly Client)' : 'Annual Membership',
-        status: isMonthly ? 'Active Monthly (3-Day Email Cancel)' : 'Paid',
-        createdAt: new Date().toISOString()
-      });
-      savePaymentsLedger();
-    }
     return {
       token: state.token || 'static_jwt_token',
       user: updatedUser,
-      message: `Subscription updated to ${planName}${isMonthly ? ' • Monthly Client: Email to cancel 3 days (agstew1@gmail.com)' : ''}`
+      message: 'Subscription updated to Free (With Ads)'
     };
   }
   if (cleanUrl === '/api/subscription/cancel-email') {
@@ -7598,7 +7566,7 @@ function initEventListeners() {
         setSession(data.token, data.user);
         renderTotalPaymentsEverywhere();
         if (notice) {
-          notice.textContent = `✅ ${data.message} • Total Payments: $${getTotalPaymentsStats().total}`;
+          notice.textContent = `✅ ${data.message}`;
           notice.classList.remove('hidden');
         }
         appendChatSystemMessage(`💳 ${data.message}`);
@@ -9390,7 +9358,11 @@ function initEventListeners() {
       }
       saveStateToMongoDB('Account Settings Saved', false);
     } catch (err) {
-      // ignore
+      const paNotice = document.getElementById('playerAdminStatusNotice');
+      if (paNotice) {
+        paNotice.textContent = `❌ ${err.message}`;
+        paNotice.classList.remove('hidden');
+      }
     }
   });
 

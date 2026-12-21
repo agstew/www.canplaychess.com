@@ -151,6 +151,31 @@ test('membership pricing does not display payment totals or the current plan bad
   assert.match(plans, /class="pricing-grid"/);
 });
 
+test('paid membership selection fails without recording a payment until checkout is available', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const branch = app.match(/  if \(cleanUrl === '\/api\/subscription\/select'\) \{[\s\S]*?\n  \}(?=\n  if \(cleanUrl === '\/api\/subscription\/cancel-email'\))/)?.[0];
+  assert.ok(branch);
+  const payments = [];
+  const state = { user: { username: 'test' }, token: 'test-token' };
+  for (const plan of ['inside_monthly', 'inside_yearly', 'noads_monthly', 'noads_yearly']) {
+    const result = runInNewContext(`(async () => { ${branch} })()`, {
+      cleanUrl: '/api/subscription/select', body: { plan }, state,
+      STATIC_FALLBACK_STATE: { payments }
+    });
+    await assert.rejects(result, /unavailable.*No payment was taken/);
+    assert.match(html, new RegExp(`<button[^>]*data-plan="${plan}"[^>]*disabled[^>]*aria-describedby="paidPlanNotice"`));
+  }
+  assert.equal(payments.length, 0);
+  const free = await runInNewContext(`(async () => { ${branch} })()`, {
+    cleanUrl: '/api/subscription/select', body: { plan: 'free_ads' }, state,
+    STATIC_FALLBACK_STATE: { payments }
+  });
+  assert.equal(free.user.plan, 'free_ads');
+  assert.equal(payments.length, 0);
+  assert.match(html, /Store checkout is temporarily unavailable\. No orders or payments can be accepted\./);
+});
+
 test('the redesigned home page makes its main tasks and account requirements clear', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const home = html.match(/<section id="authGateScreen"[\s\S]*?(?=<section id="tab-learn")/)?.[0];
