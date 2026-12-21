@@ -129,6 +129,12 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.match(app, /const \[menuOpen, setMenuOpen\] = useState\(false\)/);
   assert.match(app, /'aria-expanded': menuOpen/);
   assert.match(app, /REACT_NAV_ITEMS\.filter\(\(item\) => item\.route !== 'plans' && item\.route !== 'about'\)/);
+  const reactNavbar = app.match(/function CanPlayChessReactNavbar\(\) \{[\s\S]*?\n\}\n\nlet reactNavbarRootInstance/)?.[0];
+  assert.ok(reactNavbar);
+  assert.doesNotMatch(reactNavbar, /Sign In \/ Register|homeNavSignInBtn/);
+  assert.doesNotMatch(navbar, /Sign In \/ Register|homeNavSignInBtn/);
+  assert.match(reactNavbar, /item\.route === 'playing-now'[\s\S]*?className: 'playing-now-icon'[\s\S]*?♟︎/);
+  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.playing-now-icon\s*\{[^}]*background:\s*#263448;[^}]*color:\s*#fff;/);
 });
 
 test('profile tabs support arrow keys and keep selected panels in sync', async () => {
@@ -209,7 +215,7 @@ test('mobile menu closes on outside click or Escape without blocking the toggle'
 test('all main site pages offer the same navigation links and icons', async () => {
   const expected = [
     ['#arena', '♞ Play Arena'], ['#play-ai', '🤖 Play AI'], ['#players', '🌐 Play Online'],
-    ['#playing-now', '♟️ Playing Now'], ['#leaderboard', '🏆 Leaderboard'], ['#plans', '💳 Membership'],
+    ['#playing-now', '♟ Playing Now'], ['#leaderboard', '🏆 Leaderboard'], ['#plans', '💳 Membership'],
     ['membership-application.html', '📝 Membership Application'],
     ['#tournaments', '🏛️ Tournaments & TV'], ['#player-admin', '⚙️ Player Admin'], ['about.html', 'ℹ️ About']
   ];
@@ -219,8 +225,8 @@ test('all main site pages offer the same navigation links and icons', async () =
     assert.ok(navs.length, `${page} has a main navbar`);
     const navMarkup = navs.map(([, markup]) => markup).join('\n');
     const links = [...navMarkup.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
-      .map(([, href, text]) => [href, text.replace(/<[^>]+>/g, '').replace('&#9822;', '♞').replace('&amp;', '&').trim()]);
-    assert.match(navMarkup, /<span class="playing-now-icon" aria-hidden="true">♟️<\/span>/, page);
+      .map(([, href, text]) => [href, text.replace(/<[^>]+>/g, '').replace('&#9822;', '♞').replace('&amp;', '&').replace(/♟[\uFE0E\uFE0F]/g, '♟').trim()]);
+    assert.match(navMarkup, /<span class="playing-now-icon" aria-hidden="true">♟[︎️]<\/span>/, page);
     assert.equal(links.length >= expected.length, true, page);
     for (const [expectedHref, expectedText] of expected) {
       const actual = links.find(([href, text]) => {

@@ -230,6 +230,12 @@ body.allow-copy-mode * {
   line-height: 1;
 }
 
+.navbar:has(.nav-toggle) .playing-now-icon {
+  background: #263448;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
 .nav-tab.active,
 .nav-tab.active-tab {
   color: #111;

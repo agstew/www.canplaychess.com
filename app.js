@@ -3250,7 +3250,7 @@ const REACT_NAV_ITEMS = [
   { id: 'tabBtnArena', route: 'arena', label: '♞ Play Arena' },
   { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
-  { id: 'tabBtnPlayingNow', route: 'playing-now', label: '♟️ Playing Now' },
+  { id: 'tabBtnPlayingNow', route: 'playing-now', label: 'Playing Now' },
   { id: 'tabBtnLeaderboard', route: 'leaderboard', label: '🏆 Leaderboard' },
   { id: 'tabBtnPlans', route: 'plans', label: '💳 Membership' },
   { id: 'tabBtnMembershipApplication', route: 'membership-application', label: '📝 Membership Application', externalHref: './membership-application.html' },
@@ -3468,25 +3468,19 @@ function CanPlayChessReactNavbar() {
               },
               onClick: (e) => handleTabClick(e, item.route)
             },
+            item.route === 'playing-now' && React.createElement(
+              'span',
+              { className: 'playing-now-icon', 'aria-hidden': 'true' },
+              '♟︎'
+            ),
             item.label
           );
         })
       ),
-      React.createElement(
+      user && React.createElement(
         'div',
         { className: 'auth-controls user-bar' },
-        !user
-          ? React.createElement(
-              'button',
-              {
-                type: 'button',
-                id: 'homeNavSignInBtn',
-                className: 'btn btn-primary',
-                onClick: (e) => handleTabClick(e, 'auth')
-              },
-              'Sign In / Register'
-            )
-          : React.createElement(
+        React.createElement(
               React.Fragment,
               null,
               React.createElement(
@@ -7539,10 +7533,6 @@ function initEventListeners() {
   });
   document.getElementById('openLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
   document.getElementById('openRegisterBtn')?.addEventListener('click', () => showAuthForm('register'));
-  document.getElementById('homeNavSignInBtn')?.addEventListener('click', () => {
-    showAuthForm('login');
-    document.getElementById('loginIdentifier')?.focus();
-  });
   document.getElementById('homeNavRegisterBtn')?.addEventListener('click', () => {
     showAuthForm('register');
     document.getElementById('regUsername')?.focus();
