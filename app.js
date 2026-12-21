@@ -3290,8 +3290,15 @@ function CanPlayChessReactNavbar() {
       setMenuOpen(false);
       document.querySelector('.navbar .nav-toggle')?.focus();
     };
+    const closeOnOutsideClick = (event) => {
+      if (!document.querySelector('.navbar')?.contains(event.target)) setMenuOpen(false);
+    };
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+    };
   }, [menuOpen]);
 
   const user = snap.user;
@@ -3396,9 +3403,11 @@ function CanPlayChessReactNavbar() {
         onClick: () => setMenuOpen((open) => !open)
       },
       React.createElement(
-        'svg',
-        { viewBox: '0 0 24 24', width: '24', height: '24', 'aria-hidden': 'true', focusable: 'false' },
-        React.createElement('path', { d: 'M4 6h16M4 12h16M4 18h16', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round' })
+        'span',
+        { className: 'nav-toggle-lines', 'aria-hidden': 'true' },
+        React.createElement('span', { className: 'nav-toggle-line' }),
+        React.createElement('span', { className: 'nav-toggle-line' }),
+        React.createElement('span', { className: 'nav-toggle-line' })
       )
     ),
     React.createElement(

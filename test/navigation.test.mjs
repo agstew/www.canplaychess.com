@@ -121,6 +121,8 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-toggle\s*\{\s*display:\s*inline-flex/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.nav-quick-links\s*\{/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\.is-open\s*\{\s*display:\s*flex/);
+  assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.navbar-menu\s*\{[\s\S]*position:\s*absolute[\s\S]*left:/);
+  assert.match(sharedCss, /@media \(max-width:\s*560px\)[\s\S]*#cookie-banner[\s\S]*cookie-banner-actions/);
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /const \[menuOpen, setMenuOpen\] = useState\(false\)/);
   assert.match(app, /'aria-expanded': menuOpen/);
@@ -165,6 +167,41 @@ test('profile tabs support arrow keys and keep selected panels in sync', async (
   assert.equal(socialTab.attributes.tabindex, '-1');
   assert.equal(socialSection.hidden, true);
   assert.equal(emailSection.hidden, false);
+});
+
+test('mobile menu closes on outside click or Escape without blocking the toggle', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const effect = app.match(/  useEffect\(\(\) => \{\n    if \(!menuOpen\) return undefined;[\s\S]*?\n  \}, \[menuOpen\]\);/)?.[0];
+  assert.ok(effect);
+  const handlers = {};
+  const inside = {};
+  let open = true;
+  let focused = false;
+  const document = {
+    querySelector(selector) {
+      if (selector === '.navbar') return { contains: target => target === inside };
+      if (selector === '.navbar .nav-toggle') return { focus() { focused = true; } };
+      return null;
+    },
+    addEventListener(type, handler) { handlers[type] = handler; },
+    removeEventListener(type) { delete handlers[type]; }
+  };
+  let cleanup;
+  runInNewContext(effect, {
+    document, menuOpen: true,
+    setMenuOpen(value) { open = value; },
+    useEffect(callback) { cleanup = callback(); }
+  });
+  handlers.pointerdown({ target: inside });
+  assert.equal(open, true);
+  handlers.pointerdown({ target: {} });
+  assert.equal(open, false);
+  open = true;
+  handlers.keydown({ key: 'Escape' });
+  assert.equal(open, false);
+  assert.equal(focused, true);
+  cleanup();
+  assert.deepEqual(Object.keys(handlers), []);
 });
 
 test('all main site pages offer the same navigation links and icons', async () => {
