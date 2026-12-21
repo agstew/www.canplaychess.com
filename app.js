@@ -3247,7 +3247,7 @@ window.navigateToRoute = navigateToRoute;
 // React 18 Navbar & View Switcher Component
 // =========================================================
 const REACT_NAV_ITEMS = [
-  { id: 'tabBtnArena', route: 'arena', label: '♞ Play Arena' },
+  { id: 'tabBtnArena', route: 'arena', label: 'Play Arena' },
   { id: 'tabBtnPlayAi', route: 'play-ai', label: '🤖 Play AI' },
   { id: 'tabBtnPlayers', route: 'players', label: '🌐 Play Online' },
   { id: 'tabBtnPlayingNow', route: 'playing-now', label: 'Playing Now' },
@@ -3468,6 +3468,11 @@ function CanPlayChessReactNavbar() {
               },
               onClick: (e) => handleTabClick(e, item.route)
             },
+            item.route === 'arena' && React.createElement(
+              'span',
+              { className: 'arena-icon', 'aria-hidden': 'true' },
+              '♞'
+            ),
             item.route === 'playing-now' && React.createElement(
               'span',
               { className: 'playing-now-icon', 'aria-hidden': 'true' },

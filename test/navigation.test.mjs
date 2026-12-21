@@ -135,6 +135,9 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.doesNotMatch(navbar, /Sign In \/ Register|homeNavSignInBtn/);
   assert.match(reactNavbar, /item\.route === 'playing-now'[\s\S]*?className: 'playing-now-icon'[\s\S]*?♟︎/);
   assert.match(sharedCss, /\.navbar:has\(\.nav-toggle\) \.playing-now-icon\s*\{[^}]*background:\s*#263448;[^}]*color:\s*#fff;/);
+  assert.match(reactNavbar, /item\.route === 'arena'[\s\S]*?className: 'arena-icon'[\s\S]*?♞/);
+  assert.match(navbar, /<span class="arena-icon" aria-hidden="true">♞<\/span> Play Arena/);
+  assert.match(sharedCss, /\.arena-icon\s*\{[^}]*color:\s*#fff;[^}]*font-size:\s*1\.5rem;/);
 });
 
 test('profile tabs support arrow keys and keep selected panels in sync', async () => {
