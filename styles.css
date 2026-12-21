@@ -442,19 +442,50 @@ body:not(.is-admin) .admin-only {
   margin-bottom: 0.45rem;
 }
 
-.player-admin-sidebar-toggle {
+.player-admin-sidebar {
   position: fixed;
-  z-index: 10002;
-  top: 45%;
+  z-index: 10001;
+  top: 6rem;
+  bottom: 0;
   left: 0;
-  display: inline-flex;
+  width: 48px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-dark);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
+}
+
+.player-admin-sidebar[hidden] {
+  display: none !important;
+}
+
+body.view-player-admin .player-admin-sidebar {
+  top: 0;
+  width: min(28rem, calc(100vw - 3.5rem));
+}
+
+@media (max-width: 760px) {
+  body:not(.view-player-admin) .player-admin-sidebar {
+    top: 8rem;
+  }
+}
+
+body:has(.player-admin-sidebar:not([hidden])) #app-root {
+  padding-left: 56px;
+}
+
+.player-admin-sidebar-toggle {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
   width: 48px;
   height: 48px;
   border: 1px solid #8394aa;
-  border-radius: 0 9px 9px 0;
+  border-radius: 0 0 9px 0;
   background: #1f2a3c;
   color: #fff;
   font-size: 1.15rem;
@@ -470,33 +501,43 @@ body:not(.is-admin) .admin-only {
   outline-offset: 2px;
 }
 
-body.view-player-admin .player-admin-sidebar-toggle {
-  left: min(28rem, calc(100vw - 3.5rem));
-}
-
-#tab-player-admin {
-  position: fixed;
-  z-index: 10001;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: min(28rem, calc(100vw - 3.5rem));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--bg-dark);
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
-}
-
 .player-admin-sidebar-nav {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  padding: 0;
+}
+
+body.view-player-admin .player-admin-sidebar-nav {
   padding: 0.65rem;
 }
 
 .player-admin-sidebar-nav .nav-tab {
   min-height: 44px;
   width: 100%;
+  padding: 0.35rem 0.5rem;
+  white-space: nowrap;
+}
+
+.sidebar-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  font-size: 1.15rem;
+}
+
+.player-admin-sidebar-nav .arena-icon,
+.player-admin-sidebar-nav .playing-now-icon {
+  margin-right: 0;
+}
+
+body:not(.view-player-admin) .sidebar-nav-label {
+  display: none;
+}
+
+body.view-player-admin .sidebar-nav-label {
+  margin-left: 0.4rem;
 }
 
 .player-admin-account-only {

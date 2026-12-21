@@ -67,20 +67,22 @@ test('the router reveals the requested view or the sign-in gate', async () => {
   }
 });
 
-test('Player Admin opens as a sidebar without replacing the current page and stays off home', async () => {
+test('Player Admin sidebar is available only to signed-in players and stays off home', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
   const router = app.match(/function navigateTo\(viewName, updateHash = true\) \{[\s\S]*?\n\}\n\n(?=const navigateToRoute)/)?.[0];
   assert.ok(router);
   assert.match(html, /id="playerAdminSidebarToggle"[^>]*aria-controls="tab-player-admin"[^>]*aria-expanded="false"[^>]*hidden/);
-  assert.match(css, /#tab-player-admin\s*\{[^}]*position:\s*fixed;[^}]*left:\s*0;/);
+  assert.match(css, /\.player-admin-sidebar\s*\{[^}]*position:\s*fixed;[^}]*left:\s*0;[^}]*width:\s*48px;/);
+  assert.match(css, /body:not\(\.view-player-admin\) \.sidebar-nav-label\s*\{\s*display:\s*none;/);
   const element = view => ({
     dataset: { view }, classList: { toggle() {}, add() {}, remove() {} }, style: {}, hidden: false
   });
   const home = element('home');
   const plans = element('plans');
   const admin = element('player-admin');
+  const sidebar = { hidden: true };
   const arrow = {};
   const toggle = { hidden: true, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
   const status = { style: {} };
@@ -90,7 +92,7 @@ test('Player Admin opens as a sidebar without replacing the current page and sta
     getElementById(id) {
       return {
         authGateScreen: home, 'route-loading-status': status,
-        playerAdminSidebarToggle: toggle, playerAdminSidebarArrow: arrow,
+        playerAdminSidebar: sidebar, playerAdminSidebarToggle: toggle, playerAdminSidebarArrow: arrow,
         paFaceTimeForm: { reset() {} }
       }[id] || null;
     },
@@ -108,6 +110,7 @@ test('Player Admin opens as a sidebar without replacing the current page and sta
     navigateTo('home', false);
     if (!document.getElementById('playerAdminSidebarToggle').hidden) throw new Error('toggle visible on home');
     navigateTo('plans', false);
+    if (document.getElementById('playerAdminSidebar').hidden) throw new Error('icon rail hidden on plans');
     navigateTo('player-admin', false);`, context);
   assert.equal(plans.hidden, false);
   assert.equal(admin.hidden, false);
@@ -118,15 +121,26 @@ test('Player Admin opens as a sidebar without replacing the current page and sta
   runInNewContext("navigateTo(playerAdminBackgroundView, false);", context);
   assert.equal(plans.hidden, false);
   assert.equal(admin.hidden, true);
+  assert.equal(sidebar.hidden, false);
   assert.equal(toggle.attributes['aria-expanded'], 'false');
   assert.equal(arrow.textContent, '→');
   runInNewContext("navigateTo('home', false);", context);
   assert.equal(toggle.hidden, true);
+  assert.equal(sidebar.hidden, true);
   state.user = null;
-  runInNewContext("navigateTo('plans', false); navigateTo('player-admin', false);", context);
-  assert.equal(admin.hidden, false);
+  runInNewContext("navigateTo('auth', false);", context);
+  assert.equal(sidebar.hidden, true);
+  runInNewContext("navigateTo('plans', false);", context);
   assert.equal(plans.hidden, false);
-  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  assert.equal(sidebar.hidden, true);
+  assert.equal(toggle.hidden, true);
+  runInNewContext("navigateTo('player-admin', false);", context);
+  assert.equal(home.hidden, false);
+  assert.equal(admin.hidden, true);
+  assert.equal(sidebar.hidden, true);
+  assert.equal(toggle.hidden, true);
+  assert.equal(state.currentView, 'auth');
+  assert.equal(context.pendingSignInRoute, 'player-admin');
 });
 
 test('membership pricing does not display payment totals or the current plan badge', async () => {
@@ -187,8 +201,23 @@ test('the redesigned home page makes its main tasks and account requirements cle
   assert.doesNotMatch(navbar, /Sign In \/ Register|homeNavSignInBtn/);
   assert.doesNotMatch(reactNavbar, /nav-toggle|navbar-menu/);
   assert.match(sharedCss, /\.player-admin-sidebar-nav \.playing-now-icon\s*\{[^}]*background:\s*#263448;[^}]*color:\s*#fff;/);
-  assert.match(html, /<span class="arena-icon" aria-hidden="true">♞<\/span> Play Arena/);
+  assert.match(html, /<span class="arena-icon" aria-hidden="true">♞<\/span>[\s\S]*?<span class="sidebar-nav-label">Play Arena<\/span>/);
   assert.match(sharedCss, /\.arena-icon\s*\{[^}]*color:\s*#fff;[^}]*font-size:\s*1\.5rem;/);
+});
+
+test('collapsed sidebar icons have names and destinations for each navigation link', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const nav = html.match(/<nav class="nav-links nav-tabs player-admin-sidebar-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(nav);
+  const links = [...nav.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+  assert.equal(links.length, 8);
+  for (const [, attributes, content] of links) {
+    assert.match(attributes, /href="[^"]+"/);
+    assert.match(attributes, /aria-label="[^"]+"/);
+    assert.match(attributes, /title="[^"]+"/);
+    assert.match(content, /class="sidebar-nav-icon"/);
+    assert.match(content, /class="sidebar-nav-label"/);
+  }
 });
 
 test('profile tabs support arrow keys and keep selected panels in sync', async () => {

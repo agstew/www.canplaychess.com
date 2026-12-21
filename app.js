@@ -3091,7 +3091,7 @@ function navigateTo(viewName, updateHash = true) {
     viewName = AppState.user ? 'arena' : 'home';
     updateHash = false;
   }
-  const signInRequired = !AppState.user && !['home', 'auth', 'plans', 'player-admin'].includes(viewName);
+  const signInRequired = !AppState.user && !['home', 'auth', 'plans'].includes(viewName);
   if (signInRequired) {
     pendingSignInRoute = viewName;
     viewName = 'auth';
@@ -3136,10 +3136,13 @@ function navigateTo(viewName, updateHash = true) {
   }
   const backgroundDataView = viewName === 'player-admin' ? playerAdminBackgroundView : targetDataView;
   document.body.classList.toggle('view-player-admin', targetDataView === 'player-admin');
+  const sidebarHidden = !AppState.user || viewName === 'home' || viewName === 'auth';
+  const sidebar = document.getElementById('playerAdminSidebar');
+  if (sidebar) sidebar.hidden = sidebarHidden;
   const sidebarToggle = document.getElementById('playerAdminSidebarToggle');
   if (sidebarToggle) {
     const sidebarOpen = viewName === 'player-admin';
-    sidebarToggle.hidden = viewName === 'home' || viewName === 'auth';
+    sidebarToggle.hidden = sidebarHidden;
     sidebarToggle.setAttribute('aria-expanded', String(sidebarOpen));
     sidebarToggle.setAttribute('aria-label', sidebarOpen ? 'Close Player Admin' : 'Open Player Admin');
     sidebarToggle.title = sidebarOpen ? 'Close Player Admin' : 'Open Player Admin';
