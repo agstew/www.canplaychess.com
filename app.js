@@ -6028,15 +6028,6 @@ const LIVE_FIDE_AD_SLIDES = [
     gameKey: 'world_cup'
   },
   {
-    icon: '♟︎',
-    headline: '♟︎ Google Ads: FIDE Championship Rosewood Set & DGT Clock — $149.00',
-    subtext: 'Hand-carved Staunton pieces + Inlaid Walnut Board + Official FIDE Digital Clock',
-    btnText: '🛒 Buy Set & Clock ($149) →',
-    actionType: 'store',
-    targetId: 'store_fide_set',
-    gameKey: 'candidates'
-  },
-  {
     icon: '🎖️',
     headline: '🎖️ Google Ads: Official FIDE ID & GM Rating Certificate Pack — $29.00',
     subtext: 'Instant 8-Digit Official FIDE ID + Verified GM Title &amp; Printable Gold Certificate',
@@ -6044,15 +6035,6 @@ const LIVE_FIDE_AD_SLIDES = [
     actionType: 'fide_app',
     targetId: 'fideApplicationSection',
     gameKey: 'candidates'
-  },
-  {
-    icon: '🧠',
-    headline: '🧠 Google Ads: Super GM ELO 3000 AI Coaching & Opening Book — $39.00',
-    subtext: '500+ Grandmaster Openings + Full 1s–10s AI Think Timer Training',
-    btnText: '🧠 Buy AI Coaching ($39) →',
-    actionType: 'store',
-    targetId: 'store_gm_coaching',
-    gameKey: 'rapid_blitz'
   },
   {
     icon: '🇳🇴',
@@ -7519,10 +7501,10 @@ function initEventListeners() {
       return;
     }
 
-    if (slide.actionType === 'store' || slide.actionType === 'plans') {
+    if (slide.actionType === 'plans') {
       document.getElementById('tabBtnPlans')?.click();
       setTimeout(() => {
-        const targetEl = document.getElementById(slide.targetId || 'everythingStoreSection') || document.getElementById('tab-plans');
+        const targetEl = document.getElementById(slide.targetId) || document.getElementById('tab-plans');
         targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
       return;
