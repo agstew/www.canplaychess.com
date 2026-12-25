@@ -445,7 +445,7 @@ body:not(.is-admin) .admin-only {
 .player-admin-sidebar {
   position: fixed;
   z-index: 10001;
-  top: 6rem;
+  top: calc(var(--site-header-height, 6rem) + 0.5rem);
   bottom: 0;
   left: 0;
   width: 48px;
@@ -470,7 +470,7 @@ body.view-player-admin .player-admin-sidebar {
 
 @media (max-width: 760px) {
   body:not(.view-player-admin) .player-admin-sidebar {
-    top: 8rem;
+    top: calc(var(--site-header-height, 8rem) + 0.5rem);
   }
 }
 
