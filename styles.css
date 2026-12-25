@@ -459,6 +459,10 @@ body:not(.is-admin) .admin-only {
   display: none !important;
 }
 
+body:not(.view-player-admin) .player-admin-sidebar {
+  bottom: auto;
+}
+
 body.view-player-admin .player-admin-sidebar {
   top: 0;
   width: min(28rem, calc(100vw - 3.5rem));
@@ -502,13 +506,14 @@ body:has(.player-admin-sidebar:not([hidden])) #app-root {
 }
 
 .player-admin-sidebar-nav {
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 0.15rem;
   padding: 0;
 }
 
 body.view-player-admin .player-admin-sidebar-nav {
+  display: flex;
   padding: 0.65rem;
 }
 
