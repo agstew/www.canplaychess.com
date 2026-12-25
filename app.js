@@ -3230,6 +3230,14 @@ const navigateToRoute = navigateTo;
 window.navigateTo = navigateTo;
 window.navigateToRoute = navigateToRoute;
 const playerAdminSidebarToggle = document.getElementById('playerAdminSidebarToggle');
+const siteHeader = document.querySelector('.topbar');
+if (siteHeader) {
+  const updateSidebarHeaderHeight = () => {
+    document.documentElement.style.setProperty('--site-header-height', `${siteHeader.getBoundingClientRect().height}px`);
+  };
+  updateSidebarHeaderHeight();
+  new ResizeObserver(updateSidebarHeaderHeight).observe(siteHeader);
+}
 playerAdminSidebarToggle?.addEventListener('click', () => {
   navigateTo(AppState.currentView === 'player-admin' ? playerAdminBackgroundView : 'player-admin', true);
 });
