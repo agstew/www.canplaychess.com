@@ -3471,7 +3471,7 @@ function updateAuthUI({ keepHome = false } = {}) {
     // Switch active view from home to target view (or Play Arena) when entering logged-in app
     const currentHashView = window.location.hash.replace('#', '');
     const targetInitialView =
-      VALID_VIEW_NAMES.has(currentHashView) && currentHashView !== 'home' && currentHashView !== 'auth'
+      VALID_VIEW_NAMES.has(currentHashView) && currentHashView !== 'home' && currentHashView !== 'auth' && currentHashView !== 'player-admin'
         ? currentHashView
         : 'arena';
     if (!keepHome && authGateScreen && authGateScreen.classList.contains('active')) {
@@ -10558,6 +10558,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     await initSession();
   }
   const currentHash = window.location.hash.replace('#', '');
-  const initialHash = VALID_VIEW_NAMES.has(currentHash) ? currentHash : 'home';
+  const initialHash = currentHash === 'player-admin' ? 'arena' : VALID_VIEW_NAMES.has(currentHash) ? currentHash : 'home';
+  if (currentHash === 'player-admin') {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${initialHash}`);
+  }
   navigateTo(initialHash, false);
 });
