@@ -147,9 +147,9 @@ test('Player Admin sidebar is available only to signed-in players and stays off 
 test('standalone pages keep navigation links inside a collapsed disclosure', async () => {
   for (const file of ['membership-application.html', 'about.html', 'terms-of-use.html', 'fair-play-policy.html', 'cookie-policy.html']) {
     const html = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
-    const menu = html.match(/<details class="navigation-disclosure">([\s\S]*?)<\/details>/)?.[1];
+    const menu = html.match(/<details class="navigation-disclosure(?: no-print)?">([\s\S]*?)<\/details>/)?.[1];
     assert.ok(menu, `${file} should have a collapsed navigation disclosure`);
-    assert.match(menu, /<summary>Show \/ Hide navigation<\/summary>/);
+    assert.match(menu, /<summary aria-label="Show or Hide navigation">Show \/<br>Hide<\/summary>/);
     assert.match(menu, /<nav[^>]*>[\s\S]*?href="\.\/index\.html#arena"[\s\S]*?href="\.\/index\.html#player-admin"[\s\S]*?<\/nav>/);
   }
 });

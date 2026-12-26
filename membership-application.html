@@ -8,12 +8,14 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #0f172a; color: #e2e8f0; font: 16px/1.5 system-ui, sans-serif; }
+    body { margin: 0; padding-left: 64px; background: #0f172a; color: #e2e8f0; font: 16px/1.5 system-ui, sans-serif; }
     .navbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; background: #1e293b; border-bottom: 1px solid #475569; }
     .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: #fff; font-weight: 800; font-size: 1.15rem; text-decoration: none; }
-    .navigation-disclosure summary { cursor: pointer; color: #fff; font-weight: 700; }
+    .navigation-disclosure { position: fixed; z-index: 10000; left: 0; top: 50%; transform: translateY(-50%); padding: 0.5rem; border: 1px solid #475569; border-radius: 0 8px 8px 0; background: #1e293b; }
+    .navigation-disclosure[open] { width: min(18rem, calc(100vw - 1rem)); }
+    .navigation-disclosure summary { cursor: pointer; color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
     .navigation-disclosure summary:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
-    .navigation-disclosure[open] .nav-links { margin-top: 0.5rem; }
+    .navigation-disclosure[open] .nav-links { flex-direction: column; flex-wrap: nowrap; max-height: 75vh; margin-top: 0.5rem; overflow-y: auto; }
     .nav-links { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     .nav-links a { display: inline-flex; align-items: center; padding: 0.35rem 0.65rem; border-radius: 6px; color: #e2e8f0; font-size: 0.78rem; font-weight: 600; text-decoration: none; }
     .nav-links a:hover, .nav-links a:focus-visible { color: #fff; background: #334155; }
@@ -29,7 +31,7 @@
     button { padding: 0.7rem 1.15rem; border: 0; border-radius: 6px; background: #fbbf24; color: #111827; font: inherit; font-weight: 700; cursor: pointer; }
     .print-value { display: none; }
     @media print {
-      body { background: #fff; color: #000; }
+      body { padding-left: 0; background: #fff; color: #000; }
       main { max-width: none; margin: 0; padding: 0; }
       .application { padding: 0; background: none; border: 0; }
       h1 { color: #000; }
@@ -42,8 +44,9 @@
 <body>
   <header class="navbar no-print">
     <a class="brand" href="./index.html"><img src="./favicon.svg" width="42" height="42" alt="" />Can Play Chess</a>
-    <details class="navigation-disclosure">
-      <summary>Show / Hide navigation</summary>
+  </header>
+    <details class="navigation-disclosure no-print">
+      <summary aria-label="Show or Hide navigation">Show /<br>Hide</summary>
     <nav class="nav-links" aria-label="Main navigation">
       <a href="./index.html#arena">♞ Play Arena</a>
       <a href="./index.html#play-ai">🤖 Play AI</a>
@@ -57,7 +60,6 @@
       <a href="./about.html">ℹ️ About</a>
     </nav>
     </details>
-  </header>
   <main>
     <form class="application" id="membership-application" aria-labelledby="application-title">
       <h1 id="application-title">Can Play Chess Membership Application</h1>

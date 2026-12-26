@@ -26,9 +26,9 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=static-navigation-20261225" />
+  <link rel="stylesheet" href="./styles.css?v=static-sidebar-20261225" />
 </head>
-<body class="home-page">
+<body class="home-page static-sidebar">
   <header class="topbar navbar">
     <div class="brand">
       <a href="./index.html" class="brand-logo" aria-label="Can Play Chess — Home">
@@ -50,8 +50,12 @@
         <a href="./cookie-policy.html" class="brand-subtitle" aria-current="page" onclick="if (!event.metaKey &amp;&amp; !event.ctrlKey &amp;&amp; !event.shiftKey &amp;&amp; !event.altKey) event.preventDefault();">www.canplaychess.com</a>
       </div>
     </div>
+    <div class="auth-controls user-bar">
+      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
+    </div>
+  </header>
     <details class="navigation-disclosure">
-      <summary>Show / Hide navigation</summary>
+      <summary aria-label="Show or Hide navigation">Show /<br>Hide</summary>
     <nav class="nav-links nav-tabs" aria-label="Main Navigation">
       <a href="./index.html#arena" class="nav-tab">♞ Play Arena</a>
       <a href="./index.html#play-ai" class="nav-tab">🤖 Play AI</a>
@@ -66,11 +70,6 @@
       <a href="./index.html#admin" class="nav-tab">🛡️ Allen Stewart Admin</a>
     </nav>
     </details>
-    <div class="auth-controls user-bar">
-      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
-    </div>
-  </header>
-
   <main class="container" style="max-width:920px;padding:1.75rem 1.25rem;">
     <article class="panel" style="padding:1.75rem;line-height:1.65;">
       <span class="fide-badge">🍪 CAN PLAY CHESS COOKIE &amp; STORAGE POLICY</span>

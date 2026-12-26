@@ -99,10 +99,32 @@ body.allow-copy-mode * {
   white-space: nowrap;
 }
 
+body.static-sidebar {
+  padding-left: 64px;
+}
+
+.navigation-disclosure {
+  position: fixed;
+  z-index: 10000;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.5rem;
+  border: 1px solid #475569;
+  border-radius: 0 8px 8px 0;
+  background: #1e293b;
+}
+
+.navigation-disclosure[open] {
+  width: min(18rem, calc(100vw - 1rem));
+}
+
 .navigation-disclosure summary {
   color: #fff;
   cursor: pointer;
+  font-size: 0.75rem;
   font-weight: 700;
+  text-align: center;
 }
 
 .navigation-disclosure summary:focus-visible {
@@ -111,7 +133,11 @@ body.allow-copy-mode * {
 }
 
 .navigation-disclosure[open] .nav-links {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  max-height: 75vh;
   margin-top: 0.5rem;
+  overflow-y: auto;
 }
 
 .brand {

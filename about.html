@@ -41,7 +41,7 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=static-navigation-20261225" />
+  <link rel="stylesheet" href="./styles.css?v=static-sidebar-20261225" />
   <script>
     window.isCopyCodeStopped = function() {
       try {
@@ -64,7 +64,7 @@
     });
   </script>
 </head>
-<body class="home-page" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
+<body class="home-page static-sidebar" oncopy="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncut="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" onselectstart="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;" oncontextmenu="if(window.isCopyCodeStopped&&window.isCopyCodeStopped())return true;return false;">
 
   <header class="topbar navbar">
     <div class="brand">
@@ -88,8 +88,12 @@
       </div>
     </div>
 
+    <div class="auth-controls user-bar">
+      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
+    </div>
+  </header>
     <details class="navigation-disclosure">
-      <summary>Show / Hide navigation</summary>
+      <summary aria-label="Show or Hide navigation">Show /<br>Hide</summary>
     <nav class="nav-links nav-tabs" aria-label="Main Navigation">
       <a href="./index.html#arena" class="nav-tab">♞ Play Arena</a>
       <a href="./index.html#play-ai" class="nav-tab">🤖 Play AI</a>
@@ -104,11 +108,6 @@
       <a href="./index.html#admin" class="nav-tab">🛡️ Allen Stewart Admin</a>
     </nav>
     </details>
-
-    <div class="auth-controls user-bar">
-      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">⬅️ Back to Play Chess</a>
-    </div>
-  </header>
 
   <main class="container" style="max-width:1040px;padding:1.75rem 1.25rem;">
     <article class="panel" style="padding:2rem;line-height:1.7;border:1.5px solid rgba(251,191,36,0.55);background:linear-gradient(145deg, rgba(15,23,42,0.96) 0%, rgba(30,41,59,0.94) 100%);border-radius:16px;">
