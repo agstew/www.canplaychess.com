@@ -144,6 +144,16 @@ test('Player Admin sidebar is available only to signed-in players and stays off 
   assert.equal(context.pendingSignInRoute, 'player-admin');
 });
 
+test('standalone pages keep navigation links inside a collapsed disclosure', async () => {
+  for (const file of ['membership-application.html', 'about.html', 'terms-of-use.html', 'fair-play-policy.html', 'cookie-policy.html']) {
+    const html = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+    const menu = html.match(/<details class="navigation-disclosure">([\s\S]*?)<\/details>/)?.[1];
+    assert.ok(menu, `${file} should have a collapsed navigation disclosure`);
+    assert.match(menu, /<summary>Show \/ Hide navigation<\/summary>/);
+    assert.match(menu, /<nav[^>]*>[\s\S]*?href="\.\/index\.html#arena"[\s\S]*?href="\.\/index\.html#player-admin"[\s\S]*?<\/nav>/);
+  }
+});
+
 test('membership pricing does not display payment totals or the current plan badge', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const plans = html.match(/<section id="tab-plans"[\s\S]*?<\/section>/)?.[0];

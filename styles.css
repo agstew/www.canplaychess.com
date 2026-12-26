@@ -99,6 +99,21 @@ body.allow-copy-mode * {
   white-space: nowrap;
 }
 
+.navigation-disclosure summary {
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.navigation-disclosure summary:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.navigation-disclosure[open] .nav-links {
+  margin-top: 0.5rem;
+}
+
 .brand {
   display: flex;
   align-items: center;
