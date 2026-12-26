@@ -74,6 +74,7 @@ test('Player Admin sidebar is available only to signed-in players and stays off 
   const router = app.match(/function navigateTo\(viewName, updateHash = true\) \{[\s\S]*?\n\}\n\n(?=const navigateToRoute)/)?.[0];
   assert.ok(router);
   assert.match(html, /id="playerAdminSidebarToggle"[^>]*aria-controls="tab-player-admin"[^>]*aria-expanded="false"[^>]*hidden/);
+  assert.match(html, /class="player-admin-sidebar-toggle-label"[^>]*>Show \/<br>Hide<\/span>/);
   assert.match(css, /\.player-admin-sidebar\s*\{[^}]*position:\s*fixed;[^}]*left:\s*0;[^}]*width:\s*48px;/);
   assert.match(css, /body:not\(\.view-player-admin\) \.sidebar-nav-label\s*\{\s*display:\s*none;/);
   const element = view => ({

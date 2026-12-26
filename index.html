@@ -150,9 +150,9 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-  <link rel="preload" href="./styles.css?v=sidebar-text-clear-20261225" as="style" />
+  <link rel="preload" href="./styles.css?v=sidebar-show-hide-20261225" as="style" />
   <link rel="modulepreload" href="./app.js?v=sidebar-text-clear-20261225" />
-  <link rel="stylesheet" href="./styles.css?v=sidebar-text-clear-20261225" />
+  <link rel="stylesheet" href="./styles.css?v=sidebar-show-hide-20261225" />
   <link rel="stylesheet" href="./home.css?v=mobile-menu-20261220" />
   <link rel="stylesheet" href="./tournament-tv.css?v=20261217viewer5" />
   <script type="module" src="./tournament-tv.mjs?v=20261218calendar1"></script>
@@ -2584,7 +2584,8 @@ body:not(.is-admin) .admin-only {
     <!-- 5C. PLAYER ADMIN (For the Logged-In Player Only — Self-Service Settings They Can Change by Themselves) -->
     <aside id="playerAdminSidebar" class="player-admin-sidebar" aria-label="Site navigation and Player Admin" hidden>
       <button type="button" id="playerAdminSidebarToggle" class="player-admin-sidebar-toggle" aria-controls="tab-player-admin" aria-expanded="false" aria-label="Open Player Admin" title="Open Player Admin" hidden>
-        <span aria-hidden="true">⚙️</span><span id="playerAdminSidebarArrow" aria-hidden="true">→</span>
+        <span aria-hidden="true">⚙️<span id="playerAdminSidebarArrow">→</span></span>
+        <span class="player-admin-sidebar-toggle-label" aria-hidden="true">Show /<br>Hide</span>
       </button>
       <nav class="nav-links nav-tabs player-admin-sidebar-nav" aria-label="Main Navigation">
         <a href="#arena" class="nav-tab" data-route="arena" data-tab="arena" id="tabBtnArena" aria-label="Play Arena" title="Play Arena"><span class="sidebar-nav-icon"><span class="arena-icon" aria-hidden="true">♞</span></span> <span class="sidebar-nav-label">Play Arena</span></a>
