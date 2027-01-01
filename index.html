@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Can Play Chess</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="game-panel" aria-label="Chess game">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Local match</p>
+            <h1>Can Play Chess</h1>
+          </div>
+          <button id="new-game" class="secondary-button" type="button">New game</button>
+        </header>
+
+        <div class="player player-black">
+          <span class="player-piece" aria-hidden="true">♚</span>
+          <div>
+            <strong>Black</strong>
+            <span id="black-status">Waiting</span>
+          </div>
+        </div>
+
+        <div class="board-wrap">
+          <div id="chessboard" class="chessboard" role="grid" aria-label="Chess board"></div>
+        </div>
+
+        <div class="player player-white">
+          <span class="player-piece" aria-hidden="true">♔</span>
+          <div>
+            <strong>White</strong>
+            <span id="white-status">Your turn</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="status-card" aria-live="polite">
+          <p id="turn-label">White to move</p>
+          <h2 id="game-status">Game in progress</h2>
+        </section>
+
+        <section class="moves-card">
+          <div class="moves-heading">
+            <h2>Moves</h2>
+            <button id="undo" class="icon-button" type="button" title="Undo last move" aria-label="Undo last move">↶</button>
+          </div>
+          <ol id="move-list"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <div id="promotion-dialog" class="dialog-backdrop" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
+        <h2 id="promotion-title">Choose a piece</h2>
+        <div id="promotion-options" class="promotion-options"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
