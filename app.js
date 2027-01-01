@@ -6,6 +6,9 @@ const blackStatus = document.getElementById("black-status");
 const whiteStatus = document.getElementById("white-status");
 const promotionDialog = document.getElementById("promotion-dialog");
 const promotionOptions = document.getElementById("promotion-options");
+const gameMode = document.getElementById("game-mode");
+const blackName = document.getElementById("black-name");
+const retryEngine = document.getElementById("retry-engine");
 
 const symbols = {
   white: { king: "♔", queen: "♕", rook: "♖", bishop: "♗", knight: "♘", pawn: "♙" },
@@ -21,6 +24,10 @@ let lastMove = null;
 let history = [];
 let enPassant = null;
 let gameOver = false;
+let engineWorker = null;
+let engineTimeout = null;
+let engineError = "";
+let promotionPending = false;
 let castlingRights = {
   whiteKing: true,
   whiteQueen: true,
@@ -43,6 +50,10 @@ function createInitialBoard() {
 }
 
 function resetGame() {
+  stopEngine();
+  engineError = "";
+  promotionPending = false;
+  promotionDialog.hidden = true;
   board = createInitialBoard();
   turn = "white";
   selected = null;
@@ -305,16 +316,31 @@ function makeMove(fromRow, fromCol, move) {
   }
 
   if (movingPiece.type === "pawn" && (move.row === 0 || move.row === 7)) {
+    if (move.promotion) {
+      board[move.row][move.col] = { type: move.promotion, color: movingPiece.color };
+      snapshot.uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}${promotionLetter(move.promotion)}`;
+      updateCastlingRights(movingPiece, captured, fromRow, fromCol, move.row, move.col);
+      finishMove(snapshot, movingPiece, fromRow, fromCol, move);
+      return;
+    }
+    promotionPending = true;
     showPromotion(movingPiece.color, pieceType => {
+      promotionPending = false;
       board[move.row][move.col] = { type: pieceType, color: movingPiece.color };
+      snapshot.uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}${promotionLetter(pieceType)}`;
       updateCastlingRights(movingPiece, captured, fromRow, fromCol, move.row, move.col);
       finishMove(snapshot, movingPiece, fromRow, fromCol, move);
     });
     return;
   }
 
+  snapshot.uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}`;
   updateCastlingRights(movingPiece, captured, fromRow, fromCol, move.row, move.col);
   finishMove(snapshot, movingPiece, fromRow, fromCol, move);
+}
+
+function promotionLetter(type) {
+  return { queen: "q", rook: "r", bishop: "b", knight: "n" }[type];
 }
 
 function updateCastlingRights(movingPiece, captured, fromRow, fromCol, toRow, toCol) {
@@ -356,10 +382,7 @@ function showPromotion(color, callback) {
 }
 
 function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
-  const notationSnapshot = snapshot;
-  notationSnapshot.lastMove = { fromRow, fromCol, toRow: move.row, toCol: move.col };
-
-  lastMove = notationSnapshot.lastMove;
+  lastMove = { fromRow, fromCol, toRow: move.row, toCol: move.col };
   turn = opponent(turn);
   history.push(snapshot);
 
@@ -378,6 +401,7 @@ function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
   selected = null;
   legalMoves = [];
   render();
+  if (gameMode.value === "stockfish" && turn === "black" && !gameOver) requestEngineMove();
 }
 
 function hasLegalMove(color) {
@@ -396,8 +420,13 @@ function hasLegalMove(color) {
 }
 
 function undoMove() {
-  if (!history.length) return;
-  const snapshot = history.pop();
+  if (!history.length || promotionPending) return;
+  stopEngine();
+  engineError = "";
+  let snapshot = history.pop();
+  if (gameMode.value === "stockfish" && snapshot.turn === "black" && history.length) {
+    snapshot = history.pop();
+  }
   board = snapshot.board;
   turn = snapshot.turn;
   enPassant = snapshot.enPassant;
@@ -410,7 +439,7 @@ function undoMove() {
 }
 
 function handleSquareClick(row, col) {
-  if (gameOver) return;
+  if (gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   const piece = board[row][col];
 
   if (selected) {
@@ -447,7 +476,10 @@ function render() {
                        (lastMove.toRow === row && lastMove.toCol === col))) square.classList.add("last-move");
 
       const move = legalMoves.find(candidate => candidate.row === row && candidate.col === col);
-      if (move) square.classList.add("legal", board[row][col] ? "capture" : "");
+      if (move) {
+        square.classList.add("legal");
+        if (board[row][col] || move.enPassant) square.classList.add("capture");
+      }
 
       if (board[row][col]?.type === "king" &&
           board[row][col].color === turn &&
@@ -477,7 +509,8 @@ function render() {
 function renderStatus() {
   const inCheck = isInsideCheck(turn);
   const hasMove = hasLegalMove(turn);
-  blackStatus.textContent = turn === "black" ? "Your turn" : "Waiting";
+  blackName.textContent = gameMode.value === "stockfish" ? "Stockfish (Black)" : "Black";
+  blackStatus.textContent = turn === "black" ? (gameMode.value === "stockfish" ? "Thinking" : "Your turn") : "Waiting";
   whiteStatus.textContent = turn === "white" ? "Your turn" : "Waiting";
 
   if (gameOver) {
@@ -491,12 +524,80 @@ function renderStatus() {
     }
   } else {
     turnLabel.textContent = `${turn[0].toUpperCase()}${turn.slice(1)} to move`;
-    gameStatus.textContent = inCheck ? "King in check" : "Game in progress";
+    gameStatus.textContent = engineError || (gameMode.value === "stockfish" && turn === "black"
+      ? "Stockfish is thinking..." : inCheck ? "King in check" : "Game in progress");
   }
+  if (engineError) blackStatus.textContent = "Unavailable";
+  retryEngine.hidden = !engineError;
 
   if (!gameOver && !hasMove) {
     gameOver = true;
   }
+}
+
+function stopEngine() {
+  clearTimeout(engineTimeout);
+  engineTimeout = null;
+  if (engineWorker) engineWorker.terminate();
+  engineWorker = null;
+}
+
+function requestEngineMove() {
+  if (gameMode.value !== "stockfish" || turn !== "black" || gameOver || engineWorker) return;
+  engineError = "";
+  renderStatus();
+  let worker;
+  try {
+    worker = new Worker("vendor/stockfish/stockfish-19-lite-single.js");
+  } catch (error) {
+    failEngine(error.message);
+    return;
+  }
+  engineWorker = worker;
+  engineTimeout = setTimeout(() => failEngine("Stockfish timed out. Please retry."), 30000);
+  worker.onerror = event => {
+    if (worker !== engineWorker) return;
+    event.preventDefault();
+    failEngine("Stockfish could not load. Check your connection and retry.");
+  };
+  worker.onmessage = event => {
+    if (worker !== engineWorker || typeof event.data !== "string") return;
+    for (const line of event.data.split("\n")) {
+      if (line.trim() === "uciok") {
+        worker.postMessage("isready");
+      } else if (line.trim() === "readyok") {
+        worker.postMessage(`position startpos moves ${history.map(entry => entry.uci).join(" ")}`);
+        worker.postMessage("go movetime 500");
+      } else if (line.startsWith("bestmove ")) {
+        const match = /^bestmove ([a-h][1-8])([a-h][1-8])([qrbn])?(?:\s|$)/.exec(line);
+        if (!match) {
+          failEngine("Stockfish returned an invalid move. Please retry.");
+          return;
+        }
+        const fromCol = files.indexOf(match[1][0]);
+        const fromRow = 8 - Number(match[1][1]);
+        const toCol = files.indexOf(match[2][0]);
+        const toRow = 8 - Number(match[2][1]);
+        const move = getLegalMoves(fromRow, fromCol).find(candidate => candidate.row === toRow && candidate.col === toCol);
+        const promotion = { q: "queen", r: "rook", b: "bishop", n: "knight" }[match[3]];
+        const isPromotion = board[fromRow][fromCol]?.type === "pawn" && toRow === 7;
+        if (!move || Boolean(promotion) !== isPromotion) {
+          failEngine("Stockfish returned an illegal move. Please retry.");
+          return;
+        }
+        stopEngine();
+        makeMove(fromRow, fromCol, { ...move, promotion });
+        return;
+      }
+    }
+  };
+  worker.postMessage("uci");
+}
+
+function failEngine(message) {
+  stopEngine();
+  engineError = message;
+  renderStatus();
 }
 
 function renderMoves() {
@@ -515,5 +616,7 @@ function renderMoves() {
 
 document.getElementById("new-game").addEventListener("click", resetGame);
 document.getElementById("undo").addEventListener("click", undoMove);
+gameMode.addEventListener("change", resetGame);
+retryEngine.addEventListener("click", requestEngineMove);
 
 resetGame();

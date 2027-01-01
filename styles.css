@@ -171,14 +171,27 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
   display: grid;
   gap: 16px;
   align-self: stretch;
+  grid-template-rows: auto auto minmax(0, 1fr);
   padding: 76px 0 76px;
 }
 
-.status-card, .moves-card {
+.status-card, .moves-card, .mode-card {
   border: 1px solid #30332d;
   background: rgba(23, 25, 22, .9);
   border-radius: 12px;
 }
+.mode-card { padding: 18px; }
+.mode-card label { display: block; font-size: .9rem; font-weight: 700; margin-bottom: 8px; }
+.mode-card select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #484c42;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--panel-2);
+}
+.mode-card p { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
+.status-card button { margin-top: 12px; }
 .status-card { padding: 18px; }
 .status-card p {
   color: var(--accent);
@@ -192,7 +205,7 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
 
 .moves-card {
   min-height: 0;
-  height: calc(100% - 98px);
+  height: 100%;
   max-height: 430px;
   overflow: hidden;
   display: flex;
@@ -261,6 +274,7 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
   }
   .side-panel {
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
     padding: 0 0 20px;
   }
   .moves-card { height: 180px; max-height: 180px; }

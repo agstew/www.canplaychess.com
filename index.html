@@ -20,7 +20,7 @@
         <div class="player player-black">
           <span class="player-piece" aria-hidden="true">♚</span>
           <div>
-            <strong>Black</strong>
+            <strong id="black-name">Black</strong>
             <span id="black-status">Waiting</span>
           </div>
         </div>
@@ -39,9 +39,18 @@
       </section>
 
       <aside class="side-panel">
+        <section class="mode-card">
+          <label for="game-mode">Game mode</label>
+          <select id="game-mode">
+            <option value="local">Two players</option>
+            <option value="stockfish">Play Stockfish (you are White)</option>
+          </select>
+          <p>Changing modes starts a new game.</p>
+        </section>
         <section class="status-card" aria-live="polite">
           <p id="turn-label">White to move</p>
           <h2 id="game-status">Game in progress</h2>
+          <button id="retry-engine" class="secondary-button" type="button" hidden>Retry Stockfish</button>
         </section>
 
         <section class="moves-card">
