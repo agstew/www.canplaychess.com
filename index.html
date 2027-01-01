@@ -16,7 +16,7 @@
       </a>
       <div class="header-actions">
         <button id="account-open" class="secondary-button" type="button">Sign in</button>
-        <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" hidden>
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -26,6 +26,7 @@
         <a href="#membership">Membership</a>
         <a href="#about">Our mission</a>
         <button id="player-open" type="button">Player</button>
+        <button id="settings-open" type="button">Settings</button>
         <a id="admin-open" href="/admin" hidden>Admin</a>
         <button id="logout" type="button" hidden>Sign out</button>
       </nav>
@@ -109,6 +110,108 @@
       </aside>
       </div>
       </section>
+      <section class="ways-section" aria-labelledby="ways-title">
+        <div class="section-heading">
+          <p class="eyebrow">Find your next move</p>
+          <h2 id="ways-title">Chess, your way.</h2>
+          <p>Settle in for a friendly game, meet a computer opponent, or explore the ideas behind the pieces.</p>
+        </div>
+        <div class="ways-grid">
+          <article class="way-card">
+            <img src="assets/play-together.png" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">At the same board</p>
+              <h3>Play together</h3>
+              <p>Share one device with a friend and take turns at the board.</p>
+              <a href="#play">Go to the board <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="way-card">
+            <img src="assets/play-stockfish.svg" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">A game for one</p>
+              <h3>Meet Stockfish</h3>
+              <p>Play as White against the Stockfish chess engine in your browser.</p>
+              <a href="#play">See game options <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="way-card">
+            <img src="assets/learn-chess.svg" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">Keep exploring</p>
+              <h3>Learn at your pace</h3>
+              <p>Discover the rules, practice new ideas, and build your confidence.</p>
+              <a href="#learn">Explore the guide <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="pieces-section" aria-labelledby="pieces-title">
+        <div class="section-heading">
+          <p class="eyebrow">Get to know the game</p>
+          <h2 id="pieces-title">Meet the pieces.</h2>
+          <p>Every piece has its own way to move. Get to know your team before your next game.</p>
+        </div>
+        <div class="pieces-grid">
+          <article class="piece-card">
+            <img src="assets/pieces/king.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>King</h3><p>One square in any direction, to safety.</p>
+          </article>
+          <article class="piece-card">
+            <img src="assets/pieces/queen.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>Queen</h3><p>Along clear ranks, files, and diagonals.</p>
+          </article>
+          <article class="piece-card">
+            <img src="assets/pieces/rook.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>Rook</h3><p>Along clear ranks and files.</p>
+          </article>
+          <article class="piece-card">
+            <img src="assets/pieces/bishop.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>Bishop</h3><p>Along clear diagonals.</p>
+          </article>
+          <article class="piece-card">
+            <img src="assets/pieces/knight.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>Knight</h3><p>In an L shape, jumping over pieces.</p>
+          </article>
+          <article class="piece-card">
+            <img src="assets/pieces/pawn.png" width="128" height="128" alt="" loading="lazy" />
+            <h3>Pawn</h3><p>Forward to move, diagonally to capture.</p>
+          </article>
+        </div>
+      </section>
+      <section class="journey-section" aria-labelledby="journey-title">
+        <div class="section-heading">
+          <p class="eyebrow">From the first move onward</p>
+          <h2 id="journey-title">Explore every stage.</h2>
+          <p>Every game tells a story. Learn a little about each part, then explore the guide for more.</p>
+        </div>
+        <div class="ways-grid">
+          <article class="way-card">
+            <img src="assets/opening.png" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">01 · Opening</p>
+              <h3>Start with purpose</h3>
+              <p>Bring your pieces into play, look toward the center, and keep your king safe.</p>
+            </div>
+          </article>
+          <article class="way-card">
+            <img src="assets/tactics.svg" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">02 · Middlegame</p>
+              <h3>Look for ideas</h3>
+              <p>Notice threats, find useful squares, and look for chances to work together.</p>
+            </div>
+          </article>
+          <article class="way-card">
+            <img src="assets/endgame.png" width="400" height="240" alt="" loading="lazy" />
+            <div class="way-card-copy">
+              <p class="eyebrow">03 · Endgame</p>
+              <h3>Finish thoughtfully</h3>
+              <p>When fewer pieces remain, an active king and a careful pawn move can matter.</p>
+            </div>
+          </article>
+        </div>
+      </section>
       <section id="learn" class="story-section">
         <div class="section-heading">
           <p class="eyebrow">Take your game further</p>
@@ -129,8 +232,12 @@
         <div id="membership-plans" class="membership-grid"></div>
       </section>
       <section id="about" class="mission">
-        <div><p class="eyebrow">Why we play</p><h2>There is room at the board for everyone.</h2></div>
-        <p>Can Play Chess is built around a simple idea: chess should feel welcoming. Whether you are learning the pieces, challenging a friend, or testing an idea against Stockfish, there is always another interesting move to discover.</p>
+        <div class="mission-copy">
+          <p class="eyebrow">Why we play</p>
+          <h2>There is room at the board for everyone.</h2>
+          <p>Can Play Chess is built around a simple idea: chess should feel welcoming. Whether you are learning the pieces, challenging a friend, or testing an idea against Stockfish, there is always another interesting move to discover.</p>
+        </div>
+        <img src="assets/chess-together.svg" width="500" height="350" alt="" loading="lazy" />
       </section>
     </main>
     <footer class="site-footer"><span>♚ &nbsp; Can Play Chess</span><span>Made for curious minds and good games.</span></footer>
@@ -170,7 +277,43 @@
         <label>New password <input name="password" type="password" autocomplete="new-password" minlength="12" required /></label>
         <button class="primary-button" type="submit">Reset password</button>
       </form>
+      <form id="confirm-email-form" class="auth-form" hidden>
+        <p>Confirm this address as your new sign-in email. Your other sessions will be signed out.</p>
+        <button class="primary-button" type="submit">Confirm email</button>
+      </form>
       <p id="account-message" class="form-message" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="settings-dialog" class="account-dialog settings-dialog" aria-labelledby="settings-title">
+      <div class="dialog-header"><div><p class="eyebrow">Make the game yours</p><h2 id="settings-title">Settings</h2></div><button class="close-dialog" type="button" data-close="settings-dialog" aria-label="Close">×</button></div>
+      <p id="settings-message" class="form-message" role="status" aria-live="polite"></p>
+      <form id="settings-form" class="auth-form">
+        <h3>Board and play</h3>
+        <label>Board color <select name="boardTheme"><option value="blue">Blue</option><option value="green">Green</option><option value="gold">Gold</option></select></label>
+        <label class="setting-check"><input name="showLegal" type="checkbox" /> Show legal moves</label>
+        <label class="setting-check"><input name="showCoordinates" type="checkbox" /> Show board coordinates</label>
+        <label class="setting-check"><input name="sound" type="checkbox" /> Play a sound after moves</label>
+        <button class="primary-button" type="submit">Save preferences</button>
+      </form>
+      <section class="settings-section">
+        <h3>Account</h3>
+        <p>Email: <strong id="settings-email"></strong><br />Role: <strong id="settings-role"></strong></p>
+        <button id="settings-reset" class="secondary-button" type="button">Send password-reset email</button>
+        <form id="change-email-form" class="auth-form" method="post" action="/api/account/email">
+          <h4>Change email</h4>
+          <p>We will send a confirmation link to your new address.</p>
+          <label>New email <input name="email" type="email" autocomplete="email" required /></label>
+          <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></label>
+          <button class="secondary-button" type="submit">Send confirmation</button>
+        </form>
+        <form id="change-password-form" class="auth-form" method="post" action="/api/account/password">
+          <h4>Change password</h4>
+          <p>Changing your password signs you out on all devices.</p>
+          <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></label>
+          <label>New password <input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
+          <button class="secondary-button" type="submit">Change password</button>
+        </form>
+        <button id="settings-logout" class="text-button" type="button">Sign out</button>
+      </section>
     </dialog>
     <script src="frontend.js"></script>
     <script src="guide.js"></script>

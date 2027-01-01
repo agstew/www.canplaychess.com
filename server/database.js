@@ -35,6 +35,20 @@ function openDatabase(filename) {
       expires_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS resets_user ON password_resets(user_id);
+    CREATE TABLE IF NOT EXISTS player_settings (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      board_theme TEXT NOT NULL,
+      show_legal INTEGER NOT NULL,
+      show_coordinates INTEGER NOT NULL,
+      sound INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS email_changes (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS email_changes_user ON email_changes(user_id);
     CREATE TABLE IF NOT EXISTS memberships (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       plan_key TEXT NOT NULL,

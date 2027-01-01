@@ -29,6 +29,8 @@ let engineTimeout = null;
 let engineError = "";
 let promotionPending = false;
 let interactionPending = false;
+let gamePreferences = { boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false };
+let audioContext = null;
 let castlingRights = {
   whiteKing: true,
   whiteQueen: true,
@@ -48,6 +50,42 @@ function createInitialBoard() {
     result[7][col] = { type: backRank[col], color: "white" };
   }
   return result;
+}
+
+function setGamePreferences(settings) {
+  gamePreferences = { ...settings };
+  boardElement.dataset.theme = settings.boardTheme;
+  if (board) render();
+}
+
+function prepareMoveSound() {
+  if (!gamePreferences.sound) return;
+  try {
+    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    audioContext.resume().catch(() => {
+      document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+    });
+  } catch {
+    document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+  }
+}
+
+function playMoveSound() {
+  if (!gamePreferences.sound || !audioContext) return;
+  try {
+    if (audioContext.state !== "running") throw new Error("Audio is suspended.");
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.frequency.value = 440;
+    gain.gain.setValueAtTime(0.06, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.1);
+  } catch {
+    document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+  }
 }
 
 function resetGame() {
@@ -404,6 +442,7 @@ function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
   selected = null;
   legalMoves = [];
   render();
+  playMoveSound();
   if (gameMode.value === "stockfish" && turn === "black" && !gameOver) requestEngineMove();
 }
 
@@ -490,7 +529,7 @@ function render() {
                        (lastMove.toRow === row && lastMove.toCol === col))) square.classList.add("last-move");
 
       const move = legalMoves.find(candidate => candidate.row === row && candidate.col === col);
-      if (move) {
+      if (move && gamePreferences.showLegal) {
         square.classList.add("legal");
         if (board[row][col] || move.enPassant) square.classList.add("capture");
       }
@@ -502,6 +541,22 @@ function render() {
       }
 
       const piece = board[row][col];
+      if (gamePreferences.showCoordinates && (col === 0 || row === 7)) {
+        if (col === 0) {
+          const rank = document.createElement("span");
+          rank.className = "coordinate rank";
+          rank.setAttribute("aria-hidden", "true");
+          rank.textContent = String(8 - row);
+          square.appendChild(rank);
+        }
+        if (row === 7) {
+          const file = document.createElement("span");
+          file.className = "coordinate file";
+          file.setAttribute("aria-hidden", "true");
+          file.textContent = files[col];
+          square.appendChild(file);
+        }
+      }
       if (piece) {
         const pieceElement = document.createElement("span");
         pieceElement.className = `piece ${piece.color}`;
@@ -510,7 +565,10 @@ function render() {
         square.appendChild(pieceElement);
       }
 
-      square.addEventListener("click", () => runAuthorized(() => handleSquareClick(row, col)));
+      square.addEventListener("click", () => {
+        prepareMoveSound();
+        runAuthorized(() => handleSquareClick(row, col));
+      });
       boardElement.appendChild(square);
     }
   }

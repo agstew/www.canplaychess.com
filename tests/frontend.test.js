@@ -13,12 +13,17 @@ function loadFrontend(hash) {
       this.open = false;
       this.dataset = {};
       this.textContent = "";
+      this.attributes = {};
+      this.elements = { boardTheme: {}, showLegal: {}, showCoordinates: {}, sound: {} };
+      this.submit = {};
     }
     addEventListener(type, handler) { this[type] = handler; }
-    setAttribute() {}
+    setAttribute(name, value) { this.attributes[name] = value; }
     replaceChildren() {}
     append() {}
     appendChild() {}
+    querySelector() { return this.submit; }
+    reset() {}
     showModal() {
       if (this.open) throw new Error("Dialog is already open");
       this.open = true;
@@ -50,8 +55,25 @@ function loadFrontend(hash) {
     console
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend.js"), "utf8"), context);
-  return { elements, location, handlers };
+  return { elements, location, handlers, context };
 }
+
+test("the menu is available only while signed in and closes when the session ends", () => {
+  const app = loadFrontend("");
+  const toggle = app.elements.get("menu-toggle");
+  const menu = app.elements.get("site-menu");
+  vm.runInContext("setUser(null)", app.context);
+  assert.equal(toggle.hidden, true);
+  assert.equal(menu.hidden, true);
+  vm.runInContext('setUser({ id: "player", role: "user" })', app.context);
+  assert.equal(toggle.hidden, false);
+  toggle.click();
+  assert.equal(menu.hidden, false);
+  vm.runInContext("setUser(null)", app.context);
+  assert.equal(toggle.hidden, true);
+  assert.equal(menu.hidden, true);
+  assert.equal(toggle.attributes["aria-expanded"], "false");
+});
 
 test("reset links open the reset form and remove the token from the URL", () => {
   const app = loadFrontend("#reset=first-token");
@@ -64,4 +86,14 @@ test("reset links open the reset form and remove the token from the URL", () => 
   assert.equal(app.location.hash, "");
   assert.equal(app.elements.get("reset-form").hidden, false);
   assert.equal(app.elements.get("account-dialog").open, true);
+});
+
+test("settings and email confirmation handlers are available without resetting a password", () => {
+  const app = loadFrontend("#confirm-email=confirm-token");
+  assert.equal(app.location.hash, "");
+  assert.equal(app.elements.get("confirm-email-form").hidden, false);
+  for (const id of ["settings-form", "confirm-email-form", "change-email-form", "change-password-form"]) {
+    assert.equal(typeof app.elements.get(id).submit, "function", id);
+  }
+  assert.equal(typeof app.elements.get("settings-reset").click, "function");
 });

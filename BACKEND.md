@@ -106,6 +106,11 @@ All errors are `{ "error": "human-readable message" }`; no internal exceptions, 
 | `GET /api/auth/me` | none | `200 {user:{id,email,role}}`, or `401` |
 | `POST /api/auth/forgot-password` | `{email}` | `200 {message:"If an account exists, a password reset email has been sent."}` |
 | `POST /api/auth/reset-password` | `{token,password}` | `200 {message:"Password reset. Please log in."}`; clears cookie and revokes all user's sessions |
+| `GET /api/settings` | none | Signed-in user's ID and saved board/play preferences, or defaults |
+| `POST /api/settings` | `{userId,boardTheme,showLegal,showCoordinates,sound}` | Saves preferences for the matching signed-in user; themes are `blue`, `green`, or `gold` |
+| `POST /api/account/password` | `{userId,currentPassword,newPassword}` | Changes password and revokes all sessions and outstanding recovery/change links |
+| `POST /api/account/email` | `{userId,email,currentPassword}` | Sends a confirmation link to the new address; the address does not change until confirmed |
+| `POST /api/account/confirm-email` | `{token}` | Confirms the address and revokes all sessions and outstanding recovery/change links |
 | `GET /api/admin/users` | none | `200 {users:[{id,email,role,createdAt,membershipPlan,membershipStatus,membershipVerifiedAt}]}`; `401` anonymous, `403` non-admin |
 | `GET /api/membership/plans` | none | Six plans and their Sandbox configuration availability |
 | `GET /api/membership` | none | Logged-in user's membership, refreshed with PayPal when applicable |
@@ -115,6 +120,8 @@ All errors are `{ "error": "human-readable message" }`; no internal exceptions, 
 Emails are trimmed and lowercased; password whitespace is preserved. Passwords must be 12–128 characters and at most 512 UTF-8 bytes. Extra body fields are rejected (including `role` during registration). Registration always creates role `"user"`. Duplicate email: `409`; bad credentials: `401`; invalid fields/JSON: `400`; oversized body: `413`; wrong content type: `415`; rate limit: `429`.
 
 Reset emails link to **`APP_ORIGIN/#reset=<urlencoded token>`**. The frontend reads the fragment, removes it from browser history, shows its reset form, and POSTs `{token,password}`. Fragments are not sent to web servers. Tokens expire after 30 minutes, are stored only as SHA-256 hashes, and are consumed atomically once. A successful reset invalidates every outstanding reset token and session for that account. Reset does not automatically log in. Invalid/expired/reused tokens return `400`. Unknown accounts get the same successful message; SMTP verification failures get the same `503` regardless of account existence. No reset email is sent to an unknown address.
+
+Player preferences are stored in SQLite per account and applied after sign-in on each device. Defaults preserve the existing blue board and legal-move indicators, with coordinates and sound off. Email changes require the current password and an explicit confirmation from the new inbox; the fragment link is removed from browser history and expires after `RESET_SECONDS`. Confirmation and password changes revoke existing sessions, reset links, and pending email changes. Email confirmation and password resets require working SMTP; mail delivery failures are reported.
 
 Chess accepts at most 512 lowercase UCI moves, with optional `q/r/b/n` promotion, matching the Python service limit. Each valid request invokes the Python script once with `{moves}` on stdin; JSON stdout is passed through. Invalid positions (`{error}` with exit 1) return `422`; process/protocol failure `502`; unavailable executable or capacity `503`; timeout `504`. There are no fake chess results or JavaScript fallbacks. The child process does not inherit JWT, database, or SMTP credentials. Timeout defaults to 10 seconds, output is bounded to 1 MiB (stdout + stderr), and concurrent workers are limited to four.
 

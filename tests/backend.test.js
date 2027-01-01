@@ -192,6 +192,67 @@ test('SMTP failures are explicit, generic, and do not leave usable reset tokens'
   assert.deepEqual((await request('/api/auth/forgot-password', { email: 'nobody@example.com' })).data, failed.data);
 });
 
+test('player preferences are validated and isolated by account', async (t) => {
+  const { request } = await fixture(t);
+  const one = await request('/api/auth/register', { email: 'settings-one@example.com', password });
+  const two = await request('/api/auth/register', { email: 'settings-two@example.com', password });
+  const defaults = { boardTheme: 'blue', showLegal: true, showCoordinates: false, sound: false };
+  assert.equal((await request('/api/settings')).status, 401);
+  assert.deepEqual((await request('/api/settings', undefined, one.cookie)).data.settings, defaults);
+  const changed = { boardTheme: 'green', showLegal: false, showCoordinates: true, sound: true };
+  assert.equal((await request('/api/settings', { userId: two.data.user.id, ...changed }, one.cookie)).status, 400);
+  assert.equal((await request('/api/settings', { userId: one.data.user.id, ...changed, sound: 'yes' }, one.cookie)).status, 400);
+  assert.equal((await request('/api/settings', { userId: one.data.user.id, ...changed }, one.cookie)).status, 200);
+  const secondSession = await request('/api/auth/login', { email: 'settings-one@example.com', password });
+  assert.deepEqual((await request('/api/settings', undefined, secondSession.cookie)).data.settings, changed);
+  assert.deepEqual((await request('/api/settings', undefined, two.cookie)).data.settings, defaults);
+});
+
+test('email confirmation and direct password changes protect and revoke account sessions', async (t) => {
+  const { request, sent, db } = await fixture(t, { rateLimitMax: { account: 30 } });
+  const user = await request('/api/auth/register', { email: 'before@example.com', password });
+  const userId = user.data.user.id;
+  const session = await request('/api/auth/login', { email: 'before@example.com', password });
+  const emailBody = { userId, email: 'after@example.com', currentPassword: password };
+  assert.equal((await request('/api/account/email', { ...emailBody, currentPassword: 'wrong' }, user.cookie)).status, 401);
+  assert.equal((await request('/api/account/email', emailBody, user.cookie)).status, 200);
+  assert.equal((await request('/api/auth/me', undefined, user.cookie)).data.user.email, 'before@example.com');
+  const token = sent[0].text.match(/#confirm-email=([a-f0-9]{64})/)[1];
+  assert.notEqual(db.prepare('SELECT token_hash FROM email_changes').get().token_hash, token);
+  assert.equal((await request('/api/account/confirm-email', { token })).status, 200);
+  assert.equal((await request('/api/account/confirm-email', { token })).status, 400);
+  assert.equal((await request('/api/auth/me', undefined, user.cookie)).status, 401);
+  assert.equal((await request('/api/auth/me', undefined, session.cookie)).status, 401);
+  assert.equal((await request('/api/auth/login', { email: 'before@example.com', password })).status, 401);
+  const updated = await request('/api/auth/login', { email: 'after@example.com', password });
+  const newPassword = 'New-password-strong-456!';
+  assert.equal((await request('/api/account/password', { userId, currentPassword: 'wrong', newPassword }, updated.cookie)).status, 401);
+  assert.equal((await request('/api/account/password', { userId, currentPassword: password, newPassword }, updated.cookie)).status, 200);
+  assert.equal((await request('/api/auth/me', undefined, updated.cookie)).status, 401);
+  assert.equal((await request('/api/auth/login', { email: 'after@example.com', password: newPassword })).status, 200);
+});
+
+test('email changes reject expired links and remove tokens when delivery fails', async (t) => {
+  let fail = false;
+  const sent = [];
+  const mailer = { verify: async () => true, close() {}, sendMail: async mail => {
+    if (fail) throw new Error('SMTP failed');
+    sent.push(mail);
+    return { accepted: [mail.to], rejected: [] };
+  } };
+  const { request, db } = await fixture(t, { mailer });
+  const user = await request('/api/auth/register', { email: 'old@example.com', password });
+  const body = { userId: user.data.user.id, email: 'new@example.com', currentPassword: password };
+  assert.equal((await request('/api/account/email', body, user.cookie)).status, 200);
+  const token = sent[0].text.match(/#confirm-email=([a-f0-9]{64})/)[1];
+  db.prepare('UPDATE email_changes SET expires_at = 0').run();
+  assert.equal((await request('/api/account/confirm-email', { token })).status, 400);
+  fail = true;
+  assert.equal((await request('/api/account/email', body, user.cookie)).status, 503);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM email_changes WHERE expires_at > 0').get().count, 0);
+  assert.equal((await request('/api/auth/me', undefined, user.cookie)).data.user.email, 'old@example.com');
+});
+
 test('CSRF, JSON validation, authentication throttling, and static source isolation', async (t) => {
   const { request } = await fixture(t, { rateLimitMax: { auth: 3 } });
   const body = { email: 'csrf@example.com', password };

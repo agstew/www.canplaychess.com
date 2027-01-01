@@ -11,9 +11,12 @@ function createGame() {
       this.hidden = false;
       this.textContent = "";
       this.children = [];
+      this.dataset = {};
+      this.tokens = new Set();
       this.classList = {
         add: (...tokens) => {
           if (tokens.some(token => !token)) throw new Error("Empty class token");
+          tokens.forEach(token => this.tokens.add(token));
         },
         toggle: () => {}
       };
@@ -146,4 +149,38 @@ test("an invalid engine reply is reported and can be retried", async () => {
   assert.equal(game.run("engineError"), "");
   await game.FakeWorker.last.emit("bestmove e7e5");
   assert.equal(game.run("turn"), "white");
+});
+
+test("preferences change board indicators and coordinates without changing legal moves", () => {
+  const game = createGame();
+  game.run('setGamePreferences({boardTheme: "green", showLegal: false, showCoordinates: true, sound: false}); handleSquareClick(6, 4)');
+  assert.equal(game.elements.get("chessboard").dataset.theme, "green");
+  assert.equal(game.run("legalMoves.length"), 2);
+  assert.equal(game.elements.get("chessboard").children[36].tokens.has("legal"), false);
+  assert.equal(game.elements.get("chessboard").children[0].children[0].textContent, "8");
+  assert.equal(game.elements.get("chessboard").children[56].children[1].textContent, "a");
+  game.run("handleSquareClick(4, 4)");
+  assert.equal(game.run("board[4][4].type"), "pawn");
+  game.run('setGamePreferences({boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false})');
+  assert.equal(game.elements.get("chessboard").dataset.theme, "blue");
+  assert.equal(game.elements.get("chessboard").children[0].children[0].className, "piece black");
+  game.run("handleSquareClick(1, 4)");
+  assert.equal(game.elements.get("chessboard").children[28].tokens.has("legal"), true);
+});
+
+test("move sound plays only when enabled", () => {
+  const game = createGame();
+  game.run(`
+    let sounds = 0;
+    window = { AudioContext: class {
+      state = "running"; currentTime = 0; destination = {};
+      resume() { return Promise.resolve(); }
+      createOscillator() { return { frequency: {}, connect() {}, start() { sounds++; }, stop() {} }; }
+      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+    } };
+    prepareMoveSound(); handleSquareClick(6, 4); handleSquareClick(4, 4);
+  `);
+  assert.equal(game.run("sounds"), 0);
+  game.run('setGamePreferences({boardTheme:"blue",showLegal:true,showCoordinates:false,sound:true}); prepareMoveSound(); handleSquareClick(1, 4); handleSquareClick(3, 4)');
+  assert.equal(game.run("sounds"), 1);
 });

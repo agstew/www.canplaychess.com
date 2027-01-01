@@ -11,9 +11,15 @@ const playGateMessage = document.getElementById("play-gate-message");
 const playRegister = document.getElementById("play-register");
 const playLogin = document.getElementById("play-login");
 const playRetry = document.getElementById("play-retry");
-const authViews = ["login", "register", "forgot", "reset"];
+const authViews = ["login", "register", "forgot", "reset", "confirm-email"];
+const settingsDialog = document.getElementById("settings-dialog");
+const settingsForm = document.getElementById("settings-form");
+const settingsMessage = document.getElementById("settings-message");
+const defaultSettings = { boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false };
 let currentUser = null;
 let resetToken = null;
+let emailToken = null;
+let playerSettings = null;
 let gameScriptPromise = null;
 let gameReady = false;
 let userRevision = 0;
@@ -43,7 +49,7 @@ function showAuthView(view) {
   });
   document.getElementById("account-title").textContent = {
     login: "Welcome back", register: "Join the game",
-    forgot: "Reset your password", reset: "Choose a new password"
+    forgot: "Reset your password", reset: "Choose a new password", "confirm-email": "Confirm your email"
   }[view];
   accountMessage.textContent = "";
 }
@@ -66,6 +72,14 @@ document.getElementById("player-open").addEventListener("click", () => {
   setMenuOpen(false);
   accountOpen.click();
 });
+document.getElementById("settings-open").addEventListener("click", () => {
+  if (!currentUser) return;
+  setMenuOpen(false);
+  document.getElementById("settings-email").textContent = currentUser.email;
+  document.getElementById("settings-role").textContent = currentUser.role;
+  settingsDialog.showModal();
+});
+document.getElementById("settings-logout").addEventListener("click", () => logoutButton.click());
 
 async function api(path, options = {}) {
   let response;
@@ -92,7 +106,16 @@ async function api(path, options = {}) {
 function setUser(user) {
   const revision = ++userRevision;
   currentUser = user;
+  playerSettings = null;
+  settingsMessage.textContent = "";
+  settingsForm.querySelector('[type="submit"]').disabled = true;
+  if (settingsDialog.open) settingsDialog.close();
+  document.getElementById("change-email-form").reset();
+  document.getElementById("change-password-form").reset();
+  if (gameReady) setGamePreferences(defaultSettings);
   accountOpen.textContent = user ? "My account" : "Sign in";
+  menuToggle.hidden = !user;
+  if (!user) setMenuOpen(false);
   logoutButton.hidden = !user;
   adminOpen.hidden = user?.role !== "admin";
   renderMembershipPlans();
@@ -126,14 +149,21 @@ function setUser(user) {
       throw error;
     });
   }
-  gameScriptPromise.then(() => {
+  Promise.all([gameScriptPromise, api("/api/settings")]).then(([, result]) => {
     if (revision !== userRevision) return;
+    if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
+    playerSettings = result.settings;
+    for (const key of ["showLegal", "showCoordinates", "sound"]) settingsForm.elements[key].checked = playerSettings[key];
+    settingsForm.elements.boardTheme.value = playerSettings.boardTheme;
+    settingsForm.querySelector('[type="submit"]').disabled = false;
+    setGamePreferences(playerSettings);
     resetGame();
     playGate.hidden = true;
     gameContent.hidden = false;
   }).catch(error => {
     if (revision !== userRevision) return;
     playGateMessage.textContent = error.message;
+    settingsMessage.textContent = `Preferences could not be loaded: ${error.message}`;
     playRetry.hidden = false;
   });
 }
@@ -242,6 +272,84 @@ document.getElementById("reset-form").addEventListener("submit", event => {
     accountMessage.textContent = "Password updated. Please sign in.";
   });
 });
+document.getElementById("confirm-email-form").addEventListener("submit", event => {
+  event.preventDefault();
+  submitForm(event.currentTarget, "/api/account/confirm-email", { token: emailToken }, async result => {
+    emailToken = null;
+    await refreshUser();
+    showAuthView("login");
+    accountMessage.textContent = result.message;
+  });
+});
+settingsForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const user = currentUser;
+  if (!user || !playerSettings) return;
+  const values = settingsForm.elements;
+  const settings = { boardTheme: values.boardTheme.value, showLegal: values.showLegal.checked,
+    showCoordinates: values.showCoordinates.checked, sound: values.sound.checked };
+  const button = settingsForm.querySelector('[type="submit"]');
+  button.disabled = true;
+  settingsMessage.textContent = "Saving preferences...";
+  try {
+    const result = await api("/api/settings", { method: "POST", body: JSON.stringify({ userId: user.id, ...settings }) });
+    if (currentUser !== user || result.userId !== user.id) return;
+    playerSettings = result.settings;
+    setGamePreferences(playerSettings);
+    settingsMessage.textContent = "Preferences saved.";
+  } catch (error) {
+    if (currentUser === user) settingsMessage.textContent = error.message;
+  } finally {
+    if (currentUser === user) button.disabled = false;
+  }
+});
+document.getElementById("settings-reset").addEventListener("click", async event => {
+  const user = currentUser;
+  if (!user) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  settingsMessage.textContent = "Sending reset email...";
+  try {
+    const result = await api("/api/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: user.email }) });
+    if (currentUser === user) settingsMessage.textContent = result.message;
+  } catch (error) {
+    if (currentUser === user) settingsMessage.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+for (const [id, route] of [["change-email-form", "email"], ["change-password-form", "password"]]) {
+  document.getElementById(id).addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const user = currentUser;
+    if (!user) return;
+    const data = new FormData(form);
+    const body = route === "email"
+      ? { userId: user.id, email: data.get("email"), currentPassword: data.get("currentPassword") }
+      : { userId: user.id, currentPassword: data.get("currentPassword"), newPassword: data.get("newPassword") };
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    settingsMessage.textContent = "Please wait...";
+    try {
+      const result = await api(`/api/account/${route}`, { method: "POST", body: JSON.stringify(body) });
+      if (currentUser !== user) return;
+      form.reset();
+      if (route === "password") {
+        setUser(null);
+        showAuthView("login");
+        accountMessage.textContent = result.message;
+        if (!accountDialog.open) accountDialog.showModal();
+      } else {
+        settingsMessage.textContent = result.message;
+      }
+    } catch (error) {
+      if (currentUser === user) settingsMessage.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 logoutButton.addEventListener("click", async () => {
   try {
     await api("/api/auth/logout", { method: "POST", body: JSON.stringify({}) });
@@ -388,10 +496,12 @@ async function refreshMembership() {
 
 function openResetLink() {
   const params = new URLSearchParams(location.hash.slice(1));
-  if (!params.has("reset")) return;
-  resetToken = params.get("reset");
+  if (!params.has("reset") && !params.has("confirm-email")) return;
+  const confirmEmail = params.has("confirm-email");
+  if (confirmEmail) emailToken = params.get("confirm-email");
+  else resetToken = params.get("reset");
   window.history.replaceState(null, "", location.pathname + location.search);
-  showAuthView("reset");
+  showAuthView(confirmEmail ? "confirm-email" : "reset");
   if (!accountDialog.open) accountDialog.showModal();
 }
 if (location.hash === "#membership") {
