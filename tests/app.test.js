@@ -35,7 +35,7 @@ function createGame() {
     constructor() { this.commands = []; FakeWorker.last = this; }
     postMessage(command) { this.commands.push(command); }
     terminate() { this.terminated = true; }
-    emit(data) { this.onmessage({ data }); }
+    emit(data) { return this.onmessage({ data }); }
   }
   const context = vm.createContext({
     document: {
@@ -45,6 +45,7 @@ function createGame() {
       createTextNode: text => ({ textContent: text })
     },
     Worker: FakeWorker,
+    authorizePlay: async () => true,
     setTimeout,
     clearTimeout
   });
@@ -57,12 +58,22 @@ test("local two-player turns and undo remain available", () => {
   game.run("handleSquareClick(6, 4); handleSquareClick(4, 4); handleSquareClick(1, 4); handleSquareClick(3, 4)");
   assert.equal(game.run("board[4][4].color"), "white");
   assert.equal(game.run("board[3][4].color"), "black");
+  game.run("handleSquareClick(7, 6); handleSquareClick(5, 5)");
+  assert.equal(game.run("history[2].notation"), "Nf3");
+  game.run("undoMove()");
   game.run("undoMove()");
   assert.equal(game.run("board[1][4].color"), "black");
   assert.equal(game.run("board[4][4].color"), "white");
 });
 
-test("Stockfish receives moves, plays its reply, and undo restores the position", () => {
+test("board actions are blocked when account verification fails", async () => {
+  const game = createGame();
+  game.run("authorizePlay = async () => false");
+  await game.run("runAuthorized(() => handleSquareClick(6, 4))");
+  assert.equal(game.run("selected"), null);
+});
+
+test("Stockfish receives moves, plays its reply, and undo restores the position", async () => {
   const game = createGame();
   game.run("gameMode.value = 'stockfish'; resetGame(); handleSquareClick(6, 4); handleSquareClick(4, 4)");
   const worker = game.FakeWorker.last;
@@ -72,7 +83,7 @@ test("Stockfish receives moves, plays its reply, and undo restores the position"
   assert.deepEqual(worker.commands, ["uci", "isready", "position startpos moves e2e4", "go movetime 500"]);
   game.run("handleSquareClick(1, 4); handleSquareClick(3, 4)");
   assert.equal(game.run("board[1][4].type"), "pawn");
-  worker.emit("bestmove e7e5");
+  await worker.emit("bestmove e7e5");
   assert.equal(game.run("board[3][4].color"), "black");
   assert.equal(game.run("turn"), "white");
   game.run("undoMove()");
@@ -93,7 +104,7 @@ test("reset ignores stale engine results and errors", () => {
   assert.equal(game.run("engineError"), "");
 });
 
-test("Stockfish underpromotion is applied and recorded in UCI notation", () => {
+test("Stockfish underpromotion is applied and recorded in UCI notation", async () => {
   const game = createGame();
   game.run(`
     gameMode.value = "stockfish";
@@ -104,12 +115,12 @@ test("Stockfish underpromotion is applied and recorded in UCI notation", () => {
     turn = "black";
     requestEngineMove();
   `);
-  game.FakeWorker.last.emit("bestmove a2a1n");
+  await game.FakeWorker.last.emit("bestmove a2a1n");
   assert.equal(game.run("board[7][0].type"), "knight");
   assert.equal(game.run("history[0].uci"), "a2a1n");
 });
 
-test("a human promotion is recorded for the next Stockfish position", () => {
+test("a human promotion is recorded for the next Stockfish position", async () => {
   const game = createGame();
   game.run(`
     board = Array.from({length: 8}, () => Array(8).fill(null));
@@ -119,13 +130,13 @@ test("a human promotion is recorded for the next Stockfish position", () => {
     makeMove(1, 0, {row: 0, col: 0});
   `);
   assert.equal(game.run("promotionPending"), true);
-  game.elements.get("promotion-options").children[3].click();
+  await game.elements.get("promotion-options").children[3].click();
   assert.equal(game.run("board[0][0].type"), "knight");
   assert.equal(game.run("history[0].uci"), "a7a8n");
   assert.equal(game.run("promotionPending"), false);
 });
 
-test("an invalid engine reply is reported and can be retried", () => {
+test("an invalid engine reply is reported and can be retried", async () => {
   const game = createGame();
   game.run("gameMode.value = 'stockfish'; resetGame(); handleSquareClick(6, 4); handleSquareClick(4, 4)");
   game.FakeWorker.last.emit("bestmove e7e4");
@@ -133,6 +144,6 @@ test("an invalid engine reply is reported and can be retried", () => {
   assert.equal(game.run("retryEngine.hidden"), false);
   game.run("requestEngineMove()");
   assert.equal(game.run("engineError"), "");
-  game.FakeWorker.last.emit("bestmove e7e5");
+  await game.FakeWorker.last.emit("bestmove e7e5");
   assert.equal(game.run("turn"), "white");
 });

@@ -11,7 +11,7 @@ const blackName = document.getElementById("black-name");
 const retryEngine = document.getElementById("retry-engine");
 
 const symbols = {
-  white: { king: "♔", queen: "♕", rook: "♖", bishop: "♗", knight: "♘", pawn: "♙" },
+  white: { king: "♚", queen: "♛", rook: "♜", bishop: "♝", knight: "♞", pawn: "♟" },
   black: { king: "♚", queen: "♛", rook: "♜", bishop: "♝", knight: "♞", pawn: "♟" }
 };
 
@@ -28,6 +28,7 @@ let engineWorker = null;
 let engineTimeout = null;
 let engineError = "";
 let promotionPending = false;
+let interactionPending = false;
 let castlingRights = {
   whiteKing: true,
   whiteQueen: true,
@@ -51,6 +52,7 @@ function createInitialBoard() {
 
 function resetGame() {
   stopEngine();
+  document.getElementById("position-feedback").textContent = "";
   engineError = "";
   promotionPending = false;
   promotionDialog.hidden = true;
@@ -278,7 +280,7 @@ function squareName(row, col) {
 }
 
 function coordinateNotation(fromRow, fromCol, toRow, toCol, piece, captured) {
-  const pieceLetter = piece.type === "pawn" ? "" : piece.type[0].toUpperCase();
+  const pieceLetter = piece.type === "pawn" ? "" : piece.type === "knight" ? "N" : piece.type[0].toUpperCase();
   const capture = captured ? "x" : "";
   return `${pieceLetter}${capture}${squareName(toRow, toCol)}`;
 }
@@ -369,19 +371,20 @@ function showPromotion(color, callback) {
   for (const type of ["queen", "rook", "bishop", "knight"]) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "promotion-choice";
+    button.className = `promotion-choice ${color}`;
     button.textContent = symbols[color][type];
     button.setAttribute("aria-label", `Promote to ${type}`);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", () => runAuthorized(() => {
       promotionDialog.hidden = true;
       callback(type);
-    });
+    }));
     promotionOptions.appendChild(button);
   }
   promotionDialog.hidden = false;
 }
 
 function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
+  document.getElementById("position-feedback").textContent = "";
   lastMove = { fromRow, fromCol, toRow: move.row, toCol: move.col };
   turn = opponent(turn);
   history.push(snapshot);
@@ -421,6 +424,7 @@ function hasLegalMove(color) {
 
 function undoMove() {
   if (!history.length || promotionPending) return;
+  document.getElementById("position-feedback").textContent = "";
   stopEngine();
   engineError = "";
   let snapshot = history.pop();
@@ -460,6 +464,16 @@ function handleSquareClick(row, col) {
   render();
 }
 
+async function runAuthorized(action) {
+  if (interactionPending) return;
+  interactionPending = true;
+  try {
+    if (await authorizePlay()) action();
+  } finally {
+    interactionPending = false;
+  }
+}
+
 function render() {
   boardElement.innerHTML = "";
 
@@ -491,11 +505,12 @@ function render() {
       if (piece) {
         const pieceElement = document.createElement("span");
         pieceElement.className = `piece ${piece.color}`;
+        pieceElement.setAttribute("aria-hidden", "true");
         pieceElement.textContent = symbols[piece.color][piece.type];
         square.appendChild(pieceElement);
       }
 
-      square.addEventListener("click", () => handleSquareClick(row, col));
+      square.addEventListener("click", () => runAuthorized(() => handleSquareClick(row, col)));
       boardElement.appendChild(square);
     }
   }
@@ -560,7 +575,7 @@ function requestEngineMove() {
     event.preventDefault();
     failEngine("Stockfish could not load. Check your connection and retry.");
   };
-  worker.onmessage = event => {
+  worker.onmessage = async event => {
     if (worker !== engineWorker || typeof event.data !== "string") return;
     for (const line of event.data.split("\n")) {
       if (line.trim() === "uciok") {
@@ -585,6 +600,7 @@ function requestEngineMove() {
           failEngine("Stockfish returned an illegal move. Please retry.");
           return;
         }
+        if (!(await authorizePlay()) || worker !== engineWorker) return;
         stopEngine();
         makeMove(fromRow, fromCol, { ...move, promotion });
         return;
@@ -614,9 +630,9 @@ function renderMoves() {
   moveListElement.scrollTop = moveListElement.scrollHeight;
 }
 
-document.getElementById("new-game").addEventListener("click", resetGame);
-document.getElementById("undo").addEventListener("click", undoMove);
-gameMode.addEventListener("change", resetGame);
-retryEngine.addEventListener("click", requestEngineMove);
+document.getElementById("new-game").addEventListener("click", () => runAuthorized(resetGame));
+document.getElementById("undo").addEventListener("click", () => runAuthorized(undoMove));
+gameMode.addEventListener("change", () => runAuthorized(resetGame));
+retryEngine.addEventListener("click", () => runAuthorized(requestEngineMove));
 
 resetGame();

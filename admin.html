@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin | Can Play Chess</title>
+    <link rel="icon" href="/assets/icon.png" type="image/png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Can Play Chess home">
+        <img src="/assets/icon.png" width="44" height="44" alt="" />
+        <span>CAN PLAY <b>CHESS</b></span>
+      </a>
+      <button id="admin-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="admin-menu" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <nav id="admin-menu" class="site-menu" aria-label="Main navigation" hidden>
+        <a href="/">Player</a>
+        <a href="/admin" aria-current="page">Admin</a>
+        <button id="admin-logout" type="button">Sign out</button>
+      </nav>
+    </header>
+    <main class="admin-page">
+      <p class="eyebrow">Administration</p>
+      <h1>Players</h1>
+      <p>Registered accounts. Access is restricted to administrators.</p>
+      <p id="admin-message" role="status" aria-live="polite">Loading accounts...</p>
+      <div class="admin-card table-wrap">
+        <table>
+          <thead><tr><th>Email</th><th>Role</th><th>Joined</th><th>Membership</th><th>Last verified</th></tr></thead>
+          <tbody id="admin-users"></tbody>
+        </table>
+      </div>
+    </main>
+    <script src="/admin.js"></script>
+  </body>
+</html>

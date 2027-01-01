@@ -1,0 +1,408 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { randomBytes, randomUUID, createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
+const jwt = require('jsonwebtoken');
+const { createApp } = require('../server/app');
+const { loadConfig, root } = require('../server/config');
+const { openDatabase } = require('../server/database');
+const { hashPassword } = require('../server/passwords');
+const { chessPosition } = require('../server/chess');
+
+const password = 'Test-password-strong-123!';
+function config(overrides = {}) {
+  return loadConfig({
+    JWT_SECRET: randomBytes(48).toString('base64'),
+    APP_ORIGIN: 'http://localhost:3000',
+    SMTP_HOST: '127.0.0.1', SMTP_FROM: 'chess@canplaychess.local',
+    DATABASE_PATH: ':memory:', ...overrides
+  });
+}
+
+async function fixture(t, options = {}) {
+  const cfg = options.config || config();
+  const db = openDatabase(cfg.databasePath);
+  const sent = [];
+  const mailer = options.mailer || {
+    verify: async () => true,
+    sendMail: async (mail) => { sent.push(mail); return { accepted: [mail.to], rejected: [] }; },
+    close: () => {}
+  };
+  const app = createApp({ config: cfg, db, mailer, ...options });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}`;
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    mailer.close();
+    db.close();
+  });
+  async function request(route, body, cookie, headers = {}) {
+    const response = await fetch(url + route, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { Origin: cfg.origin, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(cookie ? { Cookie: cookie } : {}), ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    return { status: response.status, data, headers: response.headers,
+      cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  }
+  return { app, db, sent, request, cfg };
+}
+
+test('registration, strong hashes, login, identity, revocation, and admin permissions', async (t) => {
+  const { request, db, cfg } = await fixture(t);
+  assert.equal((await request('/api/auth/me')).status, 401);
+  assert.equal((await request('/api/auth/register', { email: 'bad', password })).status, 400);
+  assert.equal((await request('/api/auth/register', { email: 'a@example.com', password: 'short' })).status, 400);
+  assert.equal((await request('/api/auth/register', { email: 'a@example.com', password, role: 'admin' })).status, 400);
+  assert.equal((await request('/api/auth/register', { email: 'a,b@example.com', password })).status, 400);
+  const registered = await request('/api/auth/register', { email: ' Alice@Example.com ', password });
+  assert.equal(registered.status, 201);
+  assert.deepEqual(Object.keys(registered.data.user).sort(), ['email', 'id', 'role']);
+  assert.equal(registered.data.user.email, 'alice@example.com');
+  assert.equal(registered.data.user.role, 'user');
+  assert.match(registered.headers.get('set-cookie'), /HttpOnly/);
+  assert.match(registered.headers.get('set-cookie'), /SameSite=Lax/);
+  const stored = db.prepare('SELECT * FROM users').get();
+  assert.match(stored.password_hash, /^scrypt\$/);
+  assert.ok(!stored.password_hash.includes(password));
+  assert.equal((await request('/api/auth/register', { email: 'alice@example.com', password })).status, 409);
+  assert.equal((await request('/api/auth/login', { email: 'alice@example.com', password: 'wrong' })).status, 401);
+  assert.equal((await request('/api/auth/login', { email: 'unknown@example.com', password })).status, 401);
+  assert.deepEqual((await request('/api/auth/me', undefined, registered.cookie)).data, registered.data);
+  assert.equal((await request('/api/admin/users', undefined, registered.cookie)).status, 403);
+  assert.equal((await request('/api/admin/users')).status, 401);
+  const forged = jwt.sign({ sid: randomBytes(32).toString('hex') }, cfg.secret, {
+    subject: stored.id, issuer: cfg.origin, audience: 'cpcc', expiresIn: 60
+  });
+  assert.equal((await request('/api/auth/me', undefined, `cpcc_session=${forged}`)).status, 401);
+  assert.equal((await request('/api/auth/logout', {}, registered.cookie)).status, 200);
+  assert.equal((await request('/api/auth/me', undefined, registered.cookie)).status, 401);
+  assert.equal((await request('/api/auth/logout', {})).status, 200);
+  const adminId = randomUUID();
+  db.prepare("INSERT INTO users VALUES (?, ?, ?, 'admin', ?)")
+    .run(adminId, 'admin@example.com', await hashPassword(password), new Date().toISOString());
+  const admin = await request('/api/auth/login', { email: 'admin@example.com', password });
+  const users = await request('/api/admin/users', undefined, admin.cookie);
+  assert.equal(users.status, 200);
+  assert.equal(users.data.users.length, 2);
+  assert.deepEqual(Object.keys(users.data.users[0]).sort(),
+    ['createdAt', 'email', 'id', 'membershipPlan', 'membershipStatus', 'membershipVerifiedAt', 'role']);
+  const player = await request('/api/auth/login', { email: 'alice@example.com', password });
+  for (const route of ['/admin', '/admin.js']) {
+    assert.equal((await request(route)).status, 401);
+    assert.equal((await request(route, undefined, player.cookie)).status, 403);
+    assert.equal((await request(route, undefined, admin.cookie)).status, 200);
+  }
+});
+
+test('membership checkout requires an account and configured Sandbox plan', async (t) => {
+  const { request } = await fixture(t);
+  assert.equal((await request('/api/membership')).status, 401);
+  assert.equal((await request('/api/membership/checkout', { plan: 'ruby_monthly' })).status, 401);
+  const player = await request('/api/auth/register', { email: 'member@example.com', password });
+  assert.deepEqual((await request('/api/membership', undefined, player.cookie)).data, { membership: null });
+  assert.equal((await request('/api/membership/checkout', { plan: '__proto__' }, player.cookie)).status, 400);
+  assert.equal((await request('/api/membership/checkout', { plan: 'ruby_monthly' }, player.cookie)).status, 503);
+  const plans = await request('/api/membership/plans');
+  assert.equal(plans.data.plans.length, 6);
+  assert.ok(plans.data.plans.every(plan => !plan.available));
+});
+
+test('authenticated checkout uses the configured Sandbox plan', async (t) => {
+  const planId = `P-${'A'.repeat(24)}`;
+  const cfg = config({ PAYPAL_SANDBOX_CLIENT_ID: 'client', PAYPAL_SANDBOX_CLIENT_SECRET: 'secret',
+    PAYPAL_RUBY_MONTHLY_PLAN_ID: planId });
+  let created;
+  const paypalClient = {
+    getPlan: async () => ({ id: planId, status: 'ACTIVE', billing_cycles: [{
+      tenure_type: 'REGULAR', sequence: 1, total_cycles: 0,
+      frequency: { interval_unit: 'MONTH', interval_count: 1 },
+      pricing_scheme: { fixed_price: { currency_code: 'USD', value: '30.00' } }
+    }] }),
+    createSubscription: async body => {
+      created = { id: 'I-ABC123', plan_id: body.plan_id, custom_id: body.custom_id,
+        status: 'APPROVAL_PENDING', links: [{ rel: 'approve', href: 'https://www.sandbox.paypal.com/checkoutnow' }] };
+      return created;
+    },
+    getSubscription: async () => created
+  };
+  const { request } = await fixture(t, { config: cfg, paypalClient });
+  const player = await request('/api/auth/register', { email: 'checkout@example.com', password });
+  const checkout = await request('/api/membership/checkout', { plan: 'ruby_monthly' }, player.cookie);
+  assert.equal(checkout.status, 200);
+  assert.equal(checkout.data.approvalUrl, 'https://www.sandbox.paypal.com/checkoutnow');
+  created.status = 'ACTIVE';
+  assert.equal((await request('/api/membership', undefined, player.cookie)).data.membership.status, 'ACTIVE');
+  assert.equal((await request('/api/membership/checkout', { plan: 'ruby_monthly' }, player.cookie)).status, 409);
+});
+
+test('password resets use emailed hashed expiring single-use tokens and revoke sessions', async (t) => {
+  const { request, db, sent, cfg } = await fixture(t, { rateLimitMax: { reset: 20 } });
+  const user = await request('/api/auth/register', { email: 'reset@example.com', password });
+  const unknown = await request('/api/auth/forgot-password', { email: 'unknown@example.com' });
+  const known = await request('/api/auth/forgot-password', { email: 'reset@example.com' });
+  assert.deepEqual(known.data, unknown.data);
+  assert.equal(sent.length, 1);
+  const token = sent[0].text.match(/#reset=([a-f0-9]{64})/)[1];
+  assert.ok(sent[0].text.includes(`${cfg.origin}/#reset=${token}`));
+  const stored = db.prepare('SELECT * FROM password_resets').get();
+  assert.notEqual(stored.token_hash, token);
+  assert.equal(stored.token_hash, createHash('sha256').update(token).digest('hex'));
+  assert.equal((await request('/api/auth/reset-password', { token, password: 'short' })).status, 400);
+  const newPassword = 'Updated-password-strong-456!';
+  const resets = await Promise.all([
+    request('/api/auth/reset-password', { token, password: newPassword }),
+    request('/api/auth/reset-password', { token, password: newPassword })
+  ]);
+  assert.deepEqual(resets.map((r) => r.status).sort(), [200, 400]);
+  assert.equal((await request('/api/auth/me', undefined, user.cookie)).status, 401);
+  assert.equal((await request('/api/auth/login', { email: 'reset@example.com', password })).status, 401);
+  assert.equal((await request('/api/auth/login', { email: 'reset@example.com', password: newPassword })).status, 200);
+  await request('/api/auth/forgot-password', { email: 'reset@example.com' });
+  const expiredToken = sent[1].text.match(/#reset=([a-f0-9]{64})/)[1];
+  db.prepare('UPDATE password_resets SET expires_at = 0').run();
+  assert.equal((await request('/api/auth/reset-password', { token: expiredToken, password })).status, 400);
+});
+
+test('SMTP failures are explicit, generic, and do not leave usable reset tokens', async (t) => {
+  let failVerify = false;
+  const mailer = {
+    verify: async () => { if (failVerify) throw new Error('secret SMTP credentials'); },
+    sendMail: async () => { throw new Error('secret SMTP credentials'); }, close: () => {}
+  };
+  const { request, db } = await fixture(t, { mailer });
+  await request('/api/auth/register', { email: 'mail@example.com', password });
+  const failed = await request('/api/auth/forgot-password', { email: 'mail@example.com' });
+  assert.equal(failed.status, 503);
+  assert.ok(!JSON.stringify(failed.data).includes('secret'));
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM password_resets').get().count, 0);
+  failVerify = true;
+  assert.deepEqual((await request('/api/auth/forgot-password', { email: 'nobody@example.com' })).data, failed.data);
+});
+
+test('CSRF, JSON validation, authentication throttling, and static source isolation', async (t) => {
+  const { request } = await fixture(t, { rateLimitMax: { auth: 3 } });
+  const body = { email: 'csrf@example.com', password };
+  assert.equal((await request('/api/auth/register', body, null, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await request('/api/auth/register', body, null, { Origin: '' })).status, 403);
+  assert.equal((await request('/api/auth/register', body, null, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await request('/api/auth/register', body, null, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  const registered = await request('/api/auth/register', body);
+  assert.equal(registered.status, 201);
+  await request('/api/auth/login', { email: body.email, password: 'wrong' });
+  await request('/api/auth/login', { email: body.email, password: 'wrong' });
+  assert.equal((await request('/api/auth/login', { email: body.email, password })).status, 429);
+  for (const route of ['/', '/index.html', '/styles.css', '/frontend.js',
+    '/vendor/stockfish/COPYING.txt']) {
+    const response = await request(route);
+    assert.equal(response.status, 200, route);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self' 'wasm-unsafe-eval'/);
+    assert.match(response.headers.get('content-security-policy'), /worker-src 'self' blob:/);
+    assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp');
+  }
+  for (const route of ['/app.js', '/vendor/stockfish%2fstockfish-19-lite-single.js', '/vendor/stockfish/stockfish-19-lite-single.js',
+    '/vendor/stockfish/stockfish-19-lite-single.wasm']) {
+    assert.equal((await request(route)).status, 401, route);
+    const response = await request(route, undefined, registered.cookie);
+    assert.equal(response.status, 200, route);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+  for (const route of ['/server/app.js', '/server/.env', '/server/data/accounts.sqlite',
+    '/.env', '/.env.example', '/package.json', '/chess_service.py', '/Stockfish/README.md',
+    '/vendor/../server/app.js', '/assets/../server/app.js', '/.git/config']) {
+    assert.equal((await request(route)).status, 404, route);
+  }
+});
+
+test('JSON parser rejects malformed and oversized API bodies', async (t) => {
+  const { app, cfg } = await fixture(t);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  for (const [body, status] of [['{', 400], [JSON.stringify({ moves: ['x'.repeat(17000)] }), 413]]) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/chess/position`, {
+      method: 'POST', headers: { Origin: cfg.origin, 'Content-Type': 'application/json' }, body
+    });
+    assert.equal(response.status, status);
+    await response.text();
+  }
+});
+
+test('session checks during play do not consume the login rate limit', async (t) => {
+  const { request } = await fixture(t, { rateLimitMax: { auth: 1 } });
+  const registered = await request('/api/auth/register', { email: 'player@example.com', password });
+  assert.equal(registered.status, 201);
+  for (let i = 0; i < 35; i++) {
+    assert.equal((await request('/api/auth/me', undefined, registered.cookie)).status, 200);
+  }
+  assert.equal((await request('/api/auth/login', { email: 'player@example.com', password })).status, 429);
+});
+
+test('chess API validates UCI payloads and propagates explicit worker failures', async (t) => {
+  let calls = 0;
+  const position = { fen: 'example', turn: 'white', check: false, status: 'active',
+    legalMoves: ['e2e4'], notation: [] };
+  const { request } = await fixture(t, { runChess: async (moves) => {
+    calls++;
+    if (moves.length) throw Object.assign(new Error('private trace'), { status: 422 });
+    return position;
+  } });
+  assert.equal((await request('/api/chess/position', { moves: [] })).status, 401);
+  const registered = await request('/api/auth/register', { email: 'chess@example.com', password });
+  assert.deepEqual((await request('/api/chess/position', { moves: [] }, registered.cookie)).data, position);
+  assert.equal((await request('/api/chess/position', { moves: ['e2e4'] }, registered.cookie)).status, 422);
+  for (const moves of [null, 'e2e4', ['e2e9'], ['$(id)'], Array(513).fill('e2e4')]) {
+    assert.equal((await request('/api/chess/position', { moves }, registered.cookie)).status, 400);
+  }
+  await request('/api/auth/logout', {}, registered.cookie);
+  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 401);
+  assert.equal((await request('/app.js', undefined, registered.cookie)).status, 401);
+  assert.equal((await request('/vendor/stockfish/stockfish-19-lite-single.wasm', undefined, registered.cookie)).status, 401);
+  assert.equal(calls, 2);
+});
+
+test('Python bridge spawns once, uses configured executable, sends JSON and bounds failures', async (t) => {
+  const cfg = config({ PYTHON_PATH: process.execPath, CHESS_TIMEOUT_MS: '3000' });
+  let calls = 0;
+  const nodeWorker = (source) => (command, args, options) => {
+    calls++;
+    assert.equal(command, process.execPath);
+    assert.deepEqual(args, [path.join(root, 'chess_service.py')]);
+    assert.ok(!options.env.JWT_SECRET);
+    return spawn(command, ['-e', source], options);
+  };
+  const output = await chessPosition(['e2e4'], cfg, nodeWorker(
+    "process.stdin.on('data', x => { const data=JSON.parse(x); process.stdout.write(JSON.stringify({moves:data.moves})); });"
+  ));
+  assert.deepEqual(output, { moves: ['e2e4'] });
+  assert.equal(calls, 1);
+  await assert.rejects(chessPosition([], cfg, nodeWorker("console.log(JSON.stringify({error:'bad position'})); process.exitCode=1;")), { status: 422 });
+  await assert.rejects(chessPosition([], cfg, nodeWorker("console.log('invalid');")), { status: 502 });
+  await assert.rejects(chessPosition([], cfg, nodeWorker("process.stdout.write('x'.repeat(1048577));")), { status: 502 });
+  await assert.rejects(chessPosition([], { ...cfg, chessTimeoutMs: 100 }, nodeWorker("setTimeout(()=>{},10000);")), { status: 504 });
+  await assert.rejects(chessPosition([], { ...cfg, python: path.join(root, 'server/nonexistent-python') }), { status: 503 });
+});
+
+test('persistent SQLite survives reopening and private database permissions are enforced', (t) => {
+  const directory = path.join(root, 'server', `test-data-${randomUUID()}`);
+  const filename = path.join(directory, 'accounts.sqlite');
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  let db = openDatabase(filename);
+  db.prepare("INSERT INTO users VALUES ('id', 'persistent@example.com', 'hash', 'user', 'date')").run();
+  db.close();
+  db = openDatabase(filename);
+  assert.equal(db.prepare('SELECT email FROM users').get().email, 'persistent@example.com');
+  assert.equal(fs.statSync(filename).mode & 0o777, 0o600);
+  db.close();
+});
+
+test('configuration fails closed and production cookies require HTTPS', async (t) => {
+  for (const overrides of [{ JWT_SECRET: '' }, { JWT_SECRET: 'change-me-to-a-long-random-secret' },
+    { APP_ORIGIN: 'http://localhost:3000/' }, { SMTP_HOST: '' },
+    { SMTP_HOST: 'smtp.example.com' }, { NODE_ENV: 'production' }]) {
+    assert.throws(() => config(overrides));
+  }
+  const cfg = config({ NODE_ENV: 'production', APP_ORIGIN: 'https://chess.example.com',
+    DATABASE_PATH: `server/test-prod-${randomUUID()}.sqlite`,
+    SMTP_HOST: 'smtp.example.com', SMTP_PORT: '587', SMTP_USER: 'chess', SMTP_PASSWORD: 'smtp-test-password' });
+  t.after(() => {
+    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(cfg.databasePath + suffix, { force: true });
+  });
+  assert.equal(cfg.smtp.requireTLS, true);
+  const { request } = await fixture(t, { config: cfg });
+  const registered = await request('/api/auth/register', { email: 'secure@example.com', password });
+  assert.match(registered.headers.get('set-cookie'), /Secure/);
+});
+
+test('offline admin bootstrap reads password from stdin and refuses existing accounts', async (t) => {
+  const filename = path.join(root, 'server', `test-admin-${randomUUID()}.sqlite`);
+  t.after(() => {
+    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(filename + suffix, { force: true });
+  });
+  const env = {
+    ...process.env, NODE_ENV: 'development', JWT_SECRET: randomBytes(48).toString('base64'),
+    APP_ORIGIN: 'http://localhost:3000', SMTP_HOST: '127.0.0.1',
+    SMTP_FROM: 'chess@canplaychess.local', DATABASE_PATH: filename
+  };
+  async function bootstrap() {
+    const child = spawn(process.execPath, ['server/create-admin.js', 'admin@example.com'], {
+      cwd: root, env, stdio: ['pipe', 'pipe', 'pipe']
+    });
+    let output = '';
+    child.stdout.on('data', (chunk) => { output += chunk; });
+    child.stderr.on('data', (chunk) => { output += chunk; });
+    child.stdin.end(password + '\n');
+    const [code] = await once(child, 'close');
+    assert.ok(!output.includes(password));
+    return code;
+  }
+  assert.equal(await bootstrap(), 0);
+  assert.equal(await bootstrap(), 1);
+  const db = openDatabase(filename);
+  assert.equal(db.prepare('SELECT role FROM users').get().role, 'admin');
+  db.close();
+});
+
+test('configured local SMTP delivers a reset email without logging the reset link', async (t) => {
+  const messages = [];
+  const sockets = new Set();
+  const smtp = net.createServer((socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+    socket.write('220 local-test ESMTP\r\n');
+    let buffer = '';
+    let data = false;
+    let message = '';
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString();
+      let index;
+      while ((index = buffer.indexOf('\r\n')) !== -1) {
+        const line = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        if (data) {
+          if (line === '.') {
+            messages.push(message);
+            message = '';
+            data = false;
+            socket.write('250 accepted\r\n');
+          } else message += line + '\r\n';
+        } else if (/^EHLO|^HELO/i.test(line)) {
+          socket.write('250-local-test\r\n250 PIPELINING\r\n');
+        } else if (/^DATA/i.test(line)) {
+          data = true;
+          socket.write('354 send message\r\n');
+        } else if (/^QUIT/i.test(line)) {
+          socket.end('221 bye\r\n');
+        } else socket.write('250 OK\r\n');
+      }
+    });
+  });
+  smtp.listen(0, '127.0.0.1');
+  await once(smtp, 'listening');
+  t.after(async () => {
+    for (const socket of sockets) socket.destroy();
+    await new Promise((resolve) => smtp.close(resolve));
+  });
+  const cfg = config({ SMTP_PORT: String(smtp.address().port) });
+  const nodemailer = require('nodemailer');
+  const mailer = nodemailer.createTransport(cfg.smtp);
+  const { request } = await fixture(t, { config: cfg, mailer });
+  await request('/api/auth/register', { email: 'mailpit@example.com', password });
+  assert.equal((await request('/api/auth/forgot-password', { email: 'mailpit@example.com' })).status, 200);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /Reset your CanPlayChess password/);
+  assert.match(messages[0].replace(/=\r\n/g, '').replace(/=3D/g, '='), /#reset=[a-f0-9]{64}/);
+});

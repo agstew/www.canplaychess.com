@@ -4,15 +4,59 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Can Play Chess</title>
+    <meta name="description" content="Play chess with a friend or Stockfish, and discover a game worth exploring." />
+    <link rel="icon" href="assets/icon.png" type="image/png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#home" aria-label="Can Play Chess home">
+        <img src="assets/icon.png" width="44" height="44" alt="" />
+        <span>CAN PLAY <b>CHESS</b></span>
+      </a>
+      <div class="header-actions">
+        <button id="account-open" class="secondary-button" type="button">Sign in</button>
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+      <nav id="site-menu" class="site-menu" aria-label="Main navigation" hidden>
+        <a href="#play">Play chess</a>
+        <a href="#learn">Learn chess</a>
+        <a href="#membership">Membership</a>
+        <a href="#about">Our mission</a>
+        <button id="player-open" type="button">Player</button>
+        <a id="admin-open" href="/admin" hidden>Admin</a>
+        <button id="logout" type="button" hidden>Sign out</button>
+      </nav>
+    </header>
+    <main id="home">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">A game for everyone</p>
+          <h1>Every great game<br /><em>starts here.</em></h1>
+          <p>Make your next move, discover something new, and enjoy chess your way.</p>
+          <div class="hero-actions"><a class="primary-button" href="#play">Play a game <span aria-hidden="true">→</span></a><a href="#learn">Explore chess</a></div>
+        </div>
+        <img class="hero-art" src="assets/chess-board.png" alt="A blue and gold chessboard illustration" />
+      </section>
+      <section id="play">
+      <div id="play-gate" class="play-gate" aria-live="polite">
+        <p class="eyebrow">Ready to play?</p>
+        <h2>Join the game.</h2>
+        <p id="play-gate-message">Checking your account...</p>
+        <div class="play-gate-actions">
+          <button id="play-register" class="primary-button" type="button" hidden>Create account</button>
+          <button id="play-login" class="secondary-button" type="button" hidden>Sign in</button>
+          <button id="play-retry" class="secondary-button" type="button" hidden>Try again</button>
+        </div>
+      </div>
+      <div class="app-shell" id="game-content" hidden>
       <section class="game-panel" aria-label="Chess game">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Local match</p>
-            <h1>Can Play Chess</h1>
+            <p class="eyebrow">Your board awaits</p>
+            <h2>Let's play chess.</h2>
           </div>
           <button id="new-game" class="secondary-button" type="button">New game</button>
         </header>
@@ -30,7 +74,7 @@
         </div>
 
         <div class="player player-white">
-          <span class="player-piece" aria-hidden="true">♔</span>
+          <span class="player-piece" aria-hidden="true">♚</span>
           <div>
             <strong>White</strong>
             <span id="white-status">Your turn</span>
@@ -51,6 +95,8 @@
           <p id="turn-label">White to move</p>
           <h2 id="game-status">Game in progress</h2>
           <button id="retry-engine" class="secondary-button" type="button" hidden>Retry Stockfish</button>
+          <button id="check-position" class="text-button" type="button">Check position</button>
+          <p id="position-feedback" class="position-feedback" aria-live="polite"></p>
         </section>
 
         <section class="moves-card">
@@ -61,7 +107,33 @@
           <ol id="move-list"></ol>
         </section>
       </aside>
+      </div>
+      </section>
+      <section id="learn" class="story-section">
+        <div class="section-heading">
+          <p class="eyebrow">Take your game further</p>
+          <h2>Good moves begin with curiosity.</h2>
+          <p>A little knowledge goes a long way. Explore the ideas that make chess rewarding, from your first move to your next breakthrough.</p>
+        </div>
+        <div id="chess-guide" class="guide-grid"></div>
+      </section>
+      <div id="adsense-placement" hidden></div>
+      <section id="membership" class="membership-section">
+        <div class="section-heading">
+          <p class="eyebrow">Membership</p>
+          <h2>Choose how to support the game.</h2>
+          <p>Registered players can play for free. Ruby, Silver, and Diamond are optional recurring memberships; benefits will be announced later.</p>
+        </div>
+        <p class="membership-notice">PayPal Sandbox only. Prices are in USD and renew until cancelled.</p>
+        <p id="membership-status" role="status" aria-live="polite"></p>
+        <div id="membership-plans" class="membership-grid"></div>
+      </section>
+      <section id="about" class="mission">
+        <div><p class="eyebrow">Why we play</p><h2>There is room at the board for everyone.</h2></div>
+        <p>Can Play Chess is built around a simple idea: chess should feel welcoming. Whether you are learning the pieces, challenging a friend, or testing an idea against Stockfish, there is always another interesting move to discover.</p>
+      </section>
     </main>
+    <footer class="site-footer"><span>♚ &nbsp; Can Play Chess</span><span>Made for curious minds and good games.</span></footer>
 
     <div id="promotion-dialog" class="dialog-backdrop" hidden>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
@@ -70,6 +142,37 @@
       </div>
     </div>
 
-    <script src="app.js"></script>
+    <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+      <div class="dialog-header"><div><p class="eyebrow">Your chess account</p><h2 id="account-title">Welcome back</h2></div><button class="close-dialog" type="button" data-close="account-dialog" aria-label="Close">×</button></div>
+      <div class="account-tabs">
+        <button type="button" data-auth-view="login">Sign in</button>
+        <button type="button" data-auth-view="register">Create account</button>
+      </div>
+      <form id="login-form" class="auth-form">
+        <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="primary-button" type="submit">Sign in</button>
+        <button class="text-button" data-auth-view="forgot" type="button">Forgot your password?</button>
+      </form>
+      <form id="register-form" class="auth-form" hidden>
+        <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+        <label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <p>Use at least 12 characters for your password.</p>
+        <button class="primary-button" type="submit">Create account</button>
+      </form>
+      <form id="forgot-form" class="auth-form" hidden>
+        <p>Enter your email and we’ll send password-reset instructions if an account exists.</p>
+        <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+        <button class="primary-button" type="submit">Send reset link</button>
+        <button class="text-button" data-auth-view="login" type="button">Back to sign in</button>
+      </form>
+      <form id="reset-form" class="auth-form" hidden>
+        <label>New password <input name="password" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <button class="primary-button" type="submit">Reset password</button>
+      </form>
+      <p id="account-message" class="form-message" role="status" aria-live="polite"></p>
+    </dialog>
+    <script src="frontend.js"></script>
+    <script src="guide.js"></script>
   </body>
 </html>

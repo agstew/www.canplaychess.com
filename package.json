@@ -1,0 +1,24 @@
+{
+  "name": "canplaychess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CanPlayChess Express accounts and Python chess bridge",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=server/.env server/index.js",
+    "admin:create": "node --env-file-if-exists=server/.env server/create-admin.js",
+    "build:css": "sass --no-source-map styles.scss styles.css",
+    "test": "node --test",
+    "test:backend": "node --test tests/backend*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^11.4.1"
+  },
+  "devDependencies": {
+    "sass": "^1.97.0"
+  }
+}
