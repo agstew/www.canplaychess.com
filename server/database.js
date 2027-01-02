@@ -35,12 +35,44 @@ function openDatabase(filename) {
       expires_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS resets_user ON password_resets(user_id);
+    CREATE TABLE IF NOT EXISTS player_profiles (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      username TEXT NOT NULL,
+      first_name TEXT NOT NULL,
+      last_name TEXT NOT NULL,
+      location TEXT NOT NULL,
+      country TEXT NOT NULL,
+      time_zone TEXT NOT NULL,
+      about_me TEXT NOT NULL,
+      avatar TEXT NOT NULL,
+      flair TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS player_settings (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       board_theme TEXT NOT NULL,
       show_legal INTEGER NOT NULL,
       show_coordinates INTEGER NOT NULL,
-      sound INTEGER NOT NULL
+      sound INTEGER NOT NULL,
+      piece_style TEXT NOT NULL DEFAULT 'classic',
+      coordinate_position TEXT NOT NULL DEFAULT 'inside',
+      highlight_last_move INTEGER NOT NULL DEFAULT 1,
+      move_method TEXT NOT NULL DEFAULT 'both',
+      background_theme TEXT NOT NULL DEFAULT 'none',
+      piece_animation TEXT NOT NULL DEFAULT 'medium',
+      win_celebration TEXT NOT NULL DEFAULT 'none',
+      result_animations INTEGER NOT NULL DEFAULT 0,
+      special_themes INTEGER NOT NULL DEFAULT 0,
+      sound_theme TEXT NOT NULL DEFAULT 'default',
+      auto_queen INTEGER NOT NULL DEFAULT 0,
+      confirm_resign_or_draw INTEGER NOT NULL DEFAULT 1,
+      confirm_move INTEGER NOT NULL DEFAULT 0,
+      focus_mode INTEGER NOT NULL DEFAULT 0,
+      white_on_bottom INTEGER NOT NULL DEFAULT 1,
+      castling_method TEXT NOT NULL DEFAULT 'normal',
+      show_timestamps INTEGER NOT NULL DEFAULT 0,
+      dark_mode INTEGER NOT NULL DEFAULT 0,
+      show_piece_icons INTEGER NOT NULL DEFAULT 0,
+      site_background TEXT NOT NULL DEFAULT 'none'
     );
     CREATE TABLE IF NOT EXISTS email_changes (
       token_hash TEXT PRIMARY KEY,
@@ -61,6 +93,31 @@ function openDatabase(filename) {
       verified_at TEXT
     );
   `);
+  const columns = new Set(db.prepare('PRAGMA table_info(player_settings)').all().map(column => column.name));
+  for (const [name, definition] of [
+    ['piece_style', "TEXT NOT NULL DEFAULT 'classic'"],
+    ['coordinate_position', "TEXT NOT NULL DEFAULT 'inside'"],
+    ['highlight_last_move', 'INTEGER NOT NULL DEFAULT 1'],
+    ['move_method', "TEXT NOT NULL DEFAULT 'both'"],
+    ['background_theme', "TEXT NOT NULL DEFAULT 'none'"],
+    ['piece_animation', "TEXT NOT NULL DEFAULT 'medium'"],
+    ['win_celebration', "TEXT NOT NULL DEFAULT 'none'"],
+    ['result_animations', 'INTEGER NOT NULL DEFAULT 0'],
+    ['special_themes', 'INTEGER NOT NULL DEFAULT 0'],
+    ['sound_theme', "TEXT NOT NULL DEFAULT 'default'"],
+    ['auto_queen', 'INTEGER NOT NULL DEFAULT 0'],
+    ['confirm_resign_or_draw', 'INTEGER NOT NULL DEFAULT 1'],
+    ['confirm_move', 'INTEGER NOT NULL DEFAULT 0'],
+    ['focus_mode', 'INTEGER NOT NULL DEFAULT 0'],
+    ['white_on_bottom', 'INTEGER NOT NULL DEFAULT 1'],
+    ['castling_method', "TEXT NOT NULL DEFAULT 'normal'"],
+    ['show_timestamps', 'INTEGER NOT NULL DEFAULT 0'],
+    ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
+    ['show_piece_icons', 'INTEGER NOT NULL DEFAULT 0'],
+    ['site_background', "TEXT NOT NULL DEFAULT 'none'"]
+  ]) {
+    if (!columns.has(name)) db.exec(`ALTER TABLE player_settings ADD COLUMN ${name} ${definition}`);
+  }
   return db;
 }
 

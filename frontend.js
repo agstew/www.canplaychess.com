@@ -15,8 +15,32 @@ const authViews = ["login", "register", "forgot", "reset", "confirm-email"];
 const settingsDialog = document.getElementById("settings-dialog");
 const settingsForm = document.getElementById("settings-form");
 const settingsMessage = document.getElementById("settings-message");
-const defaultSettings = { boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false };
+const settingsCancel = document.getElementById("settings-cancel");
+const settingsSearch = document.getElementById("settings-search");
+const settingsCategories = [...document.querySelectorAll("[data-settings-category]")];
+const settingsPanels = [...document.querySelectorAll("[data-settings-panel]")];
+const sharedPreferenceControls = [...document.querySelectorAll("[data-shared-preference]")];
+const profileForm = document.getElementById("profile-form");
+const profileMessage = document.getElementById("profile-message");
+const profileRetry = document.getElementById("profile-retry");
+const outsideSections = [...document.querySelectorAll('[data-page="outside"]')];
+const insideSections = [...document.querySelectorAll('[data-page="inside"]')];
+const profileKeys = ["username", "firstName", "lastName", "location", "country", "timeZone", "aboutMe", "avatar", "flair"];
+let playerProfile = null;
+let profileOptions = null;
+let profileLoading = false;
+let activeSettingsCategory = "board";
+const defaultSettings = {
+  boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false,
+  pieceStyle: "classic", coordinatePosition: "inside", highlightLastMove: true, moveMethod: "both",
+  backgroundTheme: "none", pieceAnimation: "medium", winCelebration: "none",
+  resultAnimations: false, specialThemes: false, soundTheme: "default",
+  autoQueen: false, confirmResignOrDraw: true, confirmMove: false, focusMode: false,
+  whiteOnBottom: true, castlingMethod: "normal", showTimestamps: false,
+  darkMode: false, showPieceIcons: false, siteBackground: "none"
+};
 let currentUser = null;
+let guestPlaying = false;
 let resetToken = null;
 let emailToken = null;
 let playerSettings = null;
@@ -31,9 +55,60 @@ function setMenuOpen(open) {
   menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 }
 
+function showSitePages(inside) {
+  for (const section of outsideSections) section.hidden = inside;
+  for (const section of insideSections) section.hidden = !inside;
+  document.getElementById("home-link").setAttribute("href", inside ? "#inside" : "#home");
+  menuToggle.hidden = !inside;
+  document.getElementById("player-open").hidden = !currentUser;
+  document.getElementById("settings-open").hidden = !currentUser;
+}
+
+function navigateInside() {
+  const hash = location.hash;
+  const targetHash = hash === "#inside" ? "#play" : hash;
+  const category = settingsCategories.find(button => `#settings-${button.dataset.settingsCategory}` === hash);
+  const topic = hash.startsWith("#guide-") ? document.getElementById(hash.slice(1)) : null;
+  const section = insideSections.find(section => `#${section.id}` === targetHash) ||
+    (topic?.closest("#learn") ? topic : null);
+  if (!currentUser) {
+    if (hash === "#login" || hash === "#register" || category) {
+      showAuthView(hash === "#register" ? "register" : "login");
+      if (!accountDialog.open) accountDialog.showModal();
+      return;
+    }
+    if (section && !guestPlaying) {
+      guestPlaying = true;
+      if (accountDialog.open) accountDialog.close();
+      showSitePages(true);
+      loadGame(null, userRevision);
+      return;
+    }
+    if (!guestPlaying) return;
+  }
+  if (category) {
+    openSettings(category.dataset.settingsCategory);
+    return;
+  }
+  if (section) {
+    if (gameReady && section.id !== "play") setFocusMode(false);
+    section.scrollIntoView({ block: "start" });
+  }
+}
+
+document.addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (link?.getAttribute("href") === location.hash) navigateInside();
+});
+
 menuToggle.addEventListener("click", () => setMenuOpen(siteMenu.hidden));
 siteMenu.addEventListener("click", event => {
-  if (event.target.closest("a")) setMenuOpen(false);
+  const link = event.target.closest("a");
+  if (link) {
+    setMenuOpen(false);
+    const href = link.getAttribute("href");
+    if (gameReady && href?.startsWith("#") && !["#play", "#inside"].includes(href)) setFocusMode(false);
+  }
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !siteMenu.hidden) {
@@ -61,25 +136,303 @@ document.querySelectorAll("[data-close]").forEach(button => {
   button.addEventListener("click", () => document.getElementById(button.dataset.close).close());
 });
 accountOpen.addEventListener("click", () => {
-  showAuthView("login");
   if (currentUser) {
-    accountMessage.textContent = `Signed in as ${currentUser.email}. Use the menu to sign out.`;
-    document.getElementById("login-form").hidden = true;
+    openSettings("account");
+    return;
   }
+  showAuthView("login");
   accountDialog.showModal();
 });
 document.getElementById("player-open").addEventListener("click", () => {
   setMenuOpen(false);
-  accountOpen.click();
+  if (currentUser) openSettings("profile");
+  else accountOpen.click();
 });
-document.getElementById("settings-open").addEventListener("click", () => {
+document.getElementById("settings-open").addEventListener("click", () => openSettings());
+document.getElementById("settings-logout").addEventListener("click", () => logoutButton.click());
+
+function openSettings(category = activeSettingsCategory) {
   if (!currentUser) return;
+  if (accountDialog.open) accountDialog.close();
   setMenuOpen(false);
   document.getElementById("settings-email").textContent = currentUser.email;
   document.getElementById("settings-role").textContent = currentUser.role;
-  settingsDialog.showModal();
+  const [local, domain] = currentUser.email.split("@");
+  const maskedEmail = `${local[0]}***@${domain[0]}***`;
+  document.getElementById("notification-email").textContent = maskedEmail;
+  document.getElementById("account-contact-email").textContent = maskedEmail;
+  settingsSearch.value = "";
+  showSettingsCategory(category);
+  filterSettings();
+  updateBoardPreview();
+  if (!settingsDialog.open) settingsDialog.showModal();
+}
+
+function showSettingsCategory(category) {
+  activeSettingsCategory = category;
+  for (const button of settingsCategories) {
+    button.setAttribute("aria-current", String(button.dataset.settingsCategory === category));
+  }
+  for (const panel of settingsPanels) panel.hidden = panel.dataset.settingsPanel !== category;
+  settingsForm.hidden = !["board", "gameplay", "interface", "accessibility"].includes(category);
+  if (category === "profile" && currentUser && !playerProfile && !profileLoading) loadProfile();
+  if (category === "membership") refreshMembership(document.getElementById("settings-membership-status"));
+}
+
+function setProfileBusy(busy) {
+  document.getElementById("profile-fields").disabled = busy;
+  profileRetry.disabled = busy;
+}
+
+function fillProfileForm(profile) {
+  for (const key of profileKeys) profileForm.elements[key].value = profile[key];
+  const joined = document.getElementById("profile-joined");
+  joined.dateTime = profile.joinedAt;
+  updateProfilePreview();
+}
+
+function updateProfilePreview() {
+  if (!profileOptions || !playerProfile) return;
+  const values = profileForm.elements;
+  const avatar = profileOptions.avatars.find(option => option.key === values.avatar.value);
+  const image = document.getElementById("profile-avatar");
+  image.hidden = !avatar.src;
+  if (avatar.src) image.src = avatar.src;
+  else image.removeAttribute("src");
+  document.getElementById("profile-player-name").textContent = values.username.value.trim() || "Your player profile";
+  const flair = profileOptions.flairs.find(option => option.key === values.flair.value);
+  const flairPreview = document.getElementById("profile-flair");
+  flairPreview.textContent = { pawn: "♟", knight: "♞", rook: "♜" }[flair.key] || "";
+  flairPreview.setAttribute("aria-label", flair.key ? `${flair.label} flair` : "No flair");
+  document.getElementById("profile-joined").textContent = new Intl.DateTimeFormat("en", {
+    dateStyle: "long", timeZone: values.timeZone.value
+  }).format(new Date(playerProfile.joinedAt));
+  const about = values.aboutMe.value.trim();
+  document.getElementById("profile-word-count").textContent =
+    `Words: ${about ? about.split(/\s+/).length : 0} · ${values.aboutMe.value.length}/1000 characters`;
+}
+
+async function loadProfile() {
+  const revision = userRevision;
+  const user = currentUser;
+  profileLoading = true;
+  setProfileBusy(true);
+  profileRetry.hidden = true;
+  profileMessage.textContent = "Loading your private profile...";
+  try {
+    const result = await api("/api/profile");
+    if (revision !== userRevision) return;
+    if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
+    profileOptions = result.options;
+    for (const [key, options] of [
+      ["avatar", profileOptions.avatars], ["flair", profileOptions.flairs],
+      ["country", [{ key: "", label: "Not specified" }, ...profileOptions.countries.map(option => ({ key: option.code, label: option.label }))]],
+      ["timeZone", profileOptions.timeZones.map(zone => ({ key: zone, label: zone }))]
+    ]) {
+      profileForm.elements[key].replaceChildren(...options.map(item => {
+        const option = document.createElement("option");
+        option.value = item.key;
+        option.textContent = item.label;
+        return option;
+      }));
+    }
+    playerProfile = result.profile;
+    fillProfileForm(playerProfile);
+    profileForm.hidden = false;
+    profileMessage.textContent = "";
+  } catch (error) {
+    if (revision !== userRevision) return;
+    profileMessage.textContent = `Profile could not be loaded: ${error.message}`;
+    profileRetry.hidden = false;
+  } finally {
+    if (revision === userRevision) {
+      profileLoading = false;
+      setProfileBusy(!playerProfile);
+      profileRetry.disabled = false;
+    }
+  }
+}
+
+profileRetry.addEventListener("click", () => {
+  if (currentUser && !profileLoading) loadProfile();
 });
-document.getElementById("settings-logout").addEventListener("click", () => logoutButton.click());
+profileForm.addEventListener("input", updateProfilePreview);
+profileForm.addEventListener("change", updateProfilePreview);
+document.getElementById("profile-remove-avatar").addEventListener("click", () => {
+  profileForm.elements.avatar.value = "";
+  updateProfilePreview();
+});
+document.getElementById("profile-cancel").addEventListener("click", () => {
+  if (!playerProfile) return;
+  fillProfileForm(playerProfile);
+  profileMessage.textContent = "Unsaved profile changes cancelled.";
+});
+profileForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser || !playerProfile) return;
+  const revision = userRevision;
+  const body = Object.fromEntries(profileKeys.map(key => [key, profileForm.elements[key].value]));
+  setProfileBusy(true);
+  profileMessage.textContent = "Saving your private profile...";
+  try {
+    const result = await api("/api/profile", { method: "POST", body: JSON.stringify(body) });
+    if (revision !== userRevision) return;
+    if (result.userId !== currentUser.id) throw new Error("Your session changed. Please sign in again.");
+    playerProfile = result.profile;
+    fillProfileForm(playerProfile);
+    profileMessage.textContent = "Private profile saved.";
+  } catch (error) {
+    if (revision === userRevision) profileMessage.textContent = `Profile could not be saved: ${error.message}`;
+  } finally {
+    if (revision === userRevision) setProfileBusy(false);
+  }
+});
+
+function filterSettings() {
+  const query = settingsSearch.value.trim().toLowerCase();
+  for (const button of settingsCategories) {
+    const text = `${button.textContent} ${button.dataset.settingsKeywords}`.toLowerCase();
+    button.hidden = !text.includes(query);
+  }
+  const visible = settingsCategories.filter(button => !button.hidden);
+  document.getElementById("settings-search-empty").hidden = visible.length !== 0;
+  const selected = visible.find(button => button.dataset.settingsCategory === activeSettingsCategory) || visible[0];
+  showSettingsCategory(selected ? selected.dataset.settingsCategory : null);
+}
+
+settingsSearch.addEventListener("input", filterSettings);
+for (const button of settingsCategories) {
+  button.addEventListener("click", () => showSettingsCategory(button.dataset.settingsCategory));
+}
+document.querySelectorAll("[data-settings-link]").forEach(button => {
+  button.addEventListener("click", () => {
+    settingsSearch.value = "";
+    showSettingsCategory(button.dataset.settingsLink);
+    filterSettings();
+    settingsCategories.find(category => category.dataset.settingsCategory === activeSettingsCategory).focus();
+  });
+});
+document.querySelectorAll("[data-settings-destination]").forEach(link => {
+  link.addEventListener("click", () => {
+    settingsDialog.close();
+    if (gameReady) setFocusMode(false);
+  });
+});
+
+function readPreferencesForm() {
+  const values = settingsForm.elements;
+  return {
+    boardTheme: values.boardTheme.value, showLegal: values.showLegal.checked,
+    showCoordinates: values.showCoordinates.checked, sound: values.sound.checked,
+    pieceStyle: values.pieceStyle.value, coordinatePosition: values.coordinatePosition.value,
+    highlightLastMove: values.highlightLastMove.checked, moveMethod: values.moveMethod.value,
+    backgroundTheme: values.backgroundTheme.value, pieceAnimation: values.pieceAnimation.value,
+    winCelebration: values.winCelebration.value, resultAnimations: values.resultAnimations.checked,
+    specialThemes: values.specialThemes.checked, soundTheme: values.soundTheme.value,
+    autoQueen: values.autoQueen.checked, confirmResignOrDraw: values.confirmResignOrDraw.checked,
+    confirmMove: values.confirmMove.checked, focusMode: values.focusMode.checked,
+    whiteOnBottom: values.whiteOnBottom.checked, castlingMethod: values.castlingMethod.value,
+    showTimestamps: values.showTimestamps.checked, darkMode: values.darkMode.checked,
+    showPieceIcons: values.showPieceIcons.checked, siteBackground: values.siteBackground.value
+  };
+}
+
+function fillPreferencesForm(settings) {
+  for (const key of ["showLegal", "showCoordinates", "sound", "highlightLastMove", "resultAnimations", "specialThemes",
+    "autoQueen", "confirmResignOrDraw", "confirmMove", "focusMode", "whiteOnBottom", "showTimestamps", "darkMode", "showPieceIcons"]) settingsForm.elements[key].checked = settings[key];
+  for (const key of ["boardTheme", "pieceStyle", "coordinatePosition", "moveMethod", "backgroundTheme", "pieceAnimation",
+    "winCelebration", "soundTheme", "castlingMethod", "siteBackground"]) settingsForm.elements[key].value = settings[key];
+  updateBoardPreview();
+}
+
+function updateBoardPreview() {
+  const interfacePreview = document.getElementById("interface-preview");
+  interfacePreview.dataset.mode = settingsForm.elements.darkMode.checked ? "dark" : "light";
+  interfacePreview.dataset.siteBackground = settingsForm.elements.siteBackground.value;
+  document.getElementById("interface-notation-preview").textContent = settingsForm.elements.showPieceIcons.checked
+    ? "Chess notation: ♞ f3" : "Chess notation: Nf3";
+  for (const control of sharedPreferenceControls) {
+    const source = settingsForm.elements[control.dataset.sharedPreference];
+    if (control.type === "checkbox") control.checked = source.checked;
+    else control.value = source.value;
+  }
+  for (const id of ["effects", "animation", "sound"]) document.getElementById(`settings-preview-${id}`).disabled = !gameReady || !playerSettings;
+  document.getElementById("move-method-description").textContent = {
+    both: "Drag a piece or select its starting and ending squares. Keyboard selection is always available.",
+    click: "Select a piece, then its destination square. Dragging is disabled.",
+    drag: "Drag pieces to their destination. Pointer clicks are disabled; keyboard selection still works."
+  }[settingsForm.elements.moveMethod.value];
+  if (gameReady && playerSettings) renderBoardPreview(readPreferencesForm());
+}
+
+const lookButtons = [...document.querySelectorAll("[data-look]")];
+const lookPanels = [...document.querySelectorAll("[data-look-panel]")];
+for (const button of lookButtons) {
+  button.addEventListener("click", () => {
+    for (const item of lookButtons) item.setAttribute("aria-current", String(item === button));
+    for (const panel of lookPanels) panel.hidden = panel.dataset.lookPanel !== button.dataset.look;
+  });
+}
+document.querySelectorAll("[data-board-preset]").forEach(button => {
+  button.addEventListener("click", () => {
+    const presets = {
+      coastal: { boardTheme: "blue", pieceStyle: "classic", backgroundTheme: "mist" },
+      meadow: { boardTheme: "green", pieceStyle: "outline", backgroundTheme: "mist" },
+      club: { boardTheme: "gold", pieceStyle: "letters", backgroundTheme: "midnight" }
+    };
+    for (const [key, value] of Object.entries(presets[button.dataset.boardPreset])) settingsForm.elements[key].value = value;
+    updateBoardPreview();
+    settingsMessage.textContent = "Preset previewed. Save preferences to keep it.";
+  });
+});
+const preferenceSaveButtons = [...document.querySelectorAll("[data-save-preferences]")];
+preferenceSaveButtons.forEach(button => {
+  button.addEventListener("click", () => settingsForm.requestSubmit());
+});
+
+function setPreferencesBusy(busy) {
+  settingsForm.querySelector('[type="submit"]').disabled = busy;
+  settingsCancel.disabled = busy;
+  for (const button of preferenceSaveButtons) button.disabled = busy;
+}
+document.getElementById("settings-preview-effects").addEventListener("click", () => {
+  if (!gameReady || !playerSettings) return;
+  document.getElementById("settings-board-preview").scrollIntoView({ block: "nearest" });
+  settingsMessage.textContent = playBoardEffects("settings-board", readPreferencesForm(), true)
+    ? "Previewing board effects." : "Choose an effect to preview. Animations require browser support and reduced motion to be off.";
+});
+document.getElementById("settings-preview-animation").addEventListener("click", () => {
+  if (!gameReady || !playerSettings) return;
+  const preferences = readPreferencesForm();
+  renderBoardPreview(preferences);
+  document.getElementById("settings-board-preview").scrollIntoView({ block: "nearest" });
+  settingsMessage.textContent = animatePieceMove(document.getElementById("settings-board-preview"), 6, 4, 4, 4, preferences)
+    ? "Previewing piece animation." : "Choose an animation to preview. Animations require browser support and reduced motion to be off.";
+});
+document.getElementById("settings-preview-sound").addEventListener("click", async () => {
+  if (!gameReady || !playerSettings) return;
+  const user = currentUser;
+  const played = await previewMoveSound(readPreferencesForm());
+  if (currentUser === user) settingsMessage.textContent = played ? "Previewing sound theme." : "Sound preview is unavailable in this browser.";
+});
+
+settingsForm.addEventListener("change", updateBoardPreview);
+for (const control of sharedPreferenceControls) {
+  const source = settingsForm.elements[control.dataset.sharedPreference];
+  if (control.tagName === "SELECT") {
+    control.replaceChildren(...[...source.options].map(option => option.cloneNode(true)));
+  }
+  control.addEventListener("change", () => {
+    if (control.type === "checkbox") source.checked = control.checked;
+    else source.value = control.value;
+    updateBoardPreview();
+  });
+}
+settingsCancel.addEventListener("click", () => {
+  if (!playerSettings) return;
+  fillPreferencesForm(playerSettings);
+  settingsMessage.textContent = "Unsaved changes cancelled.";
+});
 
 async function api(path, options = {}) {
   let response;
@@ -104,17 +457,42 @@ async function api(path, options = {}) {
 }
 
 function setUser(user) {
+  if (!user && !currentUser && guestPlaying) return;
   const revision = ++userRevision;
+  const wasSignedIn = Boolean(currentUser);
   currentUser = user;
+  guestPlaying = false;
+  showSitePages(Boolean(user));
+  document.getElementById("homepage-status").textContent = "";
+  if (user && location.hash !== "#inside" && !insideSections.some(section => `#${section.id}` === location.hash) &&
+      !location.hash.startsWith("#settings-") && !location.hash.startsWith("#guide-")) {
+    window.history.replaceState(null, "", `${location.pathname}${location.search}#inside`);
+  }
+  document.getElementById("notification-email").textContent = "";
+  document.getElementById("account-contact-email").textContent = "";
+  document.getElementById("settings-membership-status").textContent = "";
+  playerProfile = null;
+  profileOptions = null;
+  profileLoading = false;
+  profileForm.reset();
+  profileForm.hidden = true;
+  profileMessage.textContent = "";
+  profileRetry.hidden = true;
+  document.getElementById("profile-player-name").textContent = "Your player profile";
+  document.getElementById("profile-flair").textContent = "";
+  document.getElementById("profile-joined").textContent = "";
+  document.getElementById("profile-avatar").removeAttribute("src");
+  document.getElementById("profile-avatar").hidden = true;
+  setProfileBusy(true);
   playerSettings = null;
+  fillPreferencesForm(defaultSettings);
   settingsMessage.textContent = "";
-  settingsForm.querySelector('[type="submit"]').disabled = true;
+  setPreferencesBusy(true);
   if (settingsDialog.open) settingsDialog.close();
   document.getElementById("change-email-form").reset();
   document.getElementById("change-password-form").reset();
   if (gameReady) setGamePreferences(defaultSettings);
   accountOpen.textContent = user ? "My account" : "Sign in";
-  menuToggle.hidden = !user;
   if (!user) setMenuOpen(false);
   logoutButton.hidden = !user;
   adminOpen.hidden = user?.role !== "admin";
@@ -127,10 +505,21 @@ function setUser(user) {
   playRetry.hidden = true;
   if (!user) {
     if (gameReady) resetGame();
-    playGateMessage.textContent = "Create an account or sign in to play chess.";
+    playGateMessage.textContent = "Choose Play to start a game without an account.";
+    if (!wasSignedIn) navigateInside();
     return;
   }
+  loadGame(user, revision);
+}
+
+function loadGame(user, revision) {
+  playGate.hidden = false;
+  gameContent.hidden = true;
+  playRetry.hidden = true;
   playGateMessage.textContent = "Loading your game...";
+  if (["#play", "#inside"].includes(location.hash)) {
+    document.getElementById("play").scrollIntoView({ block: "start" });
+  }
   if (!gameScriptPromise) {
     gameScriptPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -149,21 +538,23 @@ function setUser(user) {
       throw error;
     });
   }
-  Promise.all([gameScriptPromise, api("/api/settings")]).then(([, result]) => {
+  Promise.all([gameScriptPromise, user ? api("/api/settings") : Promise.resolve(null)]).then(([, result]) => {
     if (revision !== userRevision) return;
-    if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
-    playerSettings = result.settings;
-    for (const key of ["showLegal", "showCoordinates", "sound"]) settingsForm.elements[key].checked = playerSettings[key];
-    settingsForm.elements.boardTheme.value = playerSettings.boardTheme;
-    settingsForm.querySelector('[type="submit"]').disabled = false;
-    setGamePreferences(playerSettings);
+    if (user) {
+      if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
+      playerSettings = result.settings;
+      fillPreferencesForm(playerSettings);
+      setPreferencesBusy(false);
+    }
+    setGamePreferences(user ? playerSettings : defaultSettings);
     resetGame();
     playGate.hidden = true;
     gameContent.hidden = false;
+    navigateInside();
   }).catch(error => {
     if (revision !== userRevision) return;
     playGateMessage.textContent = error.message;
-    settingsMessage.textContent = `Preferences could not be loaded: ${error.message}`;
+    settingsMessage.textContent = `Game could not be loaded: ${error.message}`;
     playRetry.hidden = false;
   });
 }
@@ -178,11 +569,12 @@ playLogin.addEventListener("click", () => {
 });
 playRetry.addEventListener("click", () => {
   if (currentUser) setUser(currentUser);
+  else if (guestPlaying) loadGame(null, userRevision);
 });
 
 async function authorizePlay() {
   const user = currentUser;
-  if (!user) return false;
+  if (!user) return guestPlaying && gameReady;
   try {
     const response = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(response.status === 401
@@ -215,6 +607,7 @@ async function refreshUser() {
     console.error("Could not check account status:", error.message);
     setUser(null);
     playGateMessage.textContent = "Could not reach the account service. Please try again.";
+    document.getElementById("homepage-status").textContent = playGateMessage.textContent;
   }
 }
 
@@ -285,22 +678,22 @@ settingsForm.addEventListener("submit", async event => {
   event.preventDefault();
   const user = currentUser;
   if (!user || !playerSettings) return;
-  const values = settingsForm.elements;
-  const settings = { boardTheme: values.boardTheme.value, showLegal: values.showLegal.checked,
-    showCoordinates: values.showCoordinates.checked, sound: values.sound.checked };
-  const button = settingsForm.querySelector('[type="submit"]');
-  button.disabled = true;
+  const settings = readPreferencesForm();
+  setPreferencesBusy(true);
   settingsMessage.textContent = "Saving preferences...";
   try {
     const result = await api("/api/settings", { method: "POST", body: JSON.stringify({ userId: user.id, ...settings }) });
     if (currentUser !== user || result.userId !== user.id) return;
     playerSettings = result.settings;
+    fillPreferencesForm(playerSettings);
     setGamePreferences(playerSettings);
     settingsMessage.textContent = "Preferences saved.";
   } catch (error) {
     if (currentUser === user) settingsMessage.textContent = error.message;
   } finally {
-    if (currentUser === user) button.disabled = false;
+    if (currentUser === user) {
+      setPreferencesBusy(false);
+    }
   }
 });
 document.getElementById("settings-reset").addEventListener("click", async event => {
@@ -325,6 +718,10 @@ for (const [id, route] of [["change-email-form", "email"], ["change-password-for
     const user = currentUser;
     if (!user) return;
     const data = new FormData(form);
+    if (route === "password" && data.get("newPassword") !== data.get("confirmPassword")) {
+      settingsMessage.textContent = "New passwords do not match.";
+      return;
+    }
     const body = route === "email"
       ? { userId: user.id, email: data.get("email"), currentPassword: data.get("currentPassword") }
       : { userId: user.id, currentPassword: data.get("currentPassword"), newPassword: data.get("newPassword") };
@@ -429,7 +826,7 @@ function renderMembershipPlans() {
   const freeTitle = document.createElement("h3");
   freeTitle.textContent = "Free";
   const freeText = document.createElement("p");
-  freeText.textContent = "$0 · Registered players can play chess.";
+  freeText.textContent = "$0 · Play chess without an account.";
   free.append(freeTitle, freeText);
   container.appendChild(free);
   for (const tier of ["Ruby", "Silver", "Diamond"]) {
@@ -462,8 +859,7 @@ async function loadMembershipPlans() {
   }
 }
 
-async function refreshMembership() {
-  const status = document.getElementById("membership-status");
+async function refreshMembership(status = document.getElementById("membership-status")) {
   const user = currentUser;
   if (!user) {
     status.textContent = "Sign in to view or choose a membership.";
@@ -509,7 +905,10 @@ if (location.hash === "#membership") {
   for (const key of ["subscription_id", "ba_token", "token"]) url.searchParams.delete(key);
   window.history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
-window.addEventListener("hashchange", openResetLink);
+window.addEventListener("hashchange", () => {
+  openResetLink();
+  navigateInside();
+});
 openResetLink();
 loadMembershipPlans();
 refreshUser();

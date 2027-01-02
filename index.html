@@ -10,7 +10,7 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="#home" aria-label="Can Play Chess home">
+      <a id="home-link" class="brand" href="#home" aria-label="Can Play Chess home">
         <img src="assets/icon.png" width="44" height="44" alt="" />
         <span>CAN PLAY <b>CHESS</b></span>
       </a>
@@ -21,10 +21,13 @@
         </button>
       </div>
       <nav id="site-menu" class="site-menu" aria-label="Main navigation" hidden>
+        <a href="#inside">Inside home</a>
         <a href="#play">Play chess</a>
+        <a href="#features">All features</a>
         <a href="#learn">Learn chess</a>
+        <a href="/connect" target="_blank" rel="noopener" aria-label="Connect (opens in a new tab)">Connect</a>
+        <details><summary>More</summary><a href="#courses">Courses</a></details>
         <a href="#membership">Membership</a>
-        <a href="#about">Our mission</a>
         <button id="player-open" type="button">Player</button>
         <button id="settings-open" type="button">Settings</button>
         <a id="admin-open" href="/admin" hidden>Admin</a>
@@ -32,16 +35,45 @@
       </nav>
     </header>
     <main id="home">
-      <section class="hero">
+      <section class="hero" data-page="outside">
         <div class="hero-copy">
           <p class="eyebrow">A game for everyone</p>
           <h1>Every great game<br /><em>starts here.</em></h1>
-          <p>Make your next move, discover something new, and enjoy chess your way.</p>
-          <div class="hero-actions"><a class="primary-button" href="#play">Play a game <span aria-hidden="true">→</span></a><a href="#learn">Explore chess</a></div>
+          <p>Play free with a friend on one device, challenge Stockfish, and learn from our original chess guide. No account needed to play. Sign in to save your profile and preferences.</p>
+          <div class="hero-actions"><a class="primary-button" href="#play">Play now <span aria-hidden="true">→</span></a><a href="#login">Sign in</a><a href="#register">Create account</a></div>
+          <p id="homepage-status" role="status" aria-live="polite"></p>
         </div>
-        <img class="hero-art" src="assets/chess-board.png" alt="A blue and gold chessboard illustration" />
+        <figure class="hero-preview">
+          <img class="hero-art" src="assets/chess-board.png" alt="A blue and gold chessboard illustration, not a playable board" draggable="false" />
+          <figcaption>Picture preview only. Pieces cannot be moved here. <a href="#play">Play on the real board. No sign-in needed.</a></figcaption>
+        </figure>
       </section>
-      <section id="play">
+      <section id="features" class="story-section" data-page="inside" aria-labelledby="features-title" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">Inside Can Play Chess</p>
+          <h1 id="features-title">Your chess features.</h1>
+          <p>Play without an account. Profile, saved settings, and subscriptions require sign-in. Moving around this page keeps your current game.</p>
+        </div>
+        <nav class="inside-links" aria-label="Your chess features">
+          <a class="secondary-button" href="#play">Play chess · two players or Stockfish</a>
+          <a class="secondary-button" href="#learn">Chess guide</a>
+          <a class="secondary-button" href="#courses">Courses · guide topics</a>
+          <a class="secondary-button" href="/connect" target="_blank" rel="noopener">Connect · previews (new tab)</a>
+          <a class="secondary-button" href="#settings-profile">Your private profile</a>
+          <a class="secondary-button" href="#settings-board">Board &amp; Pieces</a>
+          <a class="secondary-button" href="#settings-gameplay">General</a>
+          <a class="secondary-button" href="#settings-interface">Interface</a>
+          <a class="secondary-button" href="#settings-social">Social · preview</a>
+          <a class="secondary-button" href="#settings-coach">Coach · preview</a>
+          <a class="secondary-button" href="#settings-notifications">Notifications · preview</a>
+          <a class="secondary-button" href="#settings-account">Account &amp; security</a>
+          <a class="secondary-button" href="#settings-membership">Membership status</a>
+          <a class="secondary-button" href="#membership">Sandbox membership plans</a>
+          <a class="secondary-button" href="#settings-accessibility">Accessibility</a>
+        </nav>
+      </section>
+      <section id="play" data-page="inside" hidden>
+      <div id="inside" aria-hidden="true"></div>
       <div id="play-gate" class="play-gate" aria-live="polite">
         <p class="eyebrow">Ready to play?</p>
         <h2>Join the game.</h2>
@@ -59,7 +91,7 @@
             <p class="eyebrow">Your board awaits</p>
             <h2>Let's play chess.</h2>
           </div>
-          <button id="new-game" class="secondary-button" type="button">New game</button>
+          <div class="game-action-buttons"><button id="focus-exit" class="secondary-button" type="button" hidden>Exit focus mode</button><button id="new-game" class="secondary-button" type="button">New game</button></div>
         </header>
 
         <div class="player player-black">
@@ -70,8 +102,11 @@
           </div>
         </div>
 
-        <div class="board-wrap">
+        <div id="game-board-wrap" class="board-wrap">
+          <div id="game-board-ranks" class="outside-coordinates ranks" aria-hidden="true" hidden></div>
           <div id="chessboard" class="chessboard" role="grid" aria-label="Chess board"></div>
+          <div id="game-board-files" class="outside-coordinates files" aria-hidden="true" hidden></div>
+          <div id="game-board-effects" class="board-effects" aria-hidden="true"></div>
         </div>
 
         <div class="player player-white">
@@ -97,6 +132,7 @@
           <h2 id="game-status">Game in progress</h2>
           <button id="retry-engine" class="secondary-button" type="button" hidden>Retry Stockfish</button>
           <button id="check-position" class="text-button" type="button">Check position</button>
+          <div class="game-action-buttons"><button id="resign-game" class="secondary-button" type="button">Resign</button><button id="agree-draw" class="secondary-button" type="button">Agree draw</button></div>
           <p id="position-feedback" class="position-feedback" aria-live="polite"></p>
         </section>
 
@@ -105,12 +141,12 @@
             <h2>Moves</h2>
             <button id="undo" class="icon-button" type="button" title="Undo last move" aria-label="Undo last move">↶</button>
           </div>
-          <ol id="move-list"></ol>
+          <ol id="move-list" role="list"></ol>
         </section>
       </aside>
       </div>
       </section>
-      <section class="ways-section" aria-labelledby="ways-title">
+      <section class="ways-section" data-page="outside" aria-labelledby="ways-title">
         <div class="section-heading">
           <p class="eyebrow">Find your next move</p>
           <h2 id="ways-title">Chess, your way.</h2>
@@ -123,7 +159,7 @@
               <p class="eyebrow">At the same board</p>
               <h3>Play together</h3>
               <p>Share one device with a friend and take turns at the board.</p>
-              <a href="#play">Go to the board <span aria-hidden="true">→</span></a>
+              <a href="#play">Play now <span aria-hidden="true">→</span></a>
             </div>
           </article>
           <article class="way-card">
@@ -132,7 +168,7 @@
               <p class="eyebrow">A game for one</p>
               <h3>Meet Stockfish</h3>
               <p>Play as White against the Stockfish chess engine in your browser.</p>
-              <a href="#play">See game options <span aria-hidden="true">→</span></a>
+              <a href="#play">Challenge Stockfish <span aria-hidden="true">→</span></a>
             </div>
           </article>
           <article class="way-card">
@@ -146,7 +182,7 @@
           </article>
         </div>
       </section>
-      <section class="pieces-section" aria-labelledby="pieces-title">
+      <section class="pieces-section" data-page="outside" aria-labelledby="pieces-title">
         <div class="section-heading">
           <p class="eyebrow">Get to know the game</p>
           <h2 id="pieces-title">Meet the pieces.</h2>
@@ -179,7 +215,7 @@
           </article>
         </div>
       </section>
-      <section class="journey-section" aria-labelledby="journey-title">
+      <section class="journey-section" data-page="outside" aria-labelledby="journey-title">
         <div class="section-heading">
           <p class="eyebrow">From the first move onward</p>
           <h2 id="journey-title">Explore every stage.</h2>
@@ -212,26 +248,56 @@
           </article>
         </div>
       </section>
-      <section id="learn" class="story-section">
+      <section id="connect" class="story-section" data-page="inside" aria-labelledby="connect-title" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">Connect</p>
+          <h2 id="connect-title">Connect has its own page.</h2>
+          <p>Community previews and learning links have moved. Open the new page without leaving your current game.</p>
+        </div>
+        <a class="primary-button" href="/connect" target="_blank" rel="noopener">Open Connect (new tab)</a>
+      </section>
+      <section id="courses" class="story-section" data-page="inside" aria-labelledby="courses-title" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">Courses · guide topics</p>
+          <h2 id="courses-title">Start with a chess topic.</h2>
+          <p>Choose an original guide topic. Continue opens its reading section; this is not a timed course and does not track enrollment or completion.</p>
+        </div>
+        <nav class="course-categories" aria-label="Course categories">
+          <button class="secondary-button" type="button" data-course-category="openings" aria-pressed="true">Openings</button>
+          <button class="secondary-button" type="button" data-course-category="tactics" aria-pressed="false">Tactics</button>
+          <button class="secondary-button" type="button" data-course-category="strategy" aria-pressed="false">Strategy</button>
+          <button class="secondary-button" type="button" data-course-category="endgame" aria-pressed="false">Endgame</button>
+        </nav>
+        <fieldset class="course-picker">
+          <legend>Choose a guide topic</legend>
+          <div id="course-cards" class="guide-grid"></div>
+        </fieldset>
+        <div class="profile-actions">
+          <a id="course-continue" class="primary-button" href="#learn">Continue</a>
+          <a class="secondary-button" href="#learn">Skip</a>
+        </div>
+      </section>
+      <section id="learn" class="story-section" data-page="inside" hidden>
         <div class="section-heading">
           <p class="eyebrow">Take your game further</p>
           <h2>Good moves begin with curiosity.</h2>
           <p>A little knowledge goes a long way. Explore the ideas that make chess rewarding, from your first move to your next breakthrough.</p>
+          <a class="secondary-button" href="#courses">Explore course topics</a>
         </div>
         <div id="chess-guide" class="guide-grid"></div>
       </section>
       <div id="adsense-placement" hidden></div>
-      <section id="membership" class="membership-section">
+      <section id="membership" class="membership-section" data-page="inside" hidden>
         <div class="section-heading">
           <p class="eyebrow">Membership</p>
           <h2>Choose how to support the game.</h2>
-          <p>Registered players can play for free. Ruby, Silver, and Diamond are optional recurring memberships; benefits will be announced later.</p>
+          <p>Anyone can play for free. Ruby, Silver, and Diamond are optional recurring memberships for registered accounts; benefits will be announced later.</p>
         </div>
         <p class="membership-notice">PayPal Sandbox only. Prices are in USD and renew until cancelled.</p>
         <p id="membership-status" role="status" aria-live="polite"></p>
         <div id="membership-plans" class="membership-grid"></div>
       </section>
-      <section id="about" class="mission">
+      <section id="about" class="mission" data-page="outside">
         <div class="mission-copy">
           <p class="eyebrow">Why we play</p>
           <h2>There is room at the board for everyone.</h2>
@@ -285,35 +351,425 @@
     </dialog>
     <dialog id="settings-dialog" class="account-dialog settings-dialog" aria-labelledby="settings-title">
       <div class="dialog-header"><div><p class="eyebrow">Make the game yours</p><h2 id="settings-title">Settings</h2></div><button class="close-dialog" type="button" data-close="settings-dialog" aria-label="Close">×</button></div>
+      <div class="settings-layout">
+      <aside class="settings-sidebar">
+        <label class="settings-search" for="settings-search">Search Settings<input id="settings-search" type="search" placeholder="Search settings" autocomplete="off" /></label>
+        <nav aria-label="Settings categories">
+          <button type="button" data-settings-category="board" aria-controls="settings-board" aria-current="true" data-settings-keywords="color theme pieces coordinates highlight background presets confetti animation sound theme move method drag click effects special themes showcase opponent theme">Board &amp; Pieces</button>
+          <button type="button" data-settings-category="gameplay" aria-controls="settings-gameplay" data-settings-keywords="gameplay legal moves rules drag click movement general promotion queen resign draw confirm focus orientation castling timestamps live daily challenges analysis puzzles training history">General</button>
+          <button type="button" data-settings-category="profile" aria-controls="settings-profile" data-settings-keywords="email role player username avatar picture flair name location country timezone language about biography join date">Profile</button>
+          <button type="button" data-settings-category="interface" aria-controls="settings-interface" data-settings-keywords="dark mode appearance sound audio piece icons notation site background ratings badges streaks popups homepage sidebar">Interface</button>
+          <button type="button" data-settings-category="social" aria-controls="settings-social" data-settings-keywords="friends shared device privacy chat messaging direct messages blog title visibility custom sidebar">Social</button>
+          <button type="button" data-settings-category="coach" aria-controls="settings-coach" data-settings-keywords="learn guide stockfish coach selection opening tactics endgame reminders voice skills auto save games puzzle goals mistake feedback chat hints">Coach</button>
+          <button type="button" data-settings-category="notifications" aria-controls="settings-notifications" data-settings-keywords="email mobile web alerts promotions announcements leagues streaks puzzles reviews lessons openings courses awards chess tv friend requests contacts messages comments reactions vote chess offers community tracking">Notifications</button>
+          <button type="button" data-settings-category="account" aria-controls="settings-account" data-settings-keywords="password retype email contact phone sign out security verification connected accounts">Account</button>
+          <button type="button" data-settings-category="membership" aria-controls="settings-membership" data-settings-keywords="paypal subscription free sandbox plan billing history receipts payment card renewal cancel premium">Membership</button>
+          <button type="button" data-settings-category="accessibility" aria-controls="settings-accessibility" data-settings-keywords="language multilingual content audio sound theme voice control dark mode low time warning badges special opponent animations presets coordinates keyboard screen reader">Accessibility</button>
+        </nav>
+        <p id="settings-search-empty" role="status" hidden>No settings found. Try “board” or “password”.</p>
+      </aside>
+      <div class="settings-content">
       <p id="settings-message" class="form-message" role="status" aria-live="polite"></p>
       <form id="settings-form" class="auth-form">
-        <h3>Board and play</h3>
+        <section id="settings-board" class="settings-section" data-settings-panel="board" aria-labelledby="settings-board-title">
+        <h3 id="settings-board-title">Board &amp; Pieces</h3>
+        <p>Customize the look and feel of your chess set. Preview your choices here, then save to apply them to your game.</p>
+        <div id="settings-board-wrap" class="board-wrap settings-board-preview">
+          <div id="settings-board-ranks" class="outside-coordinates ranks" aria-hidden="true" hidden></div>
+          <div id="settings-board-preview" class="chessboard" role="img" aria-label="Sample board after White moves a pawn from e2 to e4"></div>
+          <div id="settings-board-files" class="outside-coordinates files" aria-hidden="true" hidden></div>
+          <div id="settings-board-effects" class="board-effects" aria-hidden="true"></div>
+        </div>
+        <nav class="board-look-menu" aria-label="Chess set customization">
+          <button type="button" data-look="boards" aria-controls="look-boards" aria-current="true">Boards</button>
+          <button type="button" data-look="pieces" aria-controls="look-pieces">Pieces</button>
+          <button type="button" data-look="background" aria-controls="look-background">Background</button>
+          <button type="button" data-look="presets" aria-controls="look-presets">Presets</button>
+        </nav>
+        <div id="look-boards" class="settings-look-panel" data-look-panel="boards">
         <label>Board color <select name="boardTheme"><option value="blue">Blue</option><option value="green">Green</option><option value="gold">Gold</option></select></label>
-        <label class="setting-check"><input name="showLegal" type="checkbox" /> Show legal moves</label>
+        </div>
+        <div id="look-pieces" class="settings-look-panel" data-look-panel="pieces" hidden>
+        <label>Pieces <select name="pieceStyle"><option value="classic">Classic</option><option value="outline">Outline</option><option value="letters">Letters (K, Q, R, B, N, P)</option></select></label>
+        </div>
+        <div id="look-background" class="settings-look-panel" data-look-panel="background" hidden>
+        <label>Board background <select name="backgroundTheme"><option value="none">None</option><option value="mist">Morning mist</option><option value="midnight">Midnight blue</option></select></label>
+        </div>
+        <div id="look-presets" class="settings-look-panel settings-presets" data-look-panel="presets" hidden>
+          <button class="secondary-button" type="button" data-board-preset="coastal">Coastal · blue + classic</button>
+          <button class="secondary-button" type="button" data-board-preset="meadow">Meadow · green + outline</button>
+          <button class="secondary-button" type="button" data-board-preset="club">Golden club · gold + letters</button>
+          <p>Presets change the board, pieces, and background only. Save to keep your choices, or cancel to restore them.</p>
+        </div>
+        <h4>Board coordinates</h4>
         <label class="setting-check"><input name="showCoordinates" type="checkbox" /> Show board coordinates</label>
-        <label class="setting-check"><input name="sound" type="checkbox" /> Play a sound after moves</label>
+        <p>Display a–h and 1–8 on the perimeter squares or in the margin outside the board.</p>
+        <label>Coordinate position <select name="coordinatePosition"><option value="inside">Inside the board</option><option value="outside">Outside the board</option></select></label>
+        <label class="setting-check"><input name="highlightLastMove" type="checkbox" /> Highlight last move</label>
+        <h4>Piece movement</h4>
+        <label>Move method <select name="moveMethod"><option value="both">Drag pieces + click squares</option><option value="click">Click squares</option><option value="drag">Drag pieces</option></select></label>
+        <p id="move-method-description">Move by dragging a piece or selecting its starting and ending squares. Keyboard selection is always available.</p>
+        <h4>Board effects</h4>
+        <label class="setting-check"><input type="checkbox" disabled /> Showcase opponent theme</label>
+        <p>Unavailable: shared-device games use one account’s preferences, and Stockfish does not share a player theme.</p>
+        <label class="setting-check"><input name="resultAnimations" type="checkbox" /> Game result board animations</label>
+        <label class="setting-check"><input name="specialThemes" type="checkbox" /> Special themes</label>
+        <p>Add a gold board accent when playing Stockfish. Event themes are not available.</p>
+        <label>Win celebration <select name="winCelebration"><option value="none">None</option><option value="confetti">Confetti</option></select></label>
+        <button id="settings-preview-effects" class="secondary-button" type="button" disabled>Preview board effects</button>
+        <h4>Piece animations</h4>
+        <label>Animation style <select name="pieceAnimation"><option value="none">None</option><option value="slow">Slow</option><option value="medium">Medium (default)</option><option value="fast">Fast</option><option value="natural">Natural</option><option value="arcade">Arcade</option><option value="dynamic">Dynamic</option><option value="playful">Playful</option></select></label>
+        <button id="settings-preview-animation" class="secondary-button" type="button" disabled>Preview piece animation</button>
+        <p>Reduced-motion preferences turn off movement animations and celebrations.</p>
+        <h4>Sounds</h4>
+        <label class="setting-check"><input name="sound" type="checkbox" /> Play sounds</label>
+        <label>Sound theme <select name="soundTheme"><option value="default">Default</option><option value="nature">Nature</option><option value="metal">Metal</option><option value="marble">Marble</option><option value="space">Space</option><option value="beat">Beat</option><option value="silly">Silly</option><option value="lolz">Lolz</option><option value="newspaper">Newspaper</option><option value="pebbles">Pebbles</option></select></label>
+        <p>Original synthesized sounds for moves, captures, and check. No third-party artwork or licensed sound collections are used.</p>
+        <button id="settings-preview-sound" class="secondary-button" type="button" disabled>Preview sound theme</button>
+        <button class="secondary-button" type="button" data-save-preferences>Save sound theme</button>
+        <p>Save buttons store all current preferences, not just the sound choice.</p>
+        </section>
+        <section id="settings-gameplay" class="settings-section" data-settings-panel="gameplay" aria-labelledby="settings-gameplay-title" hidden>
+        <h3 id="settings-gameplay-title">General</h3>
+        <p>Manage play preferences for shared-device games and Stockfish. Features for other game types are listed below with their availability.</p>
+        <label class="setting-check"><input name="autoQueen" type="checkbox" /> Always promote to queen</label>
+        <p>Hold ALT (Option on Mac) when completing a promotion move to choose another piece.</p>
+        <label class="setting-check"><input name="confirmResignOrDraw" type="checkbox" /> Confirm resign or draw</label>
+        <p>Ask before resigning or recording a draw. Agree draw is for shared-device games only; both players must agree.</p>
+        <label class="setting-check"><input name="showLegal" type="checkbox" /> Show legal moves</label>
+        <label class="setting-check"><input name="focusMode" type="checkbox" /> Always use focus mode</label>
+        <p>Hide the guide and other page sections while playing. Exit focus mode restores them for this visit.</p>
+        <label class="setting-check"><input name="whiteOnBottom" type="checkbox" /> White always on bottom</label>
+        <p>When off, shared-device games turn the board toward the side to move. Stockfish games keep your white pieces at the bottom.</p>
+        <label>Castling method <select name="castlingMethod"><option value="normal">Normal — king to destination square</option><option value="legacy">Legacy — king to rook</option></select></label>
+        <p>Normal: move the king two squares. Legacy: select or drag the king onto its rook. Castling rules still apply.</p>
+        <label class="setting-check"><input name="confirmMove" type="checkbox" /> Confirm move</label>
+        <p>Ask before committing each of your moves. Stockfish’s replies are not interrupted.</p>
+        <p>Choose your drag/click method in Board &amp; Pieces. Keyboard users can always select a piece and destination with Enter or Space.</p>
+        <button class="secondary-button" type="button" data-settings-link="board">Open piece movement settings</button>
+        <button class="secondary-button" type="button" data-save-preferences>Save General settings</button>
+        <p>Save stores all current preferences.</p>
+        <h4>Analysis</h4>
+        <label class="setting-check"><input name="showTimestamps" type="checkbox" /> Show move timestamps</label>
+        <p>Show elapsed thinking time beside each move in this game. These are not competitive chess clocks; undo starts a fresh turn timer.</p>
+        <fieldset disabled><legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Engine evaluation after games</label>
+          <label class="setting-check"><input type="checkbox" /> Coach’s post-game feedback</label>
+          <label class="setting-check"><input type="checkbox" /> Move classification icons</label>
+        </fieldset>
+        <h4>Live games</h4>
+        <p>Online live games and chess clocks are not available. Move confirmation above works in our current games.</p>
+        <fieldset disabled><legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Premoves</label>
+          <label class="setting-check"><input type="checkbox" /> Low-time warning</label>
+          <label class="setting-check"><input type="checkbox" /> Multiple simultaneous games</label>
+        </fieldset>
+        <h4>Daily Games</h4>
+        <p>Correspondence games, days-per-move limits, timeout claims, vacation mode, and navigation between games are not available. No vacation allowance is tracked.</p>
+        <h4>Challenges</h4>
+        <p>Online challenges, friends lists, ratings, offline invitations, and challenge alerts are not available. You can share this device with a friend.</p>
+        <h4>Puzzles</h4>
+        <p>Rated puzzles, personalized difficulty, puzzle points, goals, hints, mistake feedback, and puzzle timers are not available. Explore the chess guide for learning material.</p>
+        <h4>Training history</h4>
+        <p>No rated puzzle, Puzzle Rush, endgame, practice-position, bot-crown, or lesson-progress histories are stored. There is no history to reset.</p>
+        </section>
+        <section id="settings-interface" class="settings-section" data-settings-panel="interface" aria-labelledby="settings-interface-title" hidden>
+        <h3 id="settings-interface-title">Interface</h3>
+        <p>Customize your Can Play Chess interface. Preview your appearance here; save to apply it without restarting your game.</p>
+        <label class="setting-check"><input name="darkMode" type="checkbox" /> Use dark mode</label>
+        <label class="setting-check"><input name="showPieceIcons" type="checkbox" /> Show piece icons in game notation</label>
+        <p>Display chess symbols beside moves. Turning this off restores the text notation; move timestamps are kept.</p>
+        <label>Site background<select name="siteBackground"><option value="none">Default</option><option value="mist">Morning mist</option><option value="chess">Original chess artwork</option></select></label>
+        <div id="interface-preview" class="interface-preview" data-mode="light" data-site-background="none"><strong>Player name</strong><p>Interface appearance preview</p><span id="interface-notation-preview">Chess notation: Nf3</span></div>
+        <button class="primary-button" type="button" data-save-preferences>Save interface settings</button>
+        <h4>Features</h4>
+        <label class="setting-check"><input id="interface-special-themes" data-shared-preference="specialThemes" type="checkbox" /> Special themes</label>
+        <p>Use the special Stockfish board accent. This is the same preference as Special themes in Board &amp; Pieces; event and promotion themes are not available.</p>
+        <fieldset disabled><legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Show player ratings during games</label>
+          <label class="setting-check"><input type="checkbox" /> Show membership badges</label>
+          <label class="setting-check"><input type="checkbox" /> Show streaks</label>
+          <label class="setting-check"><input type="checkbox" /> Collect puzzle points</label>
+          <label class="setting-check"><input type="checkbox" /> Show post-game Coach feedback</label>
+        </fieldset>
+        <p>There are no player ratings, daily streaks, rated puzzles, or Coach recaps. Sandbox memberships do not provide live membership badges.</p>
+        <h4>Sidebar &amp; homepage</h4>
+        <p>The current menu links to shared-device chess, Stockfish, our guide, membership, and settings. Reordering, pinning, online matches, ChessTV, tournaments, and daily puzzles are not available.</p>
+        <h4>Popups &amp; text editor</h4>
+        <p>Daily-game, friend, club, and tournament popups are unavailable. Profile uses a plain-text About Me editor; there are no posts or beta-testing eligibility rules.</p>
+        <h4>Custom background</h4>
+        <p>Choose an original built-in site background above. Image uploads are not available. Your board background is separate.</p>
+        <button class="secondary-button" type="button" data-settings-link="board">Open appearance and sound settings</button>
+        </section>
+        <section id="settings-accessibility" class="settings-section" data-settings-panel="accessibility" aria-labelledby="settings-accessibility-title" hidden>
+        <h3 id="settings-accessibility-title">Accessibility</h3>
+        <p>Adjust audio and visual options using the same preferences as Board &amp; Pieces and Interface. Save to apply your changes without restarting your game.</p>
+        <fieldset disabled>
+          <legend>Language — English only</legend>
+          <p>Translations and multilingual news filters are not implemented.</p>
+          <label>Language<select><option>English</option></select></label>
+          <label>Show content in multiple languages<select><option>Not available</option></select></label>
+          <button class="secondary-button" type="button">Save language settings</button>
+        </fieldset>
+        <h4>Sounds</h4>
+        <label class="setting-check"><input id="accessibility-sound" data-shared-preference="sound" type="checkbox" /> Play sounds</label>
+        <label>Sound theme<select id="accessibility-sound-theme" data-shared-preference="soundTheme"></select></label>
+        <p>Choose from the site's original synthesized move, capture, and check sounds. Licensed sound collections are not included.</p>
+        <button class="secondary-button" type="button" data-save-preferences>Save sound theme</button>
+        <p>Save buttons store all current preferences, not just the sound choice.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Voice control — unavailable</legend>
+          <label class="setting-check"><input type="checkbox" /> Enable voice control</label>
+          <p>Speech recognition and online games are not implemented. This page does not request microphone access.</p>
+        </fieldset>
+        <h4>General</h4>
+        <label class="setting-check"><input id="accessibility-dark-mode" data-shared-preference="darkMode" type="checkbox" /> Use dark mode</label>
+        <label class="setting-check"><input id="accessibility-special-themes" data-shared-preference="specialThemes" type="checkbox" /> Special themes</label>
+        <p>Special themes add an accent to Stockfish boards only. Disable it to keep your selected board theme without that accent.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Low-time warning</label>
+          <label class="setting-check"><input type="checkbox" /> Show membership badges</label>
+          <label class="setting-check"><input type="checkbox" /> Showcase opponent theme</label>
+          <p>There are no game clocks, live membership badges, or opponent-theme sharing.</p>
+        </fieldset>
+        <p>Turning off movement animations and celebrations may improve usability. Browser reduced-motion preferences also suppress these effects.</p>
+        <button class="secondary-button" type="button" data-settings-link="board">More animation settings</button>
+        <h4>Board appearance</h4>
+        <p>Choose an original board, piece, and background preset. Preset changes stay in your draft; open Board &amp; Pieces to preview or customize them.</p>
+        <div class="settings-look-panel settings-presets">
+          <button class="secondary-button" type="button" data-board-preset="coastal">Coastal · blue + classic</button>
+          <button class="secondary-button" type="button" data-board-preset="meadow">Meadow · green + outline</button>
+          <button class="secondary-button" type="button" data-board-preset="club">Golden club · gold + letters</button>
+        </div>
+        <p>Board &amp; Pieces includes inside/outside coordinates and lettered pieces. Board squares announce their coordinates and pieces, and support keyboard selection.</p>
+        <button class="secondary-button" type="button" data-settings-link="board">Customize board accessibility</button>
+        </section>
         <button class="primary-button" type="submit">Save preferences</button>
+        <button id="settings-cancel" class="secondary-button" type="button">Cancel changes</button>
       </form>
-      <section class="settings-section">
-        <h3>Account</h3>
+      <section id="settings-profile" class="settings-section" data-settings-panel="profile" aria-labelledby="settings-profile-title" hidden>
+        <h3 id="settings-profile-title">Profile</h3>
+        <p>Edit your private player profile. These details are only available through your signed-in account; there are no public profile pages.</p>
         <p>Email: <strong id="settings-email"></strong><br />Role: <strong id="settings-role"></strong></p>
-        <button id="settings-reset" class="secondary-button" type="button">Send password-reset email</button>
+        <p id="profile-message" class="form-message" role="status" aria-live="polite"></p>
+        <form id="profile-form" class="auth-form" method="post" action="/api/profile" hidden>
+          <fieldset id="profile-fields">
+            <legend>Avatar &amp; flair</legend>
+            <div class="profile-preview">
+              <img id="profile-avatar" width="96" height="96" alt="Your selected chess avatar" hidden />
+              <div><strong id="profile-player-name">Your player profile</strong> <span id="profile-flair" aria-label="Selected flair"></span><p>Private profile preview</p></div>
+            </div>
+            <label>Avatar<select name="avatar"></select></label>
+            <button id="profile-remove-avatar" class="secondary-button" type="button">Remove avatar</button>
+            <label>Flair<select name="flair"></select></label>
+            <h4>Details</h4>
+            <p>Joined: <time id="profile-joined"></time></p>
+            <label>Username<input name="username" maxlength="30" pattern="[a-zA-Z0-9_]{3,30}" autocomplete="nickname" aria-describedby="profile-username-help" /></label>
+            <p id="profile-username-help">Optional private player name: 3–30 letters, numbers, or underscores. Sign in with your email as before.</p>
+            <label>First name<input name="firstName" maxlength="50" autocomplete="given-name" /></label>
+            <label>Last name<input name="lastName" maxlength="50" autocomplete="family-name" /></label>
+            <label>Location<input name="location" maxlength="100" /></label>
+            <label>Country or region<select name="country"></select></label>
+            <label>Timezone<select name="timeZone"></select></label>
+            <p>Your timezone controls how your join date is displayed here.</p>
+            <h4>About Me</h4>
+            <label>About Me (plain text)<textarea name="aboutMe" rows="5" maxlength="1000" aria-describedby="profile-word-count"></textarea></label>
+            <p id="profile-word-count">Words: 0 · 0/1000 characters</p>
+            <div class="profile-actions"><button class="primary-button" type="submit">Save profile</button><button id="profile-cancel" class="secondary-button" type="button">Cancel profile changes</button></div>
+          </fieldset>
+        </form>
+        <button id="profile-retry" class="secondary-button" type="button" hidden>Retry loading profile</button>
+        <h4>Language &amp; other features</h4>
+        <p>The site currently uses English. Translations, multilingual news filters, membership badges, and verified over-the-board ratings are not available. Original chess flair is decorative, not a rating or membership badge.</p>
+        <button class="secondary-button" type="button" data-settings-link="account">Open account settings</button>
+        <button class="secondary-button" type="button" data-settings-link="membership">Open membership settings</button>
+      </section>
+      <section id="settings-social" class="settings-section" data-settings-panel="social" aria-labelledby="settings-social-title" hidden>
+        <h3 id="settings-social-title">Social</h3>
+        <p>Social and privacy features for Can Play Chess. Chat, direct messages, friends lists, and blogs are not available yet.</p>
+        <h4>Chat &amp; Messaging</h4>
+        <p>The choices below are disabled layout previews, not active privacy settings. No direct messages or online game chats can be sent or received.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label>Send and receive direct messages
+            <select><option selected>Not available</option><option>Everyone</option><option>Only friends</option><option>Nobody</option></select>
+          </label>
+          <label>Game chat
+            <select><option selected>Not available</option><option>Everyone</option><option>Request only</option><option>Friends only</option></select>
+          </label>
+        </fieldset>
+        <h4>Blog</h4>
+        <p>No blog has been created, and there is no public blog URL. Blog editing, publishing, visibility rules, and custom sidebar blocks are not implemented.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label>Blog address<input type="text" placeholder="No blog URL available" /></label>
+          <label>Blog title<input type="text" placeholder="Not available" /></label>
+          <label>Who can see my blog?
+            <select><option selected>Not available</option><option>Everyone</option><option>Only my friends</option><option>Nobody</option></select>
+          </label>
+          <label>Custom sidebar block<textarea rows="3" placeholder="Not available"></textarea></label>
+        </fieldset>
+        <button class="primary-button" type="button" disabled>Save social settings</button>
+        <p>There are no Social preferences to save yet. You can still play with a friend by taking turns on the same device.</p>
+        <button class="secondary-button" type="button" data-settings-link="profile">Manage your private profile</button>
+      </section>
+      <section id="settings-coach" class="settings-section" data-settings-panel="coach" aria-labelledby="settings-coach-title" hidden>
+        <h3 id="settings-coach-title">Coach</h3>
+        <p>Explore chess ideas with our original guide artwork. These pictures illustrate learning topics, not selectable AI coaches or real-person endorsements.</p>
+        <div class="coach-gallery">
+          <figure><img src="assets/opening.svg" width="200" height="120" alt="Original chess opening illustration" /><figcaption>Opening guide</figcaption></figure>
+          <figure><img src="assets/tactics.svg" width="200" height="120" alt="Original knight tactics illustration" /><figcaption>Tactics guide</figcaption></figure>
+          <figure><img src="assets/endgame.svg" width="200" height="120" alt="Original king and pawn endgame illustration" /><figcaption>Endgame guide</figcaption></figure>
+        </div>
+        <fieldset class="auth-form" disabled>
+          <legend>Coach selection is not available yet</legend>
+          <label>Choose a Coach<select><option selected>Not available</option><option>Opening guide</option><option>Tactics guide</option><option>Endgame guide</option></select></label>
+        </fieldset>
+        <h4>General</h4>
+        <p>Personalized coaching, spoken advice, reminders, skill tracking, and Coach-game history are not implemented. These disabled options do not enable services or save preferences.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Enable Coach</label>
+          <label class="setting-check"><input type="checkbox" /> Practice and review reminders</label>
+          <label class="setting-check"><input type="checkbox" /> Voice</label>
+          <label class="setting-check"><input type="checkbox" /> Skills feedback</label>
+          <label class="setting-check"><input type="checkbox" /> Auto-save Coach games</label>
+        </fieldset>
+        <h4>Puzzles</h4>
+        <p>Rated puzzles and personalized puzzle coaching are not available. No goals, mistake explanations, or chat hints are generated.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Show puzzle goals</label>
+          <label class="setting-check"><input type="checkbox" /> Show mistake feedback</label>
+          <label class="setting-check"><input type="checkbox" /> Show chat hints</label>
+        </fieldset>
+        <p>You can still read our chess guide or practice against Stockfish using the game-mode selector.</p>
+        <a class="secondary-button" href="#learn" data-settings-destination>Explore the chess guide</a>
+      </section>
+      <section id="settings-notifications" class="settings-section" data-settings-panel="notifications" aria-labelledby="settings-notifications-title" hidden>
+        <h3 id="settings-notifications-title">Notifications</h3>
+        <p>Notifications are alerts about activity and updates. The optional Email, Mobile, and Web channels below are not implemented; all controls are disabled previews.</p>
+        <p>Account email: <strong id="notification-email" aria-label="Masked account email"></strong></p>
+        <button class="secondary-button" type="button" data-settings-link="account">Manage account email</button>
+        <p>Password-reset and email-confirmation messages are sent only when you request them and the server’s email service is configured. No notification subscriptions, browser permissions, or marketing emails are enabled here.</p>
+        <fieldset class="auth-form" disabled>
+          <legend>Not available yet</legend>
+          <label class="setting-check"><input type="checkbox" /> Automatically track content I have commented on</label>
+          <label class="setting-check"><input type="checkbox" /> Show Can Play Chess promotions</label>
+        </fieldset>
+        <h4>Play</h4>
+        <table class="notification-table" aria-label="Play notification channels">
+          <thead><tr><th scope="col">Notification</th><th scope="col">Email</th><th scope="col">Mobile</th><th scope="col">Web</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="notification-title">Daily game moves</span><span class="notification-description">Reminders to make your next correspondence move.</span></th><td><input type="checkbox" disabled aria-label="Daily game moves: Email" /></td><td><input type="checkbox" disabled aria-label="Daily game moves: Mobile" /></td><td><input type="checkbox" disabled aria-label="Daily game moves: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Daily game updates</span><span class="notification-description">New games, finished games, and time warnings.</span></th><td><input type="checkbox" disabled aria-label="Daily game updates: Email" /></td><td><input type="checkbox" disabled aria-label="Daily game updates: Mobile" /></td><td><input type="checkbox" disabled aria-label="Daily game updates: Web" /></td></tr>
+          </tbody>
+        </table>
+        <h4>Features</h4>
+        <table class="notification-table" aria-label="Feature notification channels">
+          <thead><tr><th scope="col">Notification</th><th scope="col">Email</th><th scope="col">Mobile</th><th scope="col">Web</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="notification-title">League reminders</span><span class="notification-description">Updates about league progress.</span></th><td><input type="checkbox" disabled aria-label="League reminders: Email" /></td><td><input type="checkbox" disabled aria-label="League reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="League reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Streak reminders</span><span class="notification-description">Prompts to continue daily practice.</span></th><td><input type="checkbox" disabled aria-label="Streak reminders: Email" /></td><td><input type="checkbox" disabled aria-label="Streak reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="Streak reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Puzzle reminders</span><span class="notification-description">Prompts to work on chess puzzles.</span></th><td><input type="checkbox" disabled aria-label="Puzzle reminders: Email" /></td><td><input type="checkbox" disabled aria-label="Puzzle reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="Puzzle reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Game review reminders</span><span class="notification-description">Prompts to revisit completed games.</span></th><td><input type="checkbox" disabled aria-label="Game review reminders: Email" /></td><td><input type="checkbox" disabled aria-label="Game review reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="Game review reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Lesson reminders</span><span class="notification-description">Prompts to continue a chess lesson.</span></th><td><input type="checkbox" disabled aria-label="Lesson reminders: Email" /></td><td><input type="checkbox" disabled aria-label="Lesson reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="Lesson reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Openings and courses</span><span class="notification-description">Updates about practice material.</span></th><td><input type="checkbox" disabled aria-label="Openings and courses: Email" /></td><td><input type="checkbox" disabled aria-label="Openings and courses: Mobile" /></td><td><input type="checkbox" disabled aria-label="Openings and courses: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Coach reminders</span><span class="notification-description">Prompts about coaching goals.</span></th><td><input type="checkbox" disabled aria-label="Coach reminders: Email" /></td><td><input type="checkbox" disabled aria-label="Coach reminders: Mobile" /></td><td><input type="checkbox" disabled aria-label="Coach reminders: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">New awards</span><span class="notification-description">Alerts about earned awards.</span></th><td><input type="checkbox" disabled aria-label="New awards: Email" /></td><td><input type="checkbox" disabled aria-label="New awards: Mobile" /></td><td><input type="checkbox" disabled aria-label="New awards: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Chess broadcasts</span><span class="notification-description">Updates about featured chess coverage.</span></th><td><input type="checkbox" disabled aria-label="Chess broadcasts: Email" /></td><td><input type="checkbox" disabled aria-label="Chess broadcasts: Mobile" /></td><td><input type="checkbox" disabled aria-label="Chess broadcasts: Web" /></td></tr>
+          </tbody>
+        </table>
+        <h4>Social</h4>
+        <table class="notification-table" aria-label="Social notification channels">
+          <thead><tr><th scope="col">Notification</th><th scope="col">Email</th><th scope="col">Mobile</th><th scope="col">Web</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="notification-title">Friend requests</span><span class="notification-description">Alerts about new friend invitations.</span></th><td><input type="checkbox" disabled aria-label="Friend requests: Email" /></td><td><input type="checkbox" disabled aria-label="Friend requests: Mobile" /></td><td><input type="checkbox" disabled aria-label="Friend requests: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Contact signups</span><span class="notification-description">Alerts when a contact joins.</span></th><td><input type="checkbox" disabled aria-label="Contact signups: Email" /></td><td><input type="checkbox" disabled aria-label="Contact signups: Mobile" /></td><td><input type="checkbox" disabled aria-label="Contact signups: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Messages</span><span class="notification-description">Alerts about incoming direct messages.</span></th><td><input type="checkbox" disabled aria-label="Messages: Email" /></td><td><input type="checkbox" disabled aria-label="Messages: Mobile" /></td><td><input type="checkbox" disabled aria-label="Messages: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Comments and reactions</span><span class="notification-description">Updates about responses to posts.</span></th><td><input type="checkbox" disabled aria-label="Comments and reactions: Email" /></td><td><input type="checkbox" disabled aria-label="Comments and reactions: Mobile" /></td><td><input type="checkbox" disabled aria-label="Comments and reactions: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">New content</span><span class="notification-description">Updates about followed authors.</span></th><td><input type="checkbox" disabled aria-label="New content: Email" /></td><td><input type="checkbox" disabled aria-label="New content: Mobile" /></td><td><input type="checkbox" disabled aria-label="New content: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Vote chess</span><span class="notification-description">Reminders about team-voted moves.</span></th><td><input type="checkbox" disabled aria-label="Vote chess: Email" /></td><td><input type="checkbox" disabled aria-label="Vote chess: Mobile" /></td><td><input type="checkbox" disabled aria-label="Vote chess: Web" /></td></tr>
+          </tbody>
+        </table>
+        <h4>Announcements</h4>
+        <table class="notification-table" aria-label="Announcement notification channels">
+          <thead><tr><th scope="col">Notification</th><th scope="col">Email</th><th scope="col">Mobile</th><th scope="col">Web</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="notification-title">Can Play Chess news</span><span class="notification-description">Product news and event information.</span></th><td><input type="checkbox" disabled aria-label="Can Play Chess news: Email" /></td><td><input type="checkbox" disabled aria-label="Can Play Chess news: Mobile" /></td><td><input type="checkbox" disabled aria-label="Can Play Chess news: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Special offers</span><span class="notification-description">Information about promotions and deals.</span></th><td><input type="checkbox" disabled aria-label="Special offers: Email" /></td><td><input type="checkbox" disabled aria-label="Special offers: Mobile" /></td><td><input type="checkbox" disabled aria-label="Special offers: Web" /></td></tr>
+            <tr><th scope="row"><span class="notification-title">Community updates</span><span class="notification-description">Community and service announcements.</span></th><td><input type="checkbox" disabled aria-label="Community updates: Email" /></td><td><input type="checkbox" disabled aria-label="Community updates: Mobile" /></td><td><input type="checkbox" disabled aria-label="Community updates: Web" /></td></tr>
+          </tbody>
+        </table>
+        <p>These optional notification types are not available, and there are no notification preferences to save.</p>
+      </section>
+      <section id="settings-membership" class="settings-section" data-settings-panel="membership" aria-labelledby="settings-membership-title" hidden>
+        <h3 id="settings-membership-title">Membership</h3>
+        <p>Chess is free for registered players. Optional memberships use PayPal Sandbox only; no live payments or paid benefits are available.</p>
+        <h4>Current Sandbox status</h4>
+        <p id="settings-membership-status" role="status" aria-live="polite"></p>
+        <p>Next-payment amounts and renewal dates are not provided here. Check your PayPal Sandbox buyer account for an existing subscription's billing details.</p>
+        <a class="secondary-button" href="#membership" data-settings-destination>View membership status and Sandbox plans</a>
+        <fieldset disabled>
+          <legend>Billing history — unavailable</legend>
+          <p>This site does not provide payment history or downloadable receipts.</p>
+          <button class="secondary-button" type="button">Show billing history</button>
+        </fieldset>
+        <fieldset disabled>
+          <legend>Payment information — unavailable</legend>
+          <p>Card details are not stored or displayed here. There is no card-on-file editor.</p>
+          <button class="secondary-button" type="button">Change payment information</button>
+        </fieldset>
+        <fieldset disabled>
+          <legend>Cancel membership — unavailable here</legend>
+          <p>There is no in-site cancellation action. Manage or cancel an existing Sandbox subscription in your PayPal Sandbox buyer account.</p>
+          <button class="secondary-button" type="button">Cancel membership</button>
+        </fieldset>
+        <p>These billing controls are disabled previews. Opening this page does not create, change, or cancel a subscription.</p>
+      </section>
+      <section id="settings-account" class="settings-section" data-settings-panel="account" aria-labelledby="settings-account-title" hidden>
+        <h3 id="settings-account-title">Account</h3>
+        <p>Change your password and contact email. Additional security and connected-account options below are unavailable previews.</p>
+        <form id="change-password-form" class="auth-form" method="post" action="/api/account/password">
+          <h4>Change password</h4>
+          <p>Use 12–128 characters. Changing your password signs you out on all devices. You will need to sign in again.</p>
+          <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></label>
+          <label>New password <input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
+          <label>Retype password <input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
+          <button class="secondary-button" type="submit">Save password</button>
+        </form>
+        <h4>Contact info</h4>
+        <p>Email address: <strong id="account-contact-email" aria-label="Masked contact email"></strong></p>
         <form id="change-email-form" class="auth-form" method="post" action="/api/account/email">
-          <h4>Change email</h4>
-          <p>We will send a confirmation link to your new address.</p>
+          <h4>Edit email address</h4>
+          <p>With the server's email service configured, we will send a confirmation link to your new address. Your sign-in email stays unchanged until you confirm it.</p>
           <label>New email <input name="email" type="email" autocomplete="email" required /></label>
           <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></label>
           <button class="secondary-button" type="submit">Send confirmation</button>
         </form>
-        <form id="change-password-form" class="auth-form" method="post" action="/api/account/password">
-          <h4>Change password</h4>
-          <p>Changing your password signs you out on all devices.</p>
-          <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required /></label>
-          <label>New password <input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></label>
-          <button class="secondary-button" type="submit">Change password</button>
-        </form>
+        <fieldset disabled>
+          <legend>Phone number — unavailable</legend>
+          <p>Phone numbers are not stored or used for account recovery.</p>
+          <button class="secondary-button" type="button">Edit phone number</button>
+        </fieldset>
+        <fieldset class="auth-form" disabled>
+          <legend>Extra security — unavailable</legend>
+          <p>Unusual-activity detection and email verification codes are not implemented. Extra security is not enabled.</p>
+          <label class="setting-check"><input type="checkbox" /> Enable unusual-activity verification</label>
+        </fieldset>
+        <fieldset disabled>
+          <legend>Connected accounts — unavailable</legend>
+          <p>External account connections are not supported. Sign in using your email and password.</p>
+          <button class="secondary-button" type="button">Connect an account</button>
+        </fieldset>
+        <h4>Account help</h4>
+        <p>If you suspect someone else has accessed your account, change your password to revoke all existing sessions. If you cannot sign in, use the password-reset option on the sign-in screen.</p>
+        <button id="settings-reset" class="secondary-button" type="button">Send password-reset email</button>
         <button id="settings-logout" class="text-button" type="button">Sign out</button>
       </section>
+      </div>
+      </div>
     </dialog>
     <script src="frontend.js"></script>
     <script src="guide.js"></script>

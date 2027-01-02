@@ -5,10 +5,12 @@
 !requirements.txt
 !index.html
 !admin.html
+!connect.html
 !app.js
 !admin.js
 !frontend.js
 !guide.js
+!connect.js
 !styles.css
 !chess_service.py
 !server/

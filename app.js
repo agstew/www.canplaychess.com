@@ -24,13 +24,28 @@ let lastMove = null;
 let history = [];
 let enPassant = null;
 let gameOver = false;
+let manualResult = null;
+let turnStartedAt = Date.now();
 let engineWorker = null;
 let engineTimeout = null;
 let engineError = "";
 let promotionPending = false;
 let interactionPending = false;
-let gamePreferences = { boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false };
+const initialGamePreferences = {
+  boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false,
+  pieceStyle: "classic", coordinatePosition: "inside", highlightLastMove: true, moveMethod: "both",
+  backgroundTheme: "none", pieceAnimation: "medium", winCelebration: "none",
+  resultAnimations: false, specialThemes: false, soundTheme: "default",
+  autoQueen: false, confirmResignOrDraw: true, confirmMove: false, focusMode: false,
+  whiteOnBottom: true, castlingMethod: "normal", showTimestamps: false,
+  darkMode: false, showPieceIcons: false, siteBackground: "none"
+};
+let gamePreferences = { ...initialGamePreferences };
+let pieceDrag = null;
+let suppressBoardClick = false;
 let audioContext = null;
+const effectTimers = new Map();
+const effectAnimations = new Map();
 let castlingRights = {
   whiteKing: true,
   whiteQueen: true,
@@ -53,42 +68,226 @@ function createInitialBoard() {
 }
 
 function setGamePreferences(settings) {
-  gamePreferences = { ...settings };
-  boardElement.dataset.theme = settings.boardTheme;
+  cancelPieceDrag();
+  clearBoardEffects("game-board");
+  gamePreferences = { ...initialGamePreferences, ...settings };
+  document.body.classList.toggle("dark-mode", gamePreferences.darkMode);
+  document.body.dataset.siteBackground = gamePreferences.siteBackground;
+  setFocusMode(gamePreferences.focusMode);
   if (board) render();
 }
 
-function prepareMoveSound() {
-  if (!gamePreferences.sound) return;
-  try {
-    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    audioContext.resume().catch(() => {
-      document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
-    });
-  } catch {
-    document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+function boardIsFlipped(preferences) {
+  return !preferences.whiteOnBottom && gameMode.value === "local" && turn === "black";
+}
+
+function setFocusMode(focus) {
+  document.body.classList.toggle("focus-mode", focus);
+  document.getElementById("focus-exit").hidden = !focus;
+}
+
+function applyBoardAppearance(element, preferences) {
+  element.dataset.theme = preferences.boardTheme;
+  element.dataset.pieceStyle = preferences.pieceStyle;
+  element.dataset.moveMethod = preferences.moveMethod;
+  element.dataset.orientation = boardIsFlipped(preferences) ? "black" : "white";
+  element.dataset.specialTheme = preferences.specialThemes && gameMode.value === "stockfish" ? "stockfish" : "none";
+  const prefix = element === boardElement ? "game-board" : "settings-board";
+  document.getElementById(`${prefix}-wrap`).dataset.background = preferences.backgroundTheme;
+}
+
+function renderOutsideCoordinates(prefix, preferences) {
+  const outside = preferences.showCoordinates && preferences.coordinatePosition === "outside";
+  document.getElementById(`${prefix}-wrap`).dataset.coordinates = outside ? "outside" : "none";
+  const flipped = boardIsFlipped(preferences);
+  const ranks = ["8", "7", "6", "5", "4", "3", "2", "1"];
+  for (const [suffix, labels] of [["ranks", flipped ? ranks.slice().reverse() : ranks], ["files", flipped ? files.slice().reverse() : files]]) {
+    const element = document.getElementById(`${prefix}-${suffix}`);
+    element.hidden = !outside;
+    element.innerHTML = "";
+    if (outside) for (const label of labels) {
+      const span = document.createElement("span");
+      span.textContent = label;
+      element.appendChild(span);
+    }
   }
 }
 
-function playMoveSound() {
-  if (!gamePreferences.sound || !audioContext) return;
+function addSquareContents(square, piece, row, col, preferences) {
+  if (preferences.showCoordinates && preferences.coordinatePosition === "inside") {
+    const flipped = boardIsFlipped(preferences);
+    for (const [show, className, label] of [[col === (flipped ? 7 : 0), "rank", String(8 - row)], [row === (flipped ? 0 : 7), "file", files[col]]]) {
+      if (!show) continue;
+      const coordinate = document.createElement("span");
+      coordinate.className = `coordinate ${className}`;
+      coordinate.setAttribute("aria-hidden", "true");
+      coordinate.textContent = label;
+      square.appendChild(coordinate);
+    }
+  }
+  if (piece) {
+    const pieceElement = document.createElement("span");
+    pieceElement.className = `piece ${piece.color}`;
+    pieceElement.setAttribute("aria-hidden", "true");
+    const letters = { king: "K", queen: "Q", rook: "R", bishop: "B", knight: "N", pawn: "P" };
+    pieceElement.textContent = preferences.pieceStyle === "letters" ? letters[piece.type] : symbols[piece.color][piece.type];
+    square.appendChild(pieceElement);
+  }
+}
+
+function renderBoardPreview(preferences) {
+  clearBoardEffects("settings-board");
+  const preview = document.getElementById("settings-board-preview");
+  const position = createInitialBoard();
+  position[4][4] = position[6][4];
+  position[6][4] = null;
+  applyBoardAppearance(preview, preferences);
+  renderOutsideCoordinates("settings-board", preferences);
+  preview.innerHTML = "";
+  const flipped = boardIsFlipped(preferences);
+  for (let displayRow = 0; displayRow < 8; displayRow++) {
+    const row = flipped ? 7 - displayRow : displayRow;
+    for (let displayCol = 0; displayCol < 8; displayCol++) {
+      const col = flipped ? 7 - displayCol : displayCol;
+      const square = document.createElement("div");
+      square.dataset.row = String(row);
+      square.dataset.col = String(col);
+      square.className = `square ${(row + col) % 2 === 0 ? "light" : "dark"}`;
+      if (preferences.highlightLastMove && col === 4 && (row === 4 || row === 6)) square.classList.add("last-move");
+      addSquareContents(square, position[row][col], row, col, preferences);
+      preview.appendChild(square);
+    }
+  }
+}
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function animatePieceMove(target, fromRow, fromCol, toRow, toCol, preferences) {
+  if (preferences.pieceAnimation === "none" || prefersReducedMotion()) return false;
+  const square = target.querySelector(`[data-row="${toRow}"][data-col="${toCol}"]`);
+  const piece = square?.querySelector(".piece");
+  if (!piece || typeof piece.animate !== "function") {
+    document.getElementById("position-feedback").textContent = "Piece animations are unavailable in this browser.";
+    return false;
+  }
+  const { width, height } = square.getBoundingClientRect();
+  const direction = target.dataset.orientation === "black" ? -1 : 1;
+  const dx = (fromCol - toCol) * width * direction;
+  const dy = (fromRow - toRow) * height * direction;
+  const styles = {
+    slow: [600, "ease-in-out"], medium: [280, "ease"], fast: [100, "linear"],
+    natural: [360, "cubic-bezier(.2,.8,.2,1)"], arcade: [180, "steps(4,end)"],
+    dynamic: [320, "cubic-bezier(.15,1.3,.35,1)"], playful: [440, "ease-in-out"]
+  };
+  const [duration, easing] = styles[preferences.pieceAnimation];
+  const frames = [{ transform: `translate(${dx}px, ${dy}px) translateY(-2%)` }];
+  if (preferences.pieceAnimation === "playful") frames.push({ transform: `translate(${dx / 2}px, ${dy / 2}px) rotate(12deg) scale(1.12)` });
+  frames.push({ transform: "translateY(-2%)" });
+  piece.animate(frames, { duration, easing });
+  return true;
+}
+
+function clearBoardEffects(prefix) {
+  clearTimeout(effectTimers.get(prefix));
+  effectTimers.delete(prefix);
+  for (const animation of effectAnimations.get(prefix) || []) animation.cancel();
+  effectAnimations.delete(prefix);
+  document.getElementById(`${prefix}-effects`).innerHTML = "";
+}
+
+function playBoardEffects(prefix, preferences, won) {
+  clearBoardEffects(prefix);
+  const target = document.getElementById(prefix === "game-board" ? "chessboard" : "settings-board-preview");
+  if (prefersReducedMotion()) return false;
+  if (typeof target.animate !== "function") {
+    if (preferences.resultAnimations || (won && preferences.winCelebration === "confetti")) {
+      document.getElementById("position-feedback").textContent = "Board effects are unavailable in this browser.";
+    }
+    return false;
+  }
+  const animations = [];
+  if (preferences.resultAnimations) {
+    animations.push(target.animate([{ opacity: 1 }, { opacity: .65 }, { opacity: 1 }], { duration: 700, iterations: 2 }));
+  }
+  if (won && preferences.winCelebration === "confetti") {
+    const container = document.getElementById(`${prefix}-effects`);
+    const height = target.getBoundingClientRect().height;
+    for (let index = 0; index < 24; index++) {
+      const confetti = document.createElement("span");
+      confetti.className = "confetti";
+      confetti.dataset.color = String(index % 4);
+      confetti.style.left = `${(index * 37) % 100}%`;
+      container.appendChild(confetti);
+      animations.push(confetti.animate([
+        { transform: "translateY(-12px) rotate(0deg)", opacity: 1 },
+        { transform: `translateY(${height}px) rotate(${index % 2 ? 360 : -360}deg)`, opacity: 0 }
+      ], { duration: 1100, delay: (index % 5) * 70, fill: "both" }));
+    }
+  }
+  if (!animations.length) return false;
+  effectAnimations.set(prefix, animations);
+  effectTimers.set(prefix, setTimeout(() => clearBoardEffects(prefix), 1600));
+  return true;
+}
+
+function prepareMoveSound(preferences = gamePreferences) {
+  if (!preferences.sound) return Promise.resolve(false);
+  try {
+    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    return audioContext.resume().then(() => true).catch(() => {
+      document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+      return false;
+    });
+  } catch {
+    document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+    return Promise.resolve(false);
+  }
+}
+
+function playMoveSound(kind = "move", preferences = gamePreferences) {
+  if (!preferences.sound) return false;
+  if (!audioContext) {
+    document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+    return false;
+  }
   try {
     if (audioContext.state !== "running") throw new Error("Audio is suspended.");
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
-    oscillator.frequency.value = 440;
+    const themes = {
+      default: [440, "sine", .1], nature: [660, "sine", .2], metal: [880, "triangle", .12],
+      marble: [330, "sine", .16], space: [220, "sawtooth", .24], beat: [110, "triangle", .13],
+      silly: [740, "square", .12], lolz: [520, "sawtooth", .15],
+      newspaper: [90, "square", .07], pebbles: [310, "triangle", .08]
+    };
+    const [frequency, type, length] = themes[preferences.soundTheme];
+    const duration = length * (kind === "check" ? 1.6 : 1);
+    oscillator.type = type;
+    oscillator.frequency.value = frequency * ({ move: 1, capture: .7, check: 1.6 }[kind]);
     gain.gain.setValueAtTime(0.06, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
     oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.1);
+    oscillator.stop(audioContext.currentTime + duration);
+    return true;
   } catch {
     document.getElementById("position-feedback").textContent = "Move sound is unavailable in this browser.";
+    return false;
   }
 }
 
+async function previewMoveSound(preferences) {
+  const preview = { ...preferences, sound: true };
+  if (!await prepareMoveSound(preview)) return false;
+  return playMoveSound("move", preview);
+}
+
 function resetGame() {
+  cancelPieceDrag();
+  clearBoardEffects("game-board");
   stopEngine();
   document.getElementById("position-feedback").textContent = "";
   engineError = "";
@@ -102,6 +301,8 @@ function resetGame() {
   history = [];
   enPassant = null;
   gameOver = false;
+  manualResult = null;
+  turnStartedAt = Date.now();
   castlingRights = {
     whiteKing: true,
     whiteQueen: true,
@@ -332,6 +533,7 @@ function makeMove(fromRow, fromCol, move) {
     enPassant,
     lastMove,
     castlingRights: { ...castlingRights },
+    movedPiece: { ...movingPiece },
     notation: null
   };
 
@@ -356,6 +558,7 @@ function makeMove(fromRow, fromCol, move) {
   }
 
   if (movingPiece.type === "pawn" && (move.row === 0 || move.row === 7)) {
+    if (gamePreferences.autoQueen && !move.forcePromotionChoice && !move.promotion) move = { ...move, promotion: "queen" };
     if (move.promotion) {
       board[move.row][move.col] = { type: move.promotion, color: movingPiece.color };
       snapshot.uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}${promotionLetter(move.promotion)}`;
@@ -423,6 +626,8 @@ function showPromotion(color, callback) {
 
 function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
   document.getElementById("position-feedback").textContent = "";
+  snapshot.elapsedMs = Math.max(0, Date.now() - turnStartedAt);
+  turnStartedAt = Date.now();
   lastMove = { fromRow, fromCol, toRow: move.row, toCol: move.col };
   turn = opponent(turn);
   history.push(snapshot);
@@ -442,7 +647,12 @@ function finishMove(snapshot, movingPiece, fromRow, fromCol, move) {
   selected = null;
   legalMoves = [];
   render();
-  playMoveSound();
+  animatePieceMove(boardElement, fromRow, fromCol, move.row, move.col, gamePreferences);
+  if (move.castle) animatePieceMove(boardElement, move.row, move.castle === "king" ? 7 : 0,
+    move.row, move.castle === "king" ? 5 : 3, gamePreferences);
+  playMoveSound(currentKingInCheck ? "check" : snapshot.board[move.row][move.col] || move.enPassant ? "capture" : "move");
+  if (gameOver) playBoardEffects("game-board", gamePreferences,
+    currentKingInCheck && (gameMode.value === "local" || movingPiece.color === "white"));
   if (gameMode.value === "stockfish" && turn === "black" && !gameOver) requestEngineMove();
 }
 
@@ -462,7 +672,18 @@ function hasLegalMove(color) {
 }
 
 function undoMove() {
-  if (!history.length || promotionPending) return;
+  if (promotionPending) return;
+  if (manualResult) {
+    clearBoardEffects("game-board");
+    manualResult = null;
+    gameOver = false;
+    turnStartedAt = Date.now();
+    render();
+    if (gameMode.value === "stockfish" && turn === "black") requestEngineMove();
+    return;
+  }
+  if (!history.length) return;
+  clearBoardEffects("game-board");
   document.getElementById("position-feedback").textContent = "";
   stopEngine();
   engineError = "";
@@ -478,30 +699,144 @@ function undoMove() {
   selected = null;
   legalMoves = [];
   gameOver = false;
+  turnStartedAt = Date.now();
   render();
 }
 
-function handleSquareClick(row, col) {
+function getPlayerLegalMoves(row, col) {
+  return getLegalMoves(row, col).map(move => ({
+    ...move, inputCol: move.castle && gamePreferences.castlingMethod === "legacy"
+      ? move.castle === "king" ? 7 : 0 : move.col
+  }));
+}
+
+function requestPlayerMove(fromRow, fromCol, move, forcePromotionChoice) {
+  if (gamePreferences.confirmMove && !window.confirm(`Play ${squareName(fromRow, fromCol)} to ${squareName(move.row, move.col)}?`)) {
+    selected = null;
+    legalMoves = [];
+    render();
+    return;
+  }
+  makeMove(fromRow, fromCol, { ...move, forcePromotionChoice });
+}
+
+function finishManualResult(result) {
+  cancelPieceDrag();
+  stopEngine();
+  engineError = "";
+  document.getElementById("position-feedback").textContent = "";
+  selected = null;
+  legalMoves = [];
+  manualResult = result;
+  gameOver = true;
+  render();
+  playBoardEffects("game-board", gamePreferences,
+    Boolean(result.winner) && (gameMode.value === "local" || result.winner === "white"));
+}
+
+function resignGame() {
+  if (gameOver || promotionPending) return;
+  const color = gameMode.value === "stockfish" ? "white" : turn;
+  if (gamePreferences.confirmResignOrDraw && !window.confirm(`Resign as ${color}?`)) return;
+  finishManualResult({ type: "resignation", winner: opponent(color) });
+}
+
+function agreeDraw() {
+  if (gameMode.value !== "local") {
+    document.getElementById("position-feedback").textContent = "Draw agreements are available only in shared-device games.";
+    return;
+  }
+  if (gameOver || promotionPending) return;
+  if (gamePreferences.confirmResignOrDraw && !window.confirm("Do both players agree to a draw?")) return;
+  finishManualResult({ type: "draw", winner: null });
+}
+
+function handleSquareClick(row, col, forcePromotionChoice = false) {
   if (gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   const piece = board[row][col];
 
   if (selected) {
-    const move = legalMoves.find(candidate => candidate.row === row && candidate.col === col);
+    const move = legalMoves.find(candidate => candidate.row === row && candidate.inputCol === col);
     if (move) {
-      makeMove(selected.row, selected.col, move);
+      requestPlayerMove(selected.row, selected.col, move, forcePromotionChoice);
       return;
     }
   }
 
   if (piece?.color === turn) {
     selected = { row, col };
-    legalMoves = getLegalMoves(row, col);
+    legalMoves = getPlayerLegalMoves(row, col);
   } else {
     selected = null;
     legalMoves = [];
   }
   render();
 }
+
+function moveDraggedPiece(fromRow, fromCol, toRow, toCol, forcePromotionChoice = false) {
+  if (gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
+  if (!inBounds(fromRow, fromCol) || !inBounds(toRow, toCol) || board[fromRow][fromCol]?.color !== turn) return;
+  const move = getPlayerLegalMoves(fromRow, fromCol).find(candidate => candidate.row === toRow && candidate.inputCol === toCol);
+  if (!move) {
+    document.getElementById("position-feedback").textContent = "That piece cannot move to that square.";
+    return;
+  }
+  requestPlayerMove(fromRow, fromCol, move, forcePromotionChoice);
+}
+
+function cancelPieceDrag() {
+  if (!pieceDrag) return;
+  const drag = pieceDrag;
+  pieceDrag = null;
+  drag.square.classList.remove("dragging");
+  drag.piece.style.removeProperty("transform");
+  if (boardElement.hasPointerCapture(drag.pointerId)) boardElement.releasePointerCapture(drag.pointerId);
+}
+
+boardElement.addEventListener("pointerdown", event => {
+  suppressBoardClick = false;
+  if (gamePreferences.moveMethod === "click" || event.button !== 0 || !event.isPrimary ||
+      interactionPending || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
+  const square = event.target.closest(".square");
+  if (!square || !boardElement.contains(square)) return;
+  const row = Number(square.dataset.row);
+  const col = Number(square.dataset.col);
+  if (board[row][col]?.color !== turn) return;
+  cancelPieceDrag();
+  pieceDrag = { square, piece: square.querySelector(".piece"), row, col,
+    pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+  boardElement.setPointerCapture(event.pointerId);
+});
+
+boardElement.addEventListener("pointermove", event => {
+  if (!pieceDrag || pieceDrag.pointerId !== event.pointerId) return;
+  const dx = event.clientX - pieceDrag.x;
+  const dy = event.clientY - pieceDrag.y;
+  if (Math.hypot(dx, dy) < 5 && !pieceDrag.moved) return;
+  pieceDrag.moved = true;
+  pieceDrag.square.classList.add("dragging");
+  pieceDrag.piece.style.transform = `translate(${dx}px, ${dy}px)`;
+});
+
+boardElement.addEventListener("pointerup", event => {
+  if (!pieceDrag || pieceDrag.pointerId !== event.pointerId) return;
+  const drag = pieceDrag;
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".square");
+  cancelPieceDrag();
+  suppressBoardClick = true;
+  if (!drag.moved) {
+    if (gamePreferences.moveMethod === "both" && target === drag.square) {
+      prepareMoveSound();
+      runAuthorized(() => handleSquareClick(drag.row, drag.col, event.altKey));
+    }
+    return;
+  }
+  if (!target || !boardElement.contains(target)) return;
+  prepareMoveSound();
+  runAuthorized(() => moveDraggedPiece(drag.row, drag.col, Number(target.dataset.row), Number(target.dataset.col), event.altKey));
+});
+boardElement.addEventListener("pointercancel", cancelPieceDrag);
+boardElement.addEventListener("lostpointercapture", cancelPieceDrag);
 
 async function runAuthorized(action) {
   if (interactionPending) return;
@@ -514,24 +849,34 @@ async function runAuthorized(action) {
 }
 
 function render() {
+  cancelPieceDrag();
+  applyBoardAppearance(boardElement, gamePreferences);
+  renderOutsideCoordinates("game-board", gamePreferences);
   boardElement.innerHTML = "";
 
-  for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 8; col++) {
+  const flipped = boardIsFlipped(gamePreferences);
+  document.querySelector(".game-panel").dataset.orientation = flipped ? "black" : "white";
+  for (let displayRow = 0; displayRow < 8; displayRow++) {
+    const row = flipped ? 7 - displayRow : displayRow;
+    for (let displayCol = 0; displayCol < 8; displayCol++) {
+      const col = flipped ? 7 - displayCol : displayCol;
       const square = document.createElement("button");
       square.type = "button";
+      square.dataset.row = String(row);
+      square.dataset.col = String(col);
       square.className = `square ${(row + col) % 2 === 0 ? "light" : "dark"}`;
       square.setAttribute("role", "gridcell");
       square.setAttribute("aria-label", `${squareName(row, col)}${board[row][col] ? ` ${board[row][col].color} ${board[row][col].type}` : ""}`);
 
       if (selected?.row === row && selected?.col === col) square.classList.add("selected");
-      if (lastMove && ((lastMove.fromRow === row && lastMove.fromCol === col) ||
+      if (gamePreferences.highlightLastMove && lastMove && ((lastMove.fromRow === row && lastMove.fromCol === col) ||
                        (lastMove.toRow === row && lastMove.toCol === col))) square.classList.add("last-move");
 
-      const move = legalMoves.find(candidate => candidate.row === row && candidate.col === col);
+      const move = legalMoves.find(candidate => candidate.row === row && candidate.inputCol === col);
       if (move && gamePreferences.showLegal) {
         square.classList.add("legal");
-        if (board[row][col] || move.enPassant) square.classList.add("capture");
+        if (move.castle) square.classList.add("castle-target");
+        else if (board[row][col] || move.enPassant) square.classList.add("capture");
       }
 
       if (board[row][col]?.type === "king" &&
@@ -541,33 +886,12 @@ function render() {
       }
 
       const piece = board[row][col];
-      if (gamePreferences.showCoordinates && (col === 0 || row === 7)) {
-        if (col === 0) {
-          const rank = document.createElement("span");
-          rank.className = "coordinate rank";
-          rank.setAttribute("aria-hidden", "true");
-          rank.textContent = String(8 - row);
-          square.appendChild(rank);
-        }
-        if (row === 7) {
-          const file = document.createElement("span");
-          file.className = "coordinate file";
-          file.setAttribute("aria-hidden", "true");
-          file.textContent = files[col];
-          square.appendChild(file);
-        }
-      }
-      if (piece) {
-        const pieceElement = document.createElement("span");
-        pieceElement.className = `piece ${piece.color}`;
-        pieceElement.setAttribute("aria-hidden", "true");
-        pieceElement.textContent = symbols[piece.color][piece.type];
-        square.appendChild(pieceElement);
-      }
+      addSquareContents(square, piece, row, col, gamePreferences);
 
-      square.addEventListener("click", () => {
+      square.addEventListener("click", event => {
+        if (event.detail !== 0 && (suppressBoardClick || gamePreferences.moveMethod === "drag")) return;
         prepareMoveSound();
-        runAuthorized(() => handleSquareClick(row, col));
+        runAuthorized(() => handleSquareClick(row, col, event.altKey));
       });
       boardElement.appendChild(square);
     }
@@ -585,8 +909,15 @@ function renderStatus() {
   blackName.textContent = gameMode.value === "stockfish" ? "Stockfish (Black)" : "Black";
   blackStatus.textContent = turn === "black" ? (gameMode.value === "stockfish" ? "Thinking" : "Your turn") : "Waiting";
   whiteStatus.textContent = turn === "white" ? "Your turn" : "Waiting";
+  document.getElementById("resign-game").disabled = gameOver || promotionPending;
+  document.getElementById("agree-draw").disabled = gameOver || promotionPending;
+  document.getElementById("agree-draw").hidden = gameMode.value !== "local";
 
-  if (gameOver) {
+  if (manualResult) {
+    turnLabel.textContent = manualResult.type === "draw" ? "Draw" : "Resigned";
+    gameStatus.textContent = manualResult.winner
+      ? `${manualResult.winner[0].toUpperCase()}${manualResult.winner.slice(1)} wins by resignation` : "Draw by agreement";
+  } else if (gameOver) {
     if (inCheck) {
       const winner = opponent(turn);
       turnLabel.textContent = "Checkmate";
@@ -679,17 +1010,31 @@ function renderMoves() {
   history.forEach((snapshot, index) => {
     if (index % 2 === 0) {
       const item = document.createElement("li");
-      item.textContent = `${index / 2 + 1}. ${snapshot.notation || ""}`;
+      item.textContent = moveDescription(snapshot);
       const blackMove = history[index + 1];
-      if (blackMove) item.append(document.createTextNode(`  ${blackMove.notation || ""}`));
+      if (blackMove) item.append(document.createTextNode(`  ${moveDescription(blackMove)}`));
       moveListElement.appendChild(item);
     }
   });
   moveListElement.scrollTop = moveListElement.scrollHeight;
 }
 
+function moveDescription(snapshot) {
+  let notation = snapshot.notation || "";
+  if (gamePreferences.showPieceIcons && snapshot.movedPiece) {
+    const { type, color } = snapshot.movedPiece;
+    notation = `${symbols[color][type]} ${type === "pawn" ? notation : notation.slice(1)}`;
+  }
+  if (!gamePreferences.showTimestamps) return notation;
+  const seconds = Math.floor(snapshot.elapsedMs / 1000);
+  return `${notation} (${Math.floor(seconds / 60)}m ${seconds % 60}s)`;
+}
+
 document.getElementById("new-game").addEventListener("click", () => runAuthorized(resetGame));
 document.getElementById("undo").addEventListener("click", () => runAuthorized(undoMove));
+document.getElementById("focus-exit").addEventListener("click", () => setFocusMode(false));
+document.getElementById("resign-game").addEventListener("click", () => runAuthorized(resignGame));
+document.getElementById("agree-draw").addEventListener("click", () => runAuthorized(agreeDraw));
 gameMode.addEventListener("change", () => runAuthorized(resetGame));
 retryEngine.addEventListener("click", () => runAuthorized(requestEngineMove));
 

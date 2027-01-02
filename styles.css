@@ -21,6 +21,50 @@ body {
   background: #f7fafc;
 }
 
+.focus-mode main > section:not(#play), .focus-mode > footer {
+  display: none;
+}
+
+.focus-mode #play {
+  min-height: calc(100vh - 80px);
+  padding-top: 16px;
+}
+
+.game-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.inside-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+
+.inside-links a {
+  text-decoration: none;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.game-panel[data-orientation=black] {
+  display: flex;
+  flex-direction: column;
+}
+.game-panel[data-orientation=black] .player-white {
+  order: 1;
+  margin: 0 0 10px;
+}
+.game-panel[data-orientation=black] .board-wrap {
+  order: 2;
+}
+.game-panel[data-orientation=black] .player-black {
+  order: 3;
+  margin: 10px 0 0;
+}
+
 .app-shell {
   width: min(1120px, 100% - 32px);
   min-height: 0;
@@ -87,8 +131,95 @@ h1 {
 }
 
 .board-wrap {
+  position: relative;
   width: 100%;
   filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.28));
+}
+
+.board-wrap[data-background=mist], .board-wrap[data-background=midnight] {
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.board-wrap[data-background=mist] {
+  background: linear-gradient(135deg, #edf7ef, #d9eaf4);
+}
+
+.board-wrap[data-background=midnight] {
+  background: #123a5e;
+}
+
+.board-wrap[data-background=midnight] .outside-coordinates {
+  color: #fff;
+}
+
+.chessboard[data-special-theme=stockfish] {
+  border-color: #b38326;
+}
+
+.board-effects {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 7;
+  border-radius: 12px;
+}
+
+.confetti {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 13px;
+  background: #b38326;
+}
+
+.confetti[data-color="1"] {
+  background: #7499b4;
+}
+
+.confetti[data-color="2"] {
+  background: #fff;
+}
+
+.confetti[data-color="3"] {
+  background: #749574;
+}
+
+.board-wrap[data-coordinates=outside] {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-rows: auto 20px;
+}
+.board-wrap[data-coordinates=outside] .chessboard {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.outside-coordinates {
+  display: grid;
+  color: #173f60;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.outside-coordinates span {
+  display: grid;
+  place-items: center;
+}
+
+.outside-coordinates.ranks {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  padding: 8px 0;
+}
+
+.outside-coordinates.files {
+  grid-column: 2;
+  grid-row: 2;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding: 0 8px;
 }
 
 .chessboard {
@@ -96,6 +227,7 @@ h1 {
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   overflow: hidden;
   border: 8px solid #173f60;
   border-radius: 10px;
@@ -105,6 +237,8 @@ h1 {
 
 .square {
   position: relative;
+  min-width: 0;
+  min-height: 0;
   display: grid;
   place-items: center;
   border: 0;
@@ -130,6 +264,43 @@ h1 {
   --dark-square: #ba9156;
 }
 
+.chessboard[data-theme=blue] {
+  --light-square: #f6f5e9;
+  --dark-square: #7499b4;
+}
+
+.chessboard[data-move-method=both], .chessboard[data-move-method=drag] {
+  touch-action: none;
+}
+
+.square.dragging {
+  z-index: 6;
+  cursor: grabbing;
+}
+
+.square:focus-visible {
+  outline: 3px solid #123a5e;
+  outline-offset: -3px;
+  z-index: 5;
+}
+
+.chessboard[data-piece-style=outline] .piece {
+  color: transparent;
+  -webkit-text-stroke: 2px #20221f;
+  text-shadow: none;
+}
+
+.chessboard[data-piece-style=outline] .piece.white {
+  -webkit-text-stroke-color: #fff;
+  filter: drop-shadow(0 1px 1px #20221f);
+}
+
+.chessboard[data-piece-style=letters] .piece {
+  font-family: system-ui, sans-serif;
+  font-size: clamp(1rem, 4vw, 2.5rem);
+  font-weight: 800;
+}
+
 .coordinate {
   position: absolute;
   z-index: 4;
@@ -152,6 +323,10 @@ h1 {
 
 .square.selected {
   box-shadow: inset 0 0 0 5px rgba(212, 170, 103, 0.95);
+}
+
+.square.castle-target {
+  box-shadow: inset 0 0 0 3px #b38326;
 }
 
 .square.last-move::after {
@@ -182,14 +357,303 @@ h1 {
   border: 5px solid rgba(18, 58, 94, 0.5);
 }
 
-.settings-section {
-  border-top: 1px solid #d5e0e8;
+.account-dialog.settings-dialog {
+  width: min(900px, 100% - 32px);
+}
+
+.settings-dialog .dialog-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-dialog .close-dialog {
+  flex-shrink: 0;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 28px;
   margin-top: 24px;
-  padding-top: 18px;
+}
+
+.settings-sidebar {
+  padding-right: 20px;
+  border-right: 1px solid #d5e0e8;
+}
+
+.settings-search {
+  display: grid;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.settings-search input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #aebfca;
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+}
+
+.settings-sidebar nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.settings-sidebar nav button {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #123a5e;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.settings-sidebar nav button:hover {
+  background: #edf4f9;
+}
+.settings-sidebar nav button[aria-current=true] {
+  border-color: #c8d9e5;
+  background: #edf4f9;
+  box-shadow: inset 3px 0 #b38326;
+  font-weight: 700;
+}
+
+.settings-sidebar button:focus-visible, .settings-search input:focus-visible {
+  outline: 2px solid #174e78;
+  outline-offset: 2px;
+}
+
+.settings-content {
+  min-width: 0;
+}
+
+.settings-content > .form-message {
+  margin: 0 0 16px;
+}
+
+.settings-content > .form-message:empty {
+  display: none;
+}
+
+.settings-section {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-section h3 {
+  margin: 0;
+  font: 1.5rem Georgia, serif;
+}
+
+.settings-section p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.settings-section select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #aebfca;
+  border-radius: 6px;
+  color: #123a5e;
+  background: #fff;
+  font: inherit;
+}
+
+.settings-section fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #d5e0e8;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+#settings-social button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#settings-social textarea {
+  min-width: 0;
+  max-width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+
+.coach-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 12px;
+}
+
+.coach-gallery figure {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #aebfca;
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.coach-gallery img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+
+.coach-gallery figcaption {
+  padding: 12px;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.notification-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.notification-table th, .notification-table td {
+  padding: 8px 2px;
+  font-size: 0.75rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.notification-table th:first-child {
+  width: 40%;
+}
+
+.notification-table th:not(:first-child), .notification-table td {
+  text-align: center;
+}
+
+.notification-title, .notification-description {
+  display: block;
+}
+
+.notification-description {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.settings-board-preview {
+  max-width: 360px;
+  filter: none;
+}
+
+.settings-board-preview .piece {
+  font-size: clamp(1rem, 4vw, 2.3rem);
+}
+
+.settings-board-preview .coordinate {
+  font-size: 0.55rem;
+}
+
+.settings-board-preview .square {
+  cursor: default;
+}
+
+.settings-board-preview .chessboard[data-piece-style=letters] .piece {
+  font-size: clamp(0.75rem, 3vw, 1.4rem);
+}
+
+.board-look-menu {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.board-look-menu button {
+  padding: 9px 4px;
+  border: 1px solid #c8d9e5;
+  border-radius: 6px;
+  color: #123a5e;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.board-look-menu button[aria-current=true] {
+  background: #edf4f9;
+  border-bottom: 3px solid #b38326;
+  font-weight: 700;
+}
+
+.board-look-menu button:focus-visible {
+  outline: 2px solid #123a5e;
+  outline-offset: 2px;
+}
+
+.settings-look-panel {
+  display: grid;
+  gap: 14px;
 }
 
 .settings-section form {
   margin: 22px 0;
+}
+
+.profile-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.profile-preview img {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #edf4f9;
+}
+
+.profile-preview > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-actions button {
+  min-width: 0;
+}
+
+#profile-form input, #profile-form textarea, #profile-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#profile-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #aebfca;
+  border-radius: 6px;
+  color: #123a5e;
+  font: inherit;
 }
 
 .settings-section h4, #settings-form h3 {
@@ -379,6 +843,7 @@ h1 {
 #move-list {
   margin: 0;
   padding: 10px 14px 16px 42px;
+  list-style: decimal;
   overflow-y: auto;
   line-height: 1.9;
   font-variant-numeric: tabular-nums;
@@ -509,7 +974,7 @@ h1 {
   background: #fff;
   box-shadow: 0 15px 40px rgba(18, 58, 94, 0.16);
 }
-.site-menu a, .site-menu button {
+.site-menu a, .site-menu button, .site-menu summary {
   display: block;
   width: 100%;
   padding: 12px;
@@ -522,8 +987,15 @@ h1 {
   font: inherit;
   cursor: pointer;
 }
-.site-menu a:hover, .site-menu button:hover {
+.site-menu a:hover, .site-menu button:hover, .site-menu summary:hover {
   background: #edf4f9;
+}
+.site-menu summary {
+  display: list-item;
+  list-style-position: inside;
+}
+.site-menu details a {
+  padding-left: 28px;
 }
 
 [hidden] {
@@ -572,6 +1044,23 @@ h1 {
   max-height: 410px;
   object-fit: cover;
   border-radius: 24px;
+}
+
+.hero-preview {
+  margin: 0;
+  min-width: 0;
+}
+
+.hero-preview figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.hero-preview a {
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
 }
 
 .hero-actions {
@@ -756,6 +1245,119 @@ h1 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
+}
+
+#courses, #connect {
+  scroll-margin-top: 100px;
+}
+
+.connect-header {
+  flex-wrap: wrap;
+}
+
+.connect-group {
+  margin-bottom: 32px;
+}
+
+#connect h1 {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font: 2.6rem/1.1 Georgia, serif;
+}
+
+.connect-group > h2 {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font: 1.6rem Georgia, serif;
+}
+
+.connect-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+}
+
+#connect .connect-card h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 1.3rem Georgia, serif;
+}
+
+.connect-card p {
+  margin: 0;
+}
+
+.connect-card button {
+  justify-self: start;
+}
+
+.connect-card button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.course-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.course-categories button[aria-pressed=true] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.course-picker {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.course-picker legend {
+  margin-bottom: 12px;
+}
+
+.course-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 2px solid #aebfca;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--panel);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.course-card:has(input:checked) {
+  border-color: var(--ink);
+}
+
+.course-card:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.course-card span {
+  font-weight: 700;
+}
+
+.course-card img {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 160px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.guide-card[id] {
+  scroll-margin-top: 100px;
 }
 
 .guide-card {
@@ -1008,6 +1610,113 @@ th, td {
   font-size: 0.9rem;
 }
 
+.interface-preview {
+  padding: 20px;
+  border: 1px solid #aebfca;
+  border-radius: 12px;
+  color: #123653;
+  background: #f7fafc;
+}
+
+.interface-preview p {
+  color: inherit;
+}
+
+.interface-preview[data-mode=dark] {
+  color: #e7eff7;
+  background: #182d40;
+}
+
+body[data-site-background=mist], .interface-preview[data-site-background=mist] {
+  background: linear-gradient(135deg, #edf7ef, #d9eaf4);
+}
+
+body[data-site-background=chess], .interface-preview[data-site-background=chess] {
+  background-color: #f7fafc;
+  background-image: linear-gradient(rgba(247, 250, 252, 0.92), rgba(247, 250, 252, 0.92)), url("assets/chess-board.png");
+  background-size: auto, 360px;
+}
+
+body.dark-mode {
+  color-scheme: dark;
+  --ink: #e7eff7;
+  --muted: #b9c8d6;
+  --panel: #182d40;
+  --panel-2: #213b51;
+  --accent: #efc482;
+  color: var(--ink);
+  background-color: #0d1b29;
+}
+body.dark-mode .hero {
+  background: linear-gradient(110deg, #182d40 30%, #213b51);
+}
+body.dark-mode .mission {
+  background: var(--panel-2);
+}
+body.dark-mode .status-card, body.dark-mode .moves-card, body.dark-mode .mode-card, body.dark-mode .player.active, body.dark-mode .site-menu, body.dark-mode .menu-toggle,
+body.dark-mode .way-card, body.dark-mode .piece-card, body.dark-mode .guide-card, body.dark-mode .membership-card, body.dark-mode .account-dialog, body.dark-mode .play-gate {
+  background: var(--panel);
+  border-color: #3a556b;
+}
+body.dark-mode .brand, body.dark-mode .hero h1, body.dark-mode .topbar h2, body.dark-mode .way-card-copy h3, body.dark-mode .way-card-copy a, body.dark-mode .piece-card h3,
+body.dark-mode .section-heading h2, body.dark-mode .mission h2, body.dark-mode .guide-card h3, body.dark-mode .membership-card h3, body.dark-mode .play-gate h2,
+body.dark-mode .hero-actions > a:not(.primary-button), body.dark-mode .site-menu a, body.dark-mode .site-menu button, body.dark-mode .site-menu summary,
+body.dark-mode .account-tabs button, body.dark-mode .text-button, body.dark-mode .close-dialog {
+  color: var(--ink);
+}
+body.dark-mode .piece-card p, body.dark-mode .guide-card p, body.dark-mode .mission-copy > p:not(.eyebrow) {
+  color: var(--muted);
+}
+body.dark-mode .brand b, body.dark-mode .hero h1 em {
+  color: var(--accent);
+}
+body.dark-mode .menu-toggle span {
+  background: var(--ink);
+}
+body.dark-mode .auth-form input, body.dark-mode .auth-form textarea, body.dark-mode .settings-search input, body.dark-mode .settings-section select, body.dark-mode .board-look-menu button {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: #3a556b;
+}
+body.dark-mode .settings-sidebar nav button {
+  color: var(--ink);
+}
+body.dark-mode .settings-sidebar nav button:hover, body.dark-mode .settings-sidebar nav button[aria-current=true],
+body.dark-mode .site-menu a:hover, body.dark-mode .site-menu button:hover, body.dark-mode .site-menu summary:hover, body.dark-mode .board-look-menu button[aria-current=true],
+body.dark-mode .secondary-button:hover, body.dark-mode .icon-button:hover {
+  background: var(--panel-2);
+  border-color: #6b8aa2;
+}
+body.dark-mode .form-message {
+  color: var(--accent);
+}
+body.dark-mode .settings-sidebar, body.dark-mode .settings-section fieldset, body.dark-mode .moves-heading, body.dark-mode .site-header {
+  border-color: #3a556b;
+}
+body.dark-mode .guide-picture, body.dark-mode .profile-preview img {
+  background: var(--panel-2);
+}
+body.dark-mode #profile-form textarea {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: #3a556b;
+}
+body.dark-mode .outside-coordinates {
+  color: var(--ink);
+}
+body.dark-mode .board-wrap[data-background=mist] .outside-coordinates {
+  color: #173f60;
+}
+
+body.dark-mode[data-site-background=mist], .interface-preview[data-mode=dark][data-site-background=mist] {
+  background: linear-gradient(135deg, #182d40, #213b51);
+}
+
+body.dark-mode[data-site-background=chess], .interface-preview[data-mode=dark][data-site-background=chess] {
+  background-color: #0d1b29;
+  background-image: linear-gradient(rgba(13, 27, 41, 0.92), rgba(13, 27, 41, 0.92)), url("assets/chess-board.png");
+}
+
 @media (max-width: 900px) {
   .app-shell {
     width: min(720px, 100% - 24px);
@@ -1036,6 +1745,26 @@ th, td {
   }
 }
 @media (max-width: 560px) {
+  .settings-dialog {
+    padding: 20px;
+  }
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .settings-sidebar {
+    padding-right: 0;
+    padding-bottom: 16px;
+    border-right: 0;
+    border-bottom: 1px solid #d5e0e8;
+  }
+  .settings-sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-sidebar nav button {
+    font-size: 0.85rem;
+    padding: 9px;
+  }
   .app-shell {
     width: calc(100% - 16px);
     padding: 8px 0;
@@ -1046,6 +1775,12 @@ th, td {
   .chessboard {
     border-width: 4px;
     border-radius: 6px;
+  }
+  .outside-coordinates.ranks {
+    padding: 4px 0;
+  }
+  .outside-coordinates.files {
+    padding: 0 4px;
   }
   .player {
     height: 48px;
@@ -1108,6 +1843,12 @@ th, td {
   }
 }
 @media (max-width: 300px) {
+  .board-look-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-sidebar nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .brand > span {
     display: none;
   }

@@ -107,6 +107,63 @@ test('registration, strong hashes, login, identity, revocation, and admin permis
   }
 });
 
+test('private profiles persist per account without public access or changing account credentials', async (t) => {
+  const { request, db } = await fixture(t);
+  assert.equal((await request('/api/profile')).status, 401);
+  const player = await request('/api/auth/register', { email: 'profile@example.test', password });
+  const other = await request('/api/auth/register', { email: 'other-profile@example.test', password });
+  const initial = await request('/api/profile', undefined, player.cookie);
+  assert.equal(initial.status, 200);
+  assert.equal(initial.data.userId, player.data.user.id);
+  assert.equal(initial.data.profile.username, '');
+  assert.equal(initial.data.profile.timeZone, 'UTC');
+  assert.equal(initial.data.profile.joinedAt, db.prepare('SELECT created_at FROM users WHERE id=?').get(player.data.user.id).created_at);
+  assert.equal(initial.data.options.countries.length, 249);
+  assert.ok(initial.data.options.timeZones.includes('UTC'));
+  const { joinedAt, ...blank } = initial.data.profile;
+  const profile = { ...blank, username: ' test_player ', firstName: 'Test', country: 'US',
+    timeZone: 'America/Los_Angeles', avatar: 'board', flair: 'knight', aboutMe: 'Chess\npractice' };
+  assert.equal((await request('/api/profile', profile)).status, 401);
+  assert.equal((await request('/api/profile', profile, player.cookie, { Origin: 'https://example.test' })).status, 403);
+  assert.equal((await request('/api/profile', { ...profile, userId: other.data.user.id }, player.cookie)).status, 400);
+  const saved = await request('/api/profile', profile, player.cookie);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.data.profile, { ...profile, username: 'test_player', joinedAt });
+  assert.deepEqual((await request('/api/profile', undefined, player.cookie)).data.profile, saved.data.profile);
+  assert.equal((await request('/api/profile', undefined, other.cookie)).data.profile.username, '');
+  assert.equal((await request(`/api/profile?userId=${other.data.user.id}`, undefined, player.cookie)).data.userId, player.data.user.id);
+  assert.equal((await request(`/api/profile/${player.data.user.id}`)).status, 404);
+  assert.deepEqual((await request('/api/auth/me', undefined, player.cookie)).data, player.data);
+  assert.equal((await request('/api/settings', undefined, player.cookie)).data.settings.boardTheme, 'blue');
+  await request('/api/auth/logout', {}, player.cookie);
+  assert.equal((await request('/api/profile', undefined, player.cookie)).status, 401);
+});
+
+test('profile validation enforces text limits and original choices without overwriting saved data', async (t) => {
+  const { request } = await fixture(t);
+  const player = await request('/api/auth/register', { email: 'profile-limits@example.test', password });
+  const { joinedAt, ...defaults } = (await request('/api/profile', undefined, player.cookie)).data.profile;
+  const profile = { ...defaults, username: 'a'.repeat(30), firstName: 'n'.repeat(50),
+    lastName: 'n'.repeat(50), location: 'x'.repeat(100), aboutMe: 'x'.repeat(1000) };
+  assert.equal((await request('/api/profile', profile, player.cookie)).status, 200);
+  for (const change of [
+    { username: 'aa' }, { username: 'a'.repeat(31) }, { firstName: 'n'.repeat(51) },
+    { lastName: 'n'.repeat(51) }, { location: 'x'.repeat(101) }, { aboutMe: 'x'.repeat(1001) },
+    { firstName: 'bad\nname' }, { aboutMe: 'bad\u0000text' }, { country: 'ZZ' },
+    { timeZone: 'Moon/Base' }, { avatar: 'https://example.test/avatar.png' },
+    { flair: 'diamond' }, { country: null }, { role: 'admin' }
+  ]) {
+    const response = await request('/api/profile', { ...profile, ...change }, player.cookie);
+    assert.equal(response.status, 400, JSON.stringify(change));
+    assert.equal(typeof response.data.error, 'string');
+  }
+  assert.deepEqual((await request('/api/profile', undefined, player.cookie)).data.profile, { ...profile, joinedAt });
+  const cleared = await request('/api/profile', { ...defaults, aboutMe: '<b>Plain text</b>\nSecond line' }, player.cookie);
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.data.profile.avatar, '');
+  assert.equal(cleared.data.profile.aboutMe, '<b>Plain text</b>\nSecond line');
+});
+
 test('membership checkout requires an account and configured Sandbox plan', async (t) => {
   const { request } = await fixture(t);
   assert.equal((await request('/api/membership')).status, 401);
@@ -196,16 +253,88 @@ test('player preferences are validated and isolated by account', async (t) => {
   const { request } = await fixture(t);
   const one = await request('/api/auth/register', { email: 'settings-one@example.com', password });
   const two = await request('/api/auth/register', { email: 'settings-two@example.com', password });
-  const defaults = { boardTheme: 'blue', showLegal: true, showCoordinates: false, sound: false };
+  const defaults = { boardTheme: 'blue', showLegal: true, showCoordinates: false, sound: false,
+    pieceStyle: 'classic', coordinatePosition: 'inside', highlightLastMove: true, moveMethod: 'both',
+    backgroundTheme: 'none', pieceAnimation: 'medium', winCelebration: 'none',
+    resultAnimations: false, specialThemes: false, soundTheme: 'default',
+    autoQueen: false, confirmResignOrDraw: true, confirmMove: false, focusMode: false,
+    whiteOnBottom: true, castlingMethod: 'normal', showTimestamps: false,
+    darkMode: false, showPieceIcons: false, siteBackground: 'none' };
   assert.equal((await request('/api/settings')).status, 401);
   assert.deepEqual((await request('/api/settings', undefined, one.cookie)).data.settings, defaults);
-  const changed = { boardTheme: 'green', showLegal: false, showCoordinates: true, sound: true };
+  const changed = { boardTheme: 'green', showLegal: false, showCoordinates: true, sound: true,
+    pieceStyle: 'letters', coordinatePosition: 'outside', highlightLastMove: false, moveMethod: 'drag',
+    backgroundTheme: 'midnight', pieceAnimation: 'playful', winCelebration: 'confetti',
+    resultAnimations: true, specialThemes: true, soundTheme: 'metal',
+    autoQueen: true, confirmResignOrDraw: false, confirmMove: true, focusMode: true,
+    whiteOnBottom: false, castlingMethod: 'legacy', showTimestamps: true,
+    darkMode: true, showPieceIcons: true, siteBackground: 'chess' };
   assert.equal((await request('/api/settings', { userId: two.data.user.id, ...changed }, one.cookie)).status, 400);
   assert.equal((await request('/api/settings', { userId: one.data.user.id, ...changed, sound: 'yes' }, one.cookie)).status, 400);
+  for (const invalid of [{ pieceStyle: 'invalid' }, { coordinatePosition: 'invalid' }, { highlightLastMove: 'yes' }, { moveMethod: 'invalid' },
+    { backgroundTheme: 'invalid' }, { pieceAnimation: 'invalid' }, { winCelebration: 'invalid' },
+    { resultAnimations: 'yes' }, { specialThemes: 'yes' }, { soundTheme: 'invalid' },
+    { autoQueen: 'yes' }, { confirmResignOrDraw: 'yes' }, { confirmMove: 'yes' }, { focusMode: 'yes' },
+    { whiteOnBottom: 'yes' }, { castlingMethod: 'invalid' }, { showTimestamps: 'yes' },
+    { darkMode: 'yes' }, { showPieceIcons: 'yes' }, { siteBackground: 'invalid' }, { extra: true }]) {
+    assert.equal((await request('/api/settings', { userId: one.data.user.id, ...changed, ...invalid }, one.cookie)).status, 400);
+  }
   assert.equal((await request('/api/settings', { userId: one.data.user.id, ...changed }, one.cookie)).status, 200);
   const secondSession = await request('/api/auth/login', { email: 'settings-one@example.com', password });
   assert.deepEqual((await request('/api/settings', undefined, secondSession.cookie)).data.settings, changed);
   assert.deepEqual((await request('/api/settings', undefined, two.cookie)).data.settings, defaults);
+  const legacy = { userId: one.data.user.id, boardTheme: 'gold', showLegal: true, showCoordinates: false, sound: false };
+  assert.equal((await request('/api/settings', legacy, one.cookie)).status, 200);
+  assert.deepEqual((await request('/api/settings', undefined, one.cookie)).data.settings,
+    { ...changed, boardTheme: 'gold', showLegal: true, showCoordinates: false, sound: false });
+});
+
+test('old player settings migrate without losing saved preferences', t => {
+  const directory = path.join(root, 'server', `test-data-${randomUUID()}`);
+  const filename = path.join(directory, 'accounts.sqlite');
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  let db = openDatabase(filename);
+  db.exec(`
+    INSERT INTO users VALUES ('legacy', 'legacy@example.test', 'unused', 'user', '2027-01-01');
+    DROP TABLE player_settings;
+    CREATE TABLE player_settings (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      board_theme TEXT NOT NULL, show_legal INTEGER NOT NULL,
+      show_coordinates INTEGER NOT NULL, sound INTEGER NOT NULL
+    );
+    INSERT INTO player_settings VALUES ('legacy', 'green', 0, 1, 1);
+  `);
+  db.close();
+  db = openDatabase(filename);
+  const saved = db.prepare("SELECT * FROM player_settings WHERE user_id = 'legacy'").get();
+  assert.equal(saved.board_theme, 'green');
+  assert.equal(saved.show_legal, 0);
+  assert.equal(saved.show_coordinates, 1);
+  assert.equal(saved.sound, 1);
+  assert.equal(saved.piece_style, 'classic');
+  assert.equal(saved.coordinate_position, 'inside');
+  assert.equal(saved.highlight_last_move, 1);
+  assert.equal(saved.move_method, 'both');
+  assert.equal(saved.background_theme, 'none');
+  assert.equal(saved.piece_animation, 'medium');
+  assert.equal(saved.win_celebration, 'none');
+  assert.equal(saved.result_animations, 0);
+  assert.equal(saved.special_themes, 0);
+  assert.equal(saved.sound_theme, 'default');
+  assert.equal(saved.auto_queen, 0);
+  assert.equal(saved.confirm_resign_or_draw, 1);
+  assert.equal(saved.confirm_move, 0);
+  assert.equal(saved.focus_mode, 0);
+  assert.equal(saved.white_on_bottom, 1);
+  assert.equal(saved.dark_mode, 0);
+  assert.equal(saved.show_piece_icons, 0);
+  assert.equal(saved.site_background, 'none');
+  assert.equal(saved.castling_method, 'normal');
+  assert.equal(saved.show_timestamps, 0);
+  db.close();
+  db = openDatabase(filename);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM player_settings").get().count, 1);
+  db.close();
 });
 
 test('email confirmation and direct password changes protect and revoke account sessions', async (t) => {
@@ -265,7 +394,7 @@ test('CSRF, JSON validation, authentication throttling, and static source isolat
   await request('/api/auth/login', { email: body.email, password: 'wrong' });
   await request('/api/auth/login', { email: body.email, password: 'wrong' });
   assert.equal((await request('/api/auth/login', { email: body.email, password })).status, 429);
-  for (const route of ['/', '/index.html', '/styles.css', '/frontend.js',
+  for (const route of ['/', '/index.html', '/connect', '/connect.html', '/connect.js', '/styles.css', '/frontend.js',
     '/vendor/stockfish/COPYING.txt']) {
     const response = await request(route);
     assert.equal(response.status, 200, route);
@@ -274,9 +403,9 @@ test('CSRF, JSON validation, authentication throttling, and static source isolat
     assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
     assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp');
   }
-  for (const route of ['/app.js', '/vendor/stockfish%2fstockfish-19-lite-single.js', '/vendor/stockfish/stockfish-19-lite-single.js',
+  for (const route of ['/app.js', '/vendor/stockfish/stockfish-19-lite-single.js',
     '/vendor/stockfish/stockfish-19-lite-single.wasm']) {
-    assert.equal((await request(route)).status, 401, route);
+    assert.equal((await request(route)).status, 200, route);
     const response = await request(route, undefined, registered.cookie);
     assert.equal(response.status, 200, route);
     assert.match(response.headers.get('cache-control'), /no-store/);
@@ -321,7 +450,7 @@ test('chess API validates UCI payloads and propagates explicit worker failures',
     if (moves.length) throw Object.assign(new Error('private trace'), { status: 422 });
     return position;
   } });
-  assert.equal((await request('/api/chess/position', { moves: [] })).status, 401);
+  assert.deepEqual((await request('/api/chess/position', { moves: [] })).data, position);
   const registered = await request('/api/auth/register', { email: 'chess@example.com', password });
   assert.deepEqual((await request('/api/chess/position', { moves: [] }, registered.cookie)).data, position);
   assert.equal((await request('/api/chess/position', { moves: ['e2e4'] }, registered.cookie)).status, 422);
@@ -329,10 +458,21 @@ test('chess API validates UCI payloads and propagates explicit worker failures',
     assert.equal((await request('/api/chess/position', { moves }, registered.cookie)).status, 400);
   }
   await request('/api/auth/logout', {}, registered.cookie);
-  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 401);
-  assert.equal((await request('/app.js', undefined, registered.cookie)).status, 401);
-  assert.equal((await request('/vendor/stockfish/stockfish-19-lite-single.wasm', undefined, registered.cookie)).status, 401);
-  assert.equal(calls, 2);
+  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 200);
+  assert.equal((await request('/app.js', undefined, registered.cookie)).status, 200);
+  assert.equal((await request('/vendor/stockfish/stockfish-19-lite-single.wasm', undefined, registered.cookie)).status, 200);
+  assert.equal(calls, 4);
+});
+
+test('guest chess requests retain origin checks and per-IP throttling', async (t) => {
+  const { request } = await fixture(t, {
+    rateLimitMax: { chess: 1 }, runChess: async () => ({ status: 'in_progress' })
+  });
+  assert.equal((await request('/api/chess/position', { moves: [] }, null, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await request('/api/chess/position', { moves: [] })).status, 200);
+  assert.equal((await request('/api/chess/position', { moves: [] })).status, 429);
+  assert.equal((await request('/api/settings')).status, 401);
+  assert.equal((await request('/api/profile')).status, 401);
 });
 
 test('Python bridge spawns once, uses configured executable, sends JSON and bounds failures', async (t) => {

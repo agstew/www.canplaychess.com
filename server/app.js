@@ -18,6 +18,66 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
 const publicUser = (row) => ({ id: row.id, email: row.email, role: row.role });
 const forgotMessage = 'If an account exists, a password reset email has been sent.';
 const cookieName = 'cpcc_session';
+const profileCountryCodes = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ
+CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR
+GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP
+KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ
+NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ
+TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(/\s+/);
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const profileOptions = {
+  countries: profileCountryCodes.map(code => ({ code, label: regionNames.of(code) }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'en')),
+  timeZones: ['UTC', ...Intl.supportedValuesOf('timeZone')],
+  avatars: [
+    { key: '', label: 'No avatar', src: '' },
+    { key: 'board', label: 'Chessboard', src: '/assets/chess-board.png' },
+    { key: 'knight', label: 'Opening knight', src: '/assets/opening.svg' },
+    { key: 'tactics', label: 'Chess tactics', src: '/assets/tactics.svg' },
+    { key: 'endgame', label: 'Endgame', src: '/assets/endgame.svg' },
+    { key: 'together', label: 'Play together', src: '/assets/play-together.png' }
+  ],
+  flairs: [
+    { key: '', label: 'No flair' }, { key: 'pawn', label: 'Pawn' },
+    { key: 'knight', label: 'Knight' }, { key: 'rook', label: 'Rook' }
+  ]
+};
+const profileFields = ['username', 'firstName', 'lastName', 'location', 'country', 'timeZone', 'aboutMe', 'avatar', 'flair'];
+
+function readProfile(db, user) {
+  const row = db.prepare('SELECT * FROM player_profiles WHERE user_id = ?').get(user.id);
+  return {
+    username: row?.username ?? '', firstName: row?.first_name ?? '', lastName: row?.last_name ?? '',
+    location: row?.location ?? '', country: row?.country ?? '', timeZone: row?.time_zone ?? 'UTC',
+    aboutMe: row?.about_me ?? '', avatar: row?.avatar ?? '', flair: row?.flair ?? '',
+    joinedAt: user.created_at
+  };
+}
+const defaultSettings = {
+  boardTheme: 'blue', showLegal: true, showCoordinates: false, sound: false,
+  pieceStyle: 'classic', coordinatePosition: 'inside', highlightLastMove: true, moveMethod: 'both',
+  backgroundTheme: 'none', pieceAnimation: 'medium', winCelebration: 'none',
+  resultAnimations: false, specialThemes: false, soundTheme: 'default',
+  autoQueen: false, confirmResignOrDraw: true, confirmMove: false, focusMode: false,
+  whiteOnBottom: true, castlingMethod: 'normal', showTimestamps: false,
+  darkMode: false, showPieceIcons: false, siteBackground: 'none'
+};
+
+function readSettings(db, userId) {
+  const row = db.prepare('SELECT * FROM player_settings WHERE user_id = ?').get(userId);
+  return row ? {
+    boardTheme: row.board_theme, showLegal: Boolean(row.show_legal),
+    showCoordinates: Boolean(row.show_coordinates), sound: Boolean(row.sound),
+    pieceStyle: row.piece_style, coordinatePosition: row.coordinate_position,
+    highlightLastMove: Boolean(row.highlight_last_move), moveMethod: row.move_method,
+    backgroundTheme: row.background_theme, pieceAnimation: row.piece_animation, winCelebration: row.win_celebration,
+    resultAnimations: Boolean(row.result_animations), specialThemes: Boolean(row.special_themes), soundTheme: row.sound_theme,
+    autoQueen: Boolean(row.auto_queen), confirmResignOrDraw: Boolean(row.confirm_resign_or_draw),
+    confirmMove: Boolean(row.confirm_move), focusMode: Boolean(row.focus_mode),
+    whiteOnBottom: Boolean(row.white_on_bottom), castlingMethod: row.castling_method, showTimestamps: Boolean(row.show_timestamps),
+    darkMode: Boolean(row.dark_mode), showPieceIcons: Boolean(row.show_piece_icons), siteBackground: row.site_background
+  } : { ...defaultSettings };
+}
 
 function normalizeEmail(value) {
   if (typeof value !== 'string') return null;
@@ -235,27 +295,93 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     res.clearCookie(cookieName, cookieOptions);
     res.json({ message: 'Password reset. Please log in.' });
   });
+  app.get('/api/profile', authenticate, (req, res) => {
+    res.json({ userId: req.user.id, profile: readProfile(db, req.user), options: profileOptions });
+  });
+  app.post('/api/profile', authenticate, (req, res) => {
+    if (!exactBody(req.body, profileFields) || profileFields.some(key => typeof req.body[key] !== 'string')) {
+      return res.status(400).json({ error: 'Provide only the profile fields, as text.' });
+    }
+    const profile = Object.fromEntries(profileFields.map(key => [key, req.body[key].trim()]));
+    for (const [key, limit] of [['username', 30], ['firstName', 50], ['lastName', 50], ['location', 100], ['aboutMe', 1000]]) {
+      const controls = key === 'aboutMe' ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/ : /[\u0000-\u001f\u007f-\u009f]/;
+      if (profile[key].length > limit || controls.test(profile[key])) {
+        return res.status(400).json({ error: `${key} must be at most ${limit} characters and contain no unsupported control characters.` });
+      }
+    }
+    if (profile.username && !/^[a-zA-Z0-9_]{3,30}$/.test(profile.username)) {
+      return res.status(400).json({ error: 'Username must be 3–30 letters, numbers, or underscores, or left blank.' });
+    }
+    if ((profile.country && !profileCountryCodes.includes(profile.country)) ||
+        !profileOptions.timeZones.includes(profile.timeZone) ||
+        !profileOptions.avatars.some(option => option.key === profile.avatar) ||
+        !profileOptions.flairs.some(option => option.key === profile.flair)) {
+      return res.status(400).json({ error: 'Choose a listed country, timezone, avatar, and flair.' });
+    }
+    db.prepare(`INSERT INTO player_profiles
+      (user_id, username, first_name, last_name, location, country, time_zone, about_me, avatar, flair)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name,
+      last_name=excluded.last_name, location=excluded.location, country=excluded.country,
+      time_zone=excluded.time_zone, about_me=excluded.about_me, avatar=excluded.avatar, flair=excluded.flair`)
+      .run(req.user.id, ...profileFields.map(key => profile[key]));
+    res.json({ userId: req.user.id, profile: readProfile(db, req.user) });
+  });
   app.get('/api/settings', authenticate, (req, res) => {
-    const row = db.prepare('SELECT * FROM player_settings WHERE user_id = ?').get(req.user.id);
-    res.json({ userId: req.user.id, settings: row ? {
-      boardTheme: row.board_theme, showLegal: Boolean(row.show_legal),
-      showCoordinates: Boolean(row.show_coordinates), sound: Boolean(row.sound)
-    } : { boardTheme: 'blue', showLegal: true, showCoordinates: false, sound: false } });
+    res.json({ userId: req.user.id, settings: readSettings(db, req.user.id) });
   });
   app.post('/api/settings', authenticate, (req, res) => {
-    const settings = req.body;
-    if (!exactBody(settings, ['userId', 'boardTheme', 'showLegal', 'showCoordinates', 'sound']) ||
-        settings.userId !== req.user.id ||
-        !['blue', 'green', 'gold'].includes(settings.boardTheme) ||
-        !['showLegal', 'showCoordinates', 'sound'].every(key => typeof settings[key] === 'boolean')) {
+    const body = req.body;
+    const required = ['userId', 'boardTheme', 'showLegal', 'showCoordinates', 'sound'];
+    const choices = {
+      pieceStyle: ['classic', 'outline', 'letters'], coordinatePosition: ['inside', 'outside'],
+      moveMethod: ['both', 'click', 'drag'], backgroundTheme: ['none', 'mist', 'midnight'],
+      pieceAnimation: ['none', 'slow', 'medium', 'fast', 'natural', 'arcade', 'dynamic', 'playful'],
+      winCelebration: ['none', 'confetti'],
+      castlingMethod: ['normal', 'legacy'],
+      soundTheme: ['default', 'nature', 'metal', 'marble', 'space', 'beat', 'silly', 'lolz', 'newspaper', 'pebbles'],
+      siteBackground: ['none', 'mist', 'chess']
+    };
+    const flags = ['highlightLastMove', 'resultAnimations', 'specialThemes', 'autoQueen',
+      'confirmResignOrDraw', 'confirmMove', 'focusMode', 'whiteOnBottom', 'showTimestamps', 'darkMode', 'showPieceIcons'];
+    const optional = [...Object.keys(choices), ...flags];
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        !required.every(key => Object.hasOwn(body, key)) ||
+        !Object.keys(body).every(key => required.includes(key) || optional.includes(key)) ||
+        body.userId !== req.user.id ||
+        !['blue', 'green', 'gold'].includes(body.boardTheme) ||
+        !['showLegal', 'showCoordinates', 'sound'].every(key => typeof body[key] === 'boolean') ||
+        !Object.entries(choices).every(([key, values]) => !Object.hasOwn(body, key) || values.includes(body[key])) ||
+        !flags.every(key => !Object.hasOwn(body, key) || typeof body[key] === 'boolean')) {
       return res.status(400).json({ error: 'Provide valid player settings.' });
     }
-    db.prepare(`INSERT INTO player_settings VALUES (?, ?, ?, ?, ?)
+    const { userId, ...updates } = body;
+    const settings = { ...readSettings(db, userId), ...updates };
+    db.prepare(`INSERT INTO player_settings
+      (user_id, board_theme, show_legal, show_coordinates, sound, piece_style, coordinate_position, highlight_last_move, move_method,
+       background_theme, piece_animation, win_celebration, result_animations, special_themes, sound_theme,
+       auto_queen, confirm_resign_or_draw, confirm_move, focus_mode, white_on_bottom, castling_method, show_timestamps,
+       dark_mode, show_piece_icons, site_background)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET board_theme = excluded.board_theme,
-      show_legal = excluded.show_legal, show_coordinates = excluded.show_coordinates, sound = excluded.sound`)
-      .run(req.user.id, settings.boardTheme, Number(settings.showLegal), Number(settings.showCoordinates), Number(settings.sound));
-    const { userId, ...saved } = settings;
-    res.json({ userId, settings: saved });
+      show_legal = excluded.show_legal, show_coordinates = excluded.show_coordinates, sound = excluded.sound,
+      piece_style = excluded.piece_style, coordinate_position = excluded.coordinate_position,
+      highlight_last_move = excluded.highlight_last_move, move_method = excluded.move_method,
+      background_theme = excluded.background_theme, piece_animation = excluded.piece_animation,
+      win_celebration = excluded.win_celebration, result_animations = excluded.result_animations,
+      special_themes = excluded.special_themes, sound_theme = excluded.sound_theme,
+      auto_queen = excluded.auto_queen, confirm_resign_or_draw = excluded.confirm_resign_or_draw,
+      confirm_move = excluded.confirm_move, focus_mode = excluded.focus_mode, white_on_bottom = excluded.white_on_bottom,
+      castling_method = excluded.castling_method, show_timestamps = excluded.show_timestamps,
+      dark_mode = excluded.dark_mode, show_piece_icons = excluded.show_piece_icons, site_background = excluded.site_background`)
+      .run(userId, settings.boardTheme, Number(settings.showLegal), Number(settings.showCoordinates), Number(settings.sound),
+        settings.pieceStyle, settings.coordinatePosition, Number(settings.highlightLastMove), settings.moveMethod,
+        settings.backgroundTheme, settings.pieceAnimation, settings.winCelebration,
+        Number(settings.resultAnimations), Number(settings.specialThemes), settings.soundTheme,
+        Number(settings.autoQueen), Number(settings.confirmResignOrDraw), Number(settings.confirmMove), Number(settings.focusMode),
+        Number(settings.whiteOnBottom), settings.castlingMethod, Number(settings.showTimestamps),
+        Number(settings.darkMode), Number(settings.showPieceIcons), settings.siteBackground);
+    res.json({ userId, settings });
   });
   const accountLimiter = limiter(rateLimitMax.account ?? 10, 15 * 60000);
   const currentPasswordValid = password => typeof password === 'string' &&
@@ -382,7 +508,7 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     }
   });
   let activeChess = 0;
-  app.post('/api/chess/position', authenticate, limiter(rateLimitMax.chess ?? 60, 60000), async (req, res) => {
+  app.post('/api/chess/position', limiter(rateLimitMax.chess ?? 60, 60000), async (req, res) => {
     if (!exactBody(req.body, ['moves']) || !Array.isArray(req.body.moves) ||
         req.body.moves.length > 512 ||
         !req.body.moves.every((move) => typeof move === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) {
@@ -409,13 +535,14 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(config.root, req.path === '/admin.js' ? 'admin.js' : 'admin.html'));
   });
-  app.get('/app.js', (_req, res, next) => {
+  app.get('/app.js', (_req, res) => {
     res.set('Cache-Control', 'no-store');
-    next();
-  }, authenticate, (_req, res) => {
     res.sendFile(path.join(config.root, 'app.js'));
   });
-  for (const name of ['index.html', 'frontend.js', 'guide.js', 'styles.css']) {
+  app.get(['/connect', '/connect.html'], (_req, res) => {
+    res.sendFile(path.join(config.root, 'connect.html'));
+  });
+  for (const name of ['index.html', 'frontend.js', 'guide.js', 'connect.js', 'styles.css']) {
     app.get(name === 'index.html' ? ['/', '/index.html'] : `/${name}`, (_req, res) => {
       res.sendFile(path.join(config.root, name));
     });
@@ -423,6 +550,12 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
   app.get('/vendor/stockfish/COPYING.txt', (_req, res) => {
     res.sendFile(path.join(config.root, 'vendor/stockfish/COPYING.txt'));
   });
+  app.use('/vendor/stockfish', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  }, express.static(path.join(config.root, 'vendor/stockfish'), {
+    dotfiles: 'deny', index: false, redirect: false, fallthrough: true
+  }));
   app.use('/vendor', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();

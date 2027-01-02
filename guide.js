@@ -10,6 +10,8 @@ const guideSections = [
   },
   {
     title: "Meet the board",
+    id: "guide-board",
+    category: "openings",
     image: "assets/chess-board.png",
     paragraphs: [
       "A chessboard has sixty-four squares arranged in eight rows and eight columns. The light and dark squares alternate, and the board is placed so each player has a light square at the right-hand corner nearest them. The columns are called files and are labeled a through h. The rows are called ranks and are numbered one through eight.",
@@ -19,6 +21,8 @@ const guideSections = [
   },
   {
     title: "How the pieces move",
+    id: "guide-pieces",
+    category: "openings",
     image: "assets/pieces/knight.png",
     paragraphs: [
       "Each player starts with a king, a queen, two rooks, two bishops, two knights, and eight pawns. Rooks travel any number of clear squares along a rank or file. Bishops travel any number of clear squares diagonally. The queen combines the movement of a rook and a bishop, making her a powerful long-range piece. None of these pieces may pass through another piece.",
@@ -28,6 +32,8 @@ const guideSections = [
   },
   {
     title: "Check, checkmate, and draws",
+    id: "guide-checkmate",
+    category: "tactics",
     image: "assets/pieces/king.png",
     paragraphs: [
       "A king is in check when an opposing piece attacks its square. The player in check must respond immediately. Depending on the position, the king may move to safety, the attacking piece may be captured, or another piece may block the attack. A knight’s attack cannot be blocked because the knight jumps rather than traveling along a line.",
@@ -37,6 +43,8 @@ const guideSections = [
   },
   {
     title: "Special moves to remember",
+    id: "guide-special-moves",
+    category: "openings",
     image: "assets/pieces/rook.png",
     paragraphs: [
       "Castling is a special move involving the king and a rook. The king moves two squares toward the rook, and that rook moves to the square the king crossed. Castling is allowed only if the king and the chosen rook have not previously moved, the squares between them are empty, and the king is not in check, does not cross an attacked square, and does not finish in check.",
@@ -46,6 +54,8 @@ const guideSections = [
   },
   {
     title: "Your first opening ideas",
+    id: "guide-openings",
+    category: "openings",
     image: "assets/opening.png",
     paragraphs: [
       "The opening is the early phase of a game, when pieces leave their starting squares and both sides prepare for the middlegame. You do not need to memorize a long sequence to play a sensible opening. Begin by considering the center, developing your pieces, and keeping your king safe. A move is especially useful when it helps more than one of those goals.",
@@ -55,6 +65,8 @@ const guideSections = [
   },
   {
     title: "Look before you move",
+    id: "guide-safety",
+    category: "tactics",
     image: "assets/position-check.svg",
     paragraphs: [
       "A simple thinking routine can improve both confidence and accuracy. First, ask what changed after your opponent’s last move. Did a piece become attacked? Is a check possible? Was a line opened toward your king? Looking at the opponent’s idea before choosing your own move prevents many avoidable surprises.",
@@ -64,6 +76,8 @@ const guideSections = [
   },
   {
     title: "Understand piece value",
+    id: "guide-piece-value",
+    category: "strategy",
     image: "assets/pieces/queen.png",
     paragraphs: [
       "Players often use approximate point values when comparing exchanges: a pawn is worth about one point, a knight or bishop about three, a rook about five, and a queen about nine. These numbers are a guide, not a law. The king is not assigned an ordinary exchange value because losing it ends the game.",
@@ -73,6 +87,8 @@ const guideSections = [
   },
   {
     title: "Discover useful tactics",
+    id: "guide-tactics",
+    category: "tactics",
     image: "assets/tactics.svg",
     paragraphs: [
       "A tactic is a short sequence that takes advantage of a concrete opportunity. A fork attacks two or more targets at once. Knights are famous for forks because their unusual movement can threaten a king and a valuable piece from the same square, but pawns, queens, and other pieces can fork too.",
@@ -82,6 +98,8 @@ const guideSections = [
   },
   {
     title: "Making plans in the middlegame",
+    id: "guide-planning",
+    category: "strategy",
     image: "assets/pieces/bishop.png",
     paragraphs: [
       "Once the pieces are developed, the middlegame often asks a broader question: what should each side try to achieve? A useful plan starts with the position itself. Look for weaknesses, open lines, safe squares for your pieces, and targets that can be attacked more than once. Also identify your opponent’s likely plan so you are not solving only half the problem.",
@@ -91,6 +109,8 @@ const guideSections = [
   },
   {
     title: "Pawns and their patterns",
+    id: "guide-pawns",
+    category: "strategy",
     image: "assets/pieces/pawn.png",
     paragraphs: [
       "Pawns are the smallest pieces, but their structure shapes the whole board. Because a pawn cannot move backward, a pawn move makes a lasting change. Advancing can gain space, open a line, or challenge an opposing pawn; it can also leave a square behind that an opponent can use. Think about both effects before pushing.",
@@ -100,6 +120,8 @@ const guideSections = [
   },
   {
     title: "A friendly introduction to endgames",
+    id: "guide-endgames",
+    category: "endgame",
     image: "assets/endgame.png",
     paragraphs: [
       "The endgame begins when much of the material has been exchanged and the remaining pieces often have more room. Kings become active participants rather than pieces that must always hide. In many simple positions, bringing the king toward the center or supporting a passed pawn is essential. As always, avoid moving into check.",
@@ -131,7 +153,7 @@ const guideSections = [
     paragraphs: [
       "The Check position control asks the Python chess service to replay the moves from the starting position and describe the result. It reports the side to move, the number of legal moves, whether the king is in check, and the position’s game status. This is separate from Stockfish’s search: it verifies the game state rather than recommending a best move.",
       "A legal-move count is informative but does not measure who is winning. A side with many available moves can still face a serious threat, while a side with only one legal reply may have a strong continuation. Use the result as a way to understand the rules and confirm the current position, then look at the board for context.",
-      "The position service requires the Express application and its Python dependency to be running. If the service is unavailable, the page displays an error. Local two-player play and the in-browser Stockfish opponent use the same signed-in account; an active connection to the account service is required while playing."
+      "The position service requires the Express application and its Python dependency to be running. If the service is unavailable, the page displays an error. Local two-player play and the in-browser Stockfish opponent are available without an account. Signing in lets you save your private profile and appearance preferences; guest games use the default preferences."
     ]
   },
   {
@@ -166,6 +188,10 @@ const guideSections = [
 const guide = document.getElementById("chess-guide");
 for (const section of guideSections) {
   const article = document.createElement("article");
+  if (section.id) {
+    article.id = section.id;
+    article.tabIndex = -1;
+  }
   article.className = "guide-card";
   const picture = document.createElement("div");
   picture.className = "guide-picture";
@@ -187,3 +213,41 @@ for (const section of guideSections) {
   }
   guide.appendChild(article);
 }
+
+const courseCategories = [...document.querySelectorAll("[data-course-category]")];
+const courseCards = document.getElementById("course-cards");
+const courseContinue = document.getElementById("course-continue");
+
+function renderCourseTopics(category) {
+  for (const button of courseCategories) {
+    button.setAttribute("aria-pressed", String(button.dataset.courseCategory === category));
+  }
+  courseCards.replaceChildren();
+  const topics = guideSections.filter(section => section.category === category);
+  for (const [index, topic] of topics.entries()) {
+    const card = document.createElement("label");
+    card.className = "course-card";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "course-topic";
+    input.value = topic.id;
+    input.checked = index === 0;
+    input.addEventListener("change", () => { courseContinue.href = `#${topic.id}`; });
+    const title = document.createElement("span");
+    title.textContent = topic.title;
+    const image = document.createElement("img");
+    image.src = topic.image;
+    image.alt = "";
+    image.loading = "lazy";
+    image.width = 400;
+    image.height = 240;
+    card.append(input, title, image);
+    courseCards.appendChild(card);
+  }
+  courseContinue.href = `#${topics[0].id}`;
+}
+
+for (const button of courseCategories) {
+  button.addEventListener("click", () => renderCourseTopics(button.dataset.courseCategory));
+}
+renderCourseTopics("openings");
