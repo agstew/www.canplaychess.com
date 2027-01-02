@@ -43,6 +43,10 @@ const initialGamePreferences = {
   darkMode: false, showPieceIcons: false, siteBackground: "none"
 };
 let gamePreferences = { ...initialGamePreferences };
+let onlineGame = null;
+let onlineBusy = false;
+let onlineTimer = null;
+let onlineGeneration = 0;
 let pieceDrag = null;
 let suppressBoardClick = false;
 let audioContext = null;
@@ -80,6 +84,7 @@ function setGamePreferences(settings) {
 }
 
 function boardIsFlipped(preferences) {
+  if (gameMode.value === "online" && onlineGame) return onlineGame.color === "black";
   if (gameMode.value === "view-only") return viewOnlyFlipped;
   return !preferences.whiteOnBottom && gameMode.value === "local" && turn === "black";
 }
@@ -553,6 +558,7 @@ function coordinateNotation(fromRow, fromCol, toRow, toCol, piece, captured) {
 
 function makeMove(fromRow, fromCol, move) {
   if (gameMode.value === "view-only") return;
+  if (gameMode.value === "online") return makeOnlineMove(fromRow, fromCol, move);
   const movingPiece = board[fromRow][fromCol];
   const captured = board[move.row][move.col];
   const snapshot = {
@@ -703,6 +709,7 @@ function hasLegalMove(color) {
 }
 
 function undoMove() {
+  if (gameMode.value === "online") return;
   if (gameMode.value === "view-only" || promotionPending) return;
   if (manualResult) {
     clearBoardEffects("game-board");
@@ -767,12 +774,17 @@ function finishManualResult(result) {
 
 function resignGame() {
   if (gameOver || promotionPending) return;
+  if (gameMode.value === "online") {
+    if (gamePreferences.confirmResignOrDraw && !window.confirm("Resign this online game?")) return;
+    return performOnlineAction("resign");
+  }
   const color = gameMode.value === "stockfish" ? "white" : turn;
   if (gamePreferences.confirmResignOrDraw && !window.confirm(`Resign as ${color}?`)) return;
   finishManualResult({ type: "resignation", winner: opponent(color) });
 }
 
 function agreeDraw() {
+  if (gameMode.value === "online") return performOnlineAction("draw");
   if (gameMode.value !== "local") {
     document.getElementById("position-feedback").textContent = "Draw agreements are available only in shared-device games.";
     return;
@@ -783,6 +795,7 @@ function agreeDraw() {
 }
 
 function handleSquareClick(row, col, forcePromotionChoice = false) {
+  if (gameMode.value === "online" && !onlineCanMove()) return;
   if (gameMode.value === "view-only" || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   const piece = board[row][col];
 
@@ -805,6 +818,7 @@ function handleSquareClick(row, col, forcePromotionChoice = false) {
 }
 
 function moveDraggedPiece(fromRow, fromCol, toRow, toCol, forcePromotionChoice = false) {
+  if (gameMode.value === "online" && !onlineCanMove()) return;
   if (gameMode.value === "view-only" || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   if (!inBounds(fromRow, fromCol) || !inBounds(toRow, toCol) || board[fromRow][fromCol]?.color !== turn) return;
   const move = getPlayerLegalMoves(fromRow, fromCol).find(candidate => candidate.row === toRow && candidate.inputCol === toCol);
@@ -825,6 +839,7 @@ function cancelPieceDrag() {
 }
 
 boardElement.addEventListener("pointerdown", event => {
+  if (gameMode.value === "online" && !onlineCanMove()) return;
   suppressBoardClick = false;
   if (gameMode.value === "view-only" || gamePreferences.moveMethod === "click" || event.button !== 0 || !event.isPrimary ||
       interactionPending || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
@@ -873,7 +888,7 @@ async function runAuthorized(action) {
   if (gameMode.value === "view-only" || interactionPending) return;
   interactionPending = true;
   try {
-    if (await authorizePlay() && gameMode.value !== "view-only") action();
+    if (await authorizePlay() && gameMode.value !== "view-only") await action();
   } finally {
     interactionPending = false;
   }
@@ -894,7 +909,7 @@ function render() {
       const col = flipped ? 7 - displayCol : displayCol;
       const square = document.createElement("button");
       square.type = "button";
-      square.disabled = gameMode.value === "view-only";
+      square.disabled = gameMode.value === "view-only" || (gameMode.value === "online" && !onlineCanMove());
       square.dataset.row = String(row);
       square.dataset.col = String(col);
       square.className = `square ${(row + col) % 2 === 0 ? "light" : "dark"}`;
@@ -937,8 +952,13 @@ function render() {
 }
 
 function renderStatus() {
+  if (gameMode.value === "online" && onlineGame) {
+    renderOnlineStatus();
+    return;
+  }
+  document.getElementById("white-name").textContent = "White";
+  document.getElementById("agree-draw").textContent = "Agree draw";
   const viewOnly = gameMode.value === "view-only";
-  document.getElementById("new-game").disabled = viewOnly;
   document.getElementById("undo").disabled = viewOnly;
   if (viewOnly) {
     blackName.textContent = "Black";
@@ -1072,20 +1092,273 @@ function moveDescription(snapshot) {
     const { type, color } = snapshot.movedPiece;
     notation = `${symbols[color][type]} ${type === "pawn" ? notation : notation.slice(1)}`;
   }
-  if (!gamePreferences.showTimestamps) return notation;
+  if (!gamePreferences.showTimestamps || gameMode.value === "online") return notation;
   const seconds = Math.floor(snapshot.elapsedMs / 1000);
   return `${notation} (${Math.floor(seconds / 60)}m ${seconds % 60}s)`;
 }
 
-document.getElementById("new-game").addEventListener("click", () => runAuthorized(resetGame));
 document.getElementById("undo").addEventListener("click", () => runAuthorized(undoMove));
 document.getElementById("focus-exit").addEventListener("click", () => setFocusMode(false));
 document.getElementById("resign-game").addEventListener("click", () => runAuthorized(resignGame));
 document.getElementById("agree-draw").addEventListener("click", () => runAuthorized(agreeDraw));
 gameMode.addEventListener("change", () => {
+  if (onlineGame && ["waiting", "active"].includes(onlineGame.status)) {
+    gameMode.value = "online";
+    document.getElementById("online-message").textContent = "Finish or cancel your online game before changing modes.";
+    return;
+  }
+  stopOnlineGame();
   if (gameMode.value === "view-only") viewBoard();
   else runAuthorized(resetGame);
 });
 retryEngine.addEventListener("click", () => runAuthorized(requestEngineMove));
 
 resetGame();
+
+function onlineCanMove() {
+  return onlineGame?.status === "active" && onlineGame.color === turn && !onlineBusy;
+}
+
+function stopOnlineGame() {
+  clearTimeout(onlineTimer);
+  onlineTimer = null;
+  onlineGeneration++;
+  onlineGame = null;
+  onlineBusy = false;
+  gameMode.disabled = false;
+  if (gameMode.value === "online") gameMode.value = "view-only";
+  document.getElementById("online-share").hidden = true;
+}
+
+function renderOnlineControls() {
+  const unfinished = onlineGame && ["waiting", "active"].includes(onlineGame.status);
+  for (const id of ["online-invite", "online-match"]) document.getElementById(id).disabled = onlineBusy || unfinished;
+  document.getElementById("online-refresh").disabled = onlineBusy;
+  document.getElementById("online-cancel").hidden = onlineGame?.status !== "waiting";
+  document.getElementById("online-cancel").disabled = onlineBusy;
+  document.getElementById("online-share").hidden = !(onlineGame?.mode === "invite" && onlineGame.status === "waiting");
+  if (onlineGame) {
+    document.getElementById("online-link").value = `${location.origin}${location.pathname}#play&game=${onlineGame.id}`;
+  }
+  gameMode.disabled = Boolean(unfinished);
+}
+
+function renderOnlineStatus() {
+  document.getElementById("undo").disabled = true;
+  retryEngine.hidden = true;
+  blackName.textContent = onlineGame.color === "black" ? "You (Black)" : "Opponent (Black)";
+  document.getElementById("white-name").textContent = onlineGame.color === "white" ? "You (White)" : "Opponent (White)";
+  blackStatus.textContent = onlineGame.status === "waiting" ? "Waiting" : turn === "black" ? "To move" : "Waiting";
+  whiteStatus.textContent = turn === "white" ? "To move" : "Waiting";
+  document.getElementById("resign-game").disabled = onlineGame.status !== "active" || onlineBusy;
+  const draw = document.getElementById("agree-draw");
+  draw.hidden = false;
+  draw.disabled = onlineGame.status !== "active" || onlineBusy || onlineGame.drawOffer === onlineGame.color;
+  draw.textContent = onlineGame.drawOffer && onlineGame.drawOffer !== onlineGame.color ? "Accept draw" : "Offer draw";
+  if (onlineGame.status === "waiting") {
+    turnLabel.textContent = "Waiting for an opponent";
+    gameStatus.textContent = onlineGame.mode === "invite" ? "Share your invitation link." : "Finding a registered opponent...";
+  } else if (onlineGame.status === "cancelled") {
+    turnLabel.textContent = "Cancelled";
+    gameStatus.textContent = "Start another online game when you are ready.";
+  } else if (onlineGame.status === "finished") {
+    turnLabel.textContent = onlineGame.result === "draw" ? "Draw" : `${onlineGame.result === "white" ? "White" : "Black"} wins`;
+    gameStatus.textContent = "Online game finished.";
+  } else {
+    turnLabel.textContent = `${turn === "white" ? "White" : "Black"} to move`;
+    gameStatus.textContent = onlineBusy ? "Sending your move..." : onlineCanMove() ? "Your turn." : "Your opponent's turn.";
+    if (onlineGame.position.check) gameStatus.textContent += " King in check.";
+    if (onlineGame.drawOffer) gameStatus.textContent += onlineGame.drawOffer === onlineGame.color
+      ? " Draw offered." : " Your opponent offered a draw; accept or play a move to decline.";
+  }
+  renderOnlineControls();
+}
+
+function applyOnlineGame(game) {
+  if (onlineGame?.id === game.id && game.revision <= onlineGame.revision) return;
+  cancelPieceDrag();
+  stopEngine();
+  selected = null;
+  legalMoves = [];
+  promotionPending = false;
+  pendingPromotionSnapshot = null;
+  promotionDialog.hidden = true;
+  const [placement, , rights, ep] = game.position.fen.split(" ");
+  const types = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+  board = placement.split("/").map(rank => {
+    const squares = [];
+    for (const char of rank) {
+      if (/\d/.test(char)) squares.push(...Array(Number(char)).fill(null));
+      else squares.push({ type: types[char.toLowerCase()], color: char === char.toLowerCase() ? "black" : "white" });
+    }
+    return squares;
+  });
+  castlingRights = {
+    whiteKing: rights.includes("K"), whiteQueen: rights.includes("Q"),
+    blackKing: rights.includes("k"), blackQueen: rights.includes("q")
+  };
+  enPassant = ep === "-" ? null : { row: 8 - Number(ep[1]), col: files.indexOf(ep[0]) };
+  turn = game.position.turn;
+  history = game.moves.map((uci, index) => ({ uci, notation: game.position.notation[index] }));
+  const last = game.moves.at(-1);
+  lastMove = last ? {
+    fromRow: 8 - Number(last[1]), fromCol: files.indexOf(last[0]),
+    toRow: 8 - Number(last[3]), toCol: files.indexOf(last[2])
+  } : null;
+  manualResult = null;
+  gameOver = !["waiting", "active"].includes(game.status);
+  onlineGame = game;
+  gameMode.value = "online";
+  document.getElementById("online-message").textContent = game.status === "waiting"
+    ? game.mode === "match" ? "Keep this tab open while we find an opponent." : "Waiting for your friend to join."
+    : "Boards synchronize automatically every two seconds. Games are saved on the server.";
+  render();
+}
+
+function reportOnlineError(error) {
+  document.getElementById("online-message").textContent = error.message;
+  if (error.status === 401) {
+    setUser(null);
+    document.getElementById("homepage-status").textContent = "Your session ended. Sign in to resume your online game.";
+  }
+}
+
+function scheduleOnlinePoll() {
+  clearTimeout(onlineTimer);
+  if (!onlineGame || !["waiting", "active"].includes(onlineGame.status)) return;
+  const generation = onlineGeneration;
+  const id = onlineGame.id;
+  onlineTimer = setTimeout(async () => {
+    try {
+      const { game } = await api(`/api/online/games/${id}`);
+      if (generation !== onlineGeneration || onlineGame?.id !== id) return;
+      applyOnlineGame(game);
+    } catch (error) {
+      if (generation !== onlineGeneration) return;
+      reportOnlineError(error);
+    }
+    if (generation === onlineGeneration) scheduleOnlinePoll();
+  }, 2000);
+}
+
+async function restoreOnlineGame() {
+  const invite = new URLSearchParams(location.hash.slice(1)).get("game");
+  if (onlineGame && (!invite || invite === onlineGame.id)) return;
+  const generation = onlineGeneration;
+  try {
+    let { game } = await api("/api/online/current");
+    if (generation !== onlineGeneration) return;
+    if (invite && game && game.id !== invite) {
+      applyOnlineGame(game);
+      document.getElementById("online-message").textContent = "Finish or cancel your current online game before accepting another invitation.";
+    } else {
+      if (invite) ({ game } = await api(`/api/online/games/${encodeURIComponent(invite)}/join`, { method: "POST", body: "{}" }));
+      if (generation !== onlineGeneration) return;
+      if (game) applyOnlineGame(game);
+      else renderOnlineControls();
+    }
+    scheduleOnlinePoll();
+  } catch (error) {
+    if (generation === onlineGeneration) reportOnlineError(error);
+  }
+}
+
+async function createOnlineGame(mode) {
+  if (onlineBusy) return;
+  onlineBusy = true;
+  renderOnlineControls();
+  const generation = onlineGeneration;
+  try {
+    const { game } = await api("/api/online/games", { method: "POST", body: JSON.stringify({ mode }) });
+    if (generation !== onlineGeneration) return;
+    applyOnlineGame(game);
+    window.history.replaceState(null, "", `${location.pathname}${location.search}#play&game=${game.id}`);
+    scheduleOnlinePoll();
+  } catch (error) {
+    if (generation === onlineGeneration) reportOnlineError(error);
+  } finally {
+    if (generation === onlineGeneration) {
+      onlineBusy = false;
+      if (onlineGame) render();
+      else renderOnlineControls();
+    }
+  }
+}
+
+async function performOnlineAction(action, uci) {
+  if (!onlineGame || onlineBusy) return;
+  onlineBusy = true;
+  const generation = onlineGeneration;
+  const id = onlineGame.id;
+  const body = { action, revision: onlineGame.revision };
+  if (uci) body.uci = uci;
+  render();
+  try {
+    const { game } = await api(`/api/online/games/${id}/action`, { method: "POST", body: JSON.stringify(body) });
+    if (generation !== onlineGeneration) return;
+    applyOnlineGame(game);
+    scheduleOnlinePoll();
+  } catch (error) {
+    if (generation !== onlineGeneration) return;
+    if (error.status === 409) {
+      try {
+        const { game } = await api(`/api/online/games/${id}`);
+        if (generation === onlineGeneration) applyOnlineGame(game);
+      } catch (refreshError) {
+        if (generation === onlineGeneration) reportOnlineError(refreshError);
+        return;
+      }
+    }
+    if (generation === onlineGeneration) reportOnlineError(error);
+  } finally {
+    if (generation === onlineGeneration) {
+      onlineBusy = false;
+      render();
+    }
+  }
+}
+
+function makeOnlineMove(fromRow, fromCol, move) {
+  if (!onlineCanMove()) return;
+  const piece = board[fromRow][fromCol];
+  if (piece?.color !== onlineGame.color) return;
+  const uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}`;
+  if (piece.type === "pawn" && (move.row === 0 || move.row === 7) && !move.promotion) {
+    if (gamePreferences.autoQueen && !move.forcePromotionChoice) return performOnlineAction("move", `${uci}q`);
+    promotionPending = true;
+    const id = onlineGame.id;
+    const revision = onlineGame.revision;
+    showPromotion(piece.color, type => {
+      if (!promotionPending || onlineGame?.id !== id || onlineGame.revision !== revision) return;
+      promotionPending = false;
+      performOnlineAction("move", `${uci}${promotionLetter(type)}`);
+    });
+    return;
+  }
+  return performOnlineAction("move", uci + (move.promotion ? promotionLetter(move.promotion) : ""));
+}
+
+document.getElementById("online-invite").addEventListener("click", () => createOnlineGame("invite"));
+document.getElementById("online-match").addEventListener("click", () => createOnlineGame("match"));
+document.getElementById("online-cancel").addEventListener("click", () => performOnlineAction("cancel"));
+document.getElementById("online-refresh").addEventListener("click", async () => {
+  if (!onlineGame) return restoreOnlineGame();
+  const generation = onlineGeneration;
+  try {
+    const { game } = await api(`/api/online/games/${onlineGame.id}`);
+    if (generation === onlineGeneration) {
+      applyOnlineGame(game);
+      document.getElementById("online-message").textContent = "Online game refreshed.";
+    }
+  } catch (error) {
+    if (generation === onlineGeneration) reportOnlineError(error);
+  }
+});
+document.getElementById("online-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById("online-link").value);
+    document.getElementById("online-message").textContent = "Invitation link copied.";
+  } catch {
+    document.getElementById("online-message").textContent = "Copy is unavailable. Select and copy the invitation link above.";
+  }
+});

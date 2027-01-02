@@ -49,6 +49,7 @@ async function fixture(t, options = {}) {
   async function request(route, body, cookie, headers = {}) {
     const response = await fetch(url + route, {
       method: body === undefined ? 'GET' : 'POST',
+      redirect: 'manual',
       headers: { Origin: cfg.origin, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(cookie ? { Cookie: cookie } : {}), ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
@@ -476,7 +477,7 @@ test('CSRF, JSON validation, authentication throttling, and static source isolat
   await request('/api/auth/login', { email: body.email, password: 'wrong' });
   await request('/api/auth/login', { email: body.email, password: 'wrong' });
   assert.equal((await request('/api/auth/login', { email: body.email, password })).status, 429);
-  for (const route of ['/', '/index.html', '/connect', '/connect.html', '/connect.js', '/styles.css', '/frontend.js',
+  for (const route of ['/', '/index.html', '/styles.css', '/frontend.js',
     '/vendor/stockfish/COPYING.txt']) {
     const response = await request(route);
     assert.equal(response.status, 200, route);
@@ -485,12 +486,18 @@ test('CSRF, JSON validation, authentication throttling, and static source isolat
     assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
     assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp');
   }
-  for (const route of ['/app.js', '/vendor/stockfish/stockfish-19-lite-single.js',
+  for (const route of ['/app.js', '/connect.js', '/vendor/stockfish/stockfish-19-lite-single.js',
     '/vendor/stockfish/stockfish-19-lite-single.wasm']) {
-    assert.equal((await request(route)).status, 200, route);
+    assert.equal((await request(route)).status, 401, route);
     const response = await request(route, undefined, registered.cookie);
     assert.equal(response.status, 200, route);
     assert.match(response.headers.get('cache-control'), /no-store/);
+  }
+  for (const route of ['/connect', '/connect.html']) {
+    const anonymous = await request(route);
+    assert.equal(anonymous.status, 302, route);
+    assert.equal(anonymous.headers.get('location'), '/#connect');
+    assert.equal((await request(route, undefined, registered.cookie)).status, 200, route);
   }
   for (const route of ['/server/app.js', '/server/.env', '/server/data/accounts.sqlite',
     '/.env', '/.env.example', '/package.json', '/chess_service.py', '/Stockfish/README.md',
@@ -545,7 +552,8 @@ test('chess API validates UCI payloads and propagates explicit worker failures',
     if (moves.length) throw Object.assign(new Error('private trace'), { status: 422 });
     return position;
   } });
-  assert.deepEqual((await request('/api/chess/position', { moves: [] })).data, position);
+  assert.equal((await request('/api/chess/position', { moves: [] })).status, 401);
+  assert.equal(calls, 0);
   const registered = await request('/api/auth/register', { email: 'chess@example.com', password });
   assert.deepEqual((await request('/api/chess/position', { moves: [] }, registered.cookie)).data, position);
   assert.equal((await request('/api/chess/position', { moves: ['e2e4'] }, registered.cookie)).status, 422);
@@ -553,21 +561,114 @@ test('chess API validates UCI payloads and propagates explicit worker failures',
     assert.equal((await request('/api/chess/position', { moves }, registered.cookie)).status, 400);
   }
   await request('/api/auth/logout', {}, registered.cookie);
-  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 200);
-  assert.equal((await request('/app.js', undefined, registered.cookie)).status, 200);
-  assert.equal((await request('/vendor/stockfish/stockfish-19-lite-single.wasm', undefined, registered.cookie)).status, 200);
-  assert.equal(calls, 4);
+  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 401);
+  assert.equal((await request('/app.js', undefined, registered.cookie)).status, 401);
+  assert.equal((await request('/vendor/stockfish/stockfish-19-lite-single.wasm', undefined, registered.cookie)).status, 401);
+  assert.equal((await request('/connect', undefined, registered.cookie)).status, 302);
+  assert.equal(calls, 2);
 });
 
-test('guest chess requests retain origin checks and per-IP throttling', async (t) => {
+test('registered chess requests retain origin checks and per-IP throttling', async (t) => {
   const { request } = await fixture(t, {
     rateLimitMax: { chess: 1 }, runChess: async () => ({ status: 'in_progress' })
   });
   assert.equal((await request('/api/chess/position', { moves: [] }, null, { Origin: 'https://evil.example' })).status, 403);
-  assert.equal((await request('/api/chess/position', { moves: [] })).status, 200);
-  assert.equal((await request('/api/chess/position', { moves: [] })).status, 429);
+  assert.equal((await request('/api/chess/position', { moves: [] })).status, 401);
+  const registered = await request('/api/auth/register', { email: 'limits@example.com', password });
+  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 200);
+  assert.equal((await request('/api/chess/position', { moves: [] }, registered.cookie)).status, 429);
   assert.equal((await request('/api/settings')).status, 401);
   assert.equal((await request('/api/profile')).status, 401);
+});
+
+test('online invitations enforce two players, legal turns, atomic moves, and mutual draw agreement', async t => {
+  const { request, db } = await fixture(t, { config: config({ PYTHON_PATH: process.env.PYTHON_PATH || 'python3' }) });
+  const players = [];
+  for (const email of ['online-white@example.com', 'online-black@example.com', 'online-third@example.com']) {
+    players.push(await request('/api/auth/register', { email, password }));
+  }
+  assert.equal((await request('/api/online/games', { mode: 'invite' })).status, 401);
+  const white = players[0];
+  const created = await request('/api/online/games', { mode: 'invite' }, white.cookie);
+  assert.equal(created.status, 200);
+  const id = created.data.game.id;
+  const base = `/api/online/games/${id}`;
+  assert.equal((await request(base, undefined, players[1].cookie)).status, 404);
+  assert.equal((await request(`${base}/action`, { action: 'move', revision: 0, uci: 'e2e4' }, white.cookie)).status, 409);
+  const joins = await Promise.all(players.slice(1).map(player => request(`${base}/join`, {}, player.cookie)));
+  assert.deepEqual(joins.map(result => result.status).sort(), [200, 409]);
+  const black = players[joins[0].status === 200 ? 1 : 2];
+  const outsider = players[joins[0].status === 200 ? 2 : 1];
+  assert.equal((await request(`${base}/join`, {}, white.cookie)).data.game.color, 'white');
+  assert.equal((await request(`${base}/action`, { action: 'move', revision: 1, uci: 'e7e5' }, black.cookie)).status, 409);
+  assert.equal((await request(`${base}/action`, { action: 'move', revision: 1, uci: 'e2e5' }, white.cookie)).status, 422);
+  const moves = await Promise.all(['e2e4', 'd2d4'].map(uci =>
+    request(`${base}/action`, { action: 'move', revision: 1, uci }, white.cookie)));
+  assert.deepEqual(moves.map(result => result.status).sort(), [200, 409]);
+  let game = (await request(base, undefined, black.cookie)).data.game;
+  assert.equal(game.moves.length, 1);
+  assert.equal(game.position.turn, 'black');
+  game = (await request(`${base}/action`, { action: 'move', revision: game.revision, uci: 'e7e5' }, black.cookie)).data.game;
+  assert.equal(game.moves.length, 2);
+  assert.equal((await request(base, undefined, outsider.cookie)).status, 404);
+  assert.equal((await request(`${base}/action`, { action: 'resign', revision: game.revision }, outsider.cookie)).status, 404);
+  assert.deepEqual((await db.query('SELECT moves FROM online_games WHERE id = $1', [id])).rows[0].moves, game.moves);
+  game = (await request(`${base}/action`, { action: 'draw', revision: game.revision }, white.cookie)).data.game;
+  assert.equal(game.drawOffer, 'white');
+  assert.equal((await request(`${base}/action`, { action: 'draw', revision: game.revision }, white.cookie)).status, 409);
+  assert.equal((await request(base, undefined, white.cookie)).data.game.status, 'active', 'One player cannot accept their own draw offer');
+  game = (await request(`${base}/action`, { action: 'draw', revision: game.revision }, black.cookie)).data.game;
+  assert.equal(game.status, 'finished');
+  assert.equal(game.result, 'draw');
+});
+
+test('simultaneous matchmaking pairs once, expires abandoned queues, and supports resignation and revocation', async t => {
+  const { request, db } = await fixture(t, { config: config({ PYTHON_PATH: process.env.PYTHON_PATH || 'python3' }) });
+  const players = [];
+  for (const email of ['match-a@example.com', 'match-b@example.com', 'match-c@example.com']) {
+    players.push(await request('/api/auth/register', { email, password }));
+  }
+  const matched = await Promise.all(players.slice(0, 2).map(player =>
+    request('/api/online/games', { mode: 'match' }, player.cookie)));
+  assert.ok(matched.every(response => response.status === 200));
+  assert.equal(matched[0].data.game.id, matched[1].data.game.id);
+  const game = (await request('/api/online/current', undefined, players[0].cookie)).data.game;
+  assert.equal(game.status, 'active');
+  assert.equal((await request('/api/online/games', { mode: 'invite' }, players[0].cookie)).status, 409);
+  const waiting = (await request('/api/online/games', { mode: 'match' }, players[2].cookie)).data.game;
+  assert.equal(waiting.status, 'waiting');
+  assert.notEqual(waiting.id, game.id);
+  await db.query("UPDATE online_games SET last_seen = NOW() - INTERVAL '31 seconds' WHERE id = $1", [waiting.id]);
+  const replacement = (await request('/api/online/games', { mode: 'match' }, players[2].cookie)).data.game;
+  assert.notEqual(replacement.id, waiting.id);
+  assert.equal((await request(`/api/online/games/${waiting.id}`, undefined, players[2].cookie)).data.game.status, 'cancelled');
+  const ended = (await request(`/api/online/games/${game.id}/action`,
+    { action: 'resign', revision: game.revision }, players[0].cookie)).data.game;
+  assert.equal(ended.status, 'finished');
+  assert.equal(ended.result, game.color === 'white' ? 'black' : 'white');
+  await request('/api/auth/logout', {}, players[1].cookie);
+  assert.equal((await request(`/api/online/games/${game.id}`, undefined, players[1].cookie)).status, 401);
+  assert.equal((await request(`/api/online/games/${replacement.id}/join`, {}, players[1].cookie)).status, 401);
+});
+
+test('online games finish on server-validated checkmate and reject later moves', async t => {
+  const { request } = await fixture(t, { config: config({ PYTHON_PATH: process.env.PYTHON_PATH || 'python3' }) });
+  const white = await request('/api/auth/register', { email: 'mate-white@example.com', password });
+  const black = await request('/api/auth/register', { email: 'mate-black@example.com', password });
+  let game = (await request('/api/online/games', { mode: 'invite' }, white.cookie)).data.game;
+  game = (await request(`/api/online/games/${game.id}/join`, {}, black.cookie)).data.game;
+  for (const [index, uci] of ['f2f3', 'e7e5', 'g2g4', 'd8h4'].entries()) {
+    const response = await request(`/api/online/games/${game.id}/action`,
+      { action: 'move', revision: game.revision, uci }, index % 2 ? black.cookie : white.cookie);
+    assert.equal(response.status, 200);
+    game = response.data.game;
+  }
+  assert.equal(game.status, 'finished');
+  assert.equal(game.position.status, 'checkmate');
+  assert.equal(game.result, 'black');
+  assert.equal(game.position.notation.at(-1), 'Qh4#');
+  assert.equal((await request(`/api/online/games/${game.id}/action`,
+    { action: 'move', revision: game.revision, uci: 'a2a3' }, white.cookie)).status, 409);
 });
 
 test('Python bridge spawns once, uses configured executable, sends JSON and bounds failures', async (t) => {

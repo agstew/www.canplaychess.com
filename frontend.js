@@ -25,6 +25,12 @@ const profileMessage = document.getElementById("profile-message");
 const profileRetry = document.getElementById("profile-retry");
 const outsideSections = [...document.querySelectorAll('[data-page="outside"]')];
 const insideSections = [...document.querySelectorAll('[data-page="inside"]')];
+const menuPageLinks = [...document.querySelectorAll('#site-menu a[href^="#"]')];
+const pageTitles = {
+  inside: "Inside home", play: "Play chess", features: "All features",
+  learn: "Learn chess", courses: "Courses", membership: "Membership", connect: "Connect"
+};
+let activePage = "inside";
 const profileKeys = ["username", "firstName", "lastName", "location", "country", "timeZone", "aboutMe", "avatar", "flair"];
 let playerProfile = null;
 let profileOptions = null;
@@ -40,7 +46,6 @@ const defaultSettings = {
   darkMode: false, showPieceIcons: false, siteBackground: "none"
 };
 let currentUser = null;
-let guestPlaying = false;
 let resetToken = null;
 let emailToken = null;
 let playerSettings = null;
@@ -50,6 +55,7 @@ let userRevision = 0;
 let membershipPlans = [];
 
 function setMenuOpen(open) {
+  open = open && !menuToggle.hidden;
   siteMenu.hidden = !open;
   menuToggle.setAttribute("aria-expanded", String(open));
   menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
@@ -57,42 +63,55 @@ function setMenuOpen(open) {
 
 function showSitePages(inside) {
   for (const section of outsideSections) section.hidden = inside;
-  for (const section of insideSections) section.hidden = !inside;
+  for (const section of insideSections) section.hidden = !inside || section.id !== activePage;
+  for (const link of menuPageLinks) {
+    if (inside && link.getAttribute("href") === `#${activePage}`) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  document.title = inside ? `${pageTitles[activePage]} | Can Play Chess` : "Can Play Chess";
   document.getElementById("home-link").setAttribute("href", inside ? "#inside" : "#home");
-  menuToggle.hidden = !inside;
+  menuToggle.hidden = !inside || !currentUser;
+  if (menuToggle.hidden) setMenuOpen(false);
+  document.getElementById("site-header").setAttribute("data-inside", String(inside));
   document.getElementById("player-open").hidden = !currentUser;
   document.getElementById("settings-open").hidden = !currentUser;
 }
 
 function navigateInside() {
-  const hash = location.hash;
-  const targetHash = hash === "#inside" ? "#play" : hash;
+  const hash = location.hash.split("&")[0];
+  if (!hash || hash === "#home") {
+    if (gameReady) setFocusMode(false);
+    showSitePages(false);
+    setMenuOpen(false);
+    return;
+  }
   const category = settingsCategories.find(button => `#settings-${button.dataset.settingsCategory}` === hash);
   const topic = hash.startsWith("#guide-") ? document.getElementById(hash.slice(1)) : null;
-  const section = insideSections.find(section => `#${section.id}` === targetHash) ||
-    (topic?.closest("#learn") ? topic : null);
+  const section = insideSections.find(section => `#${section.id}` === hash) || topic?.closest("#learn");
   if (!currentUser) {
-    if (hash === "#login" || hash === "#register" || category) {
-      showAuthView(hash === "#register" ? "register" : "login");
+    if (hash === "#login" || hash === "#register" || category || section || hash.startsWith("#guide-")) {
+      showSitePages(false);
+      showAuthView(hash === "#login" ? "login" : "register");
+      if (category || section || hash.startsWith("#guide-")) {
+        accountMessage.textContent = "Register or sign in before using chess and internal pages.";
+      }
       if (!accountDialog.open) accountDialog.showModal();
-      return;
     }
-    if (section && !guestPlaying) {
-      guestPlaying = true;
-      if (accountDialog.open) accountDialog.close();
-      showSitePages(true);
-      loadGame(null, userRevision);
-      return;
-    }
-    if (!guestPlaying) return;
+    return;
   }
   if (category) {
     openSettings(category.dataset.settingsCategory);
     return;
   }
   if (section) {
+    activePage = section.id;
+    showSitePages(true);
     if (gameReady && section.id !== "play") setFocusMode(false);
-    section.scrollIntoView({ block: "start" });
+    const destination = topic || section;
+    destination.setAttribute("tabindex", "-1");
+    destination.scrollIntoView({ block: "start" });
+    destination.focus({ preventScroll: true });
+    if (gameReady && section.id === "play" && location.hash.includes("&game=")) restoreOnlineGame();
   }
 }
 
@@ -107,7 +126,7 @@ siteMenu.addEventListener("click", event => {
   if (link) {
     setMenuOpen(false);
     const href = link.getAttribute("href");
-    if (gameReady && href?.startsWith("#") && !["#play", "#inside"].includes(href)) setFocusMode(false);
+    if (gameReady && href?.startsWith("#") && href !== "#play") setFocusMode(false);
   }
 });
 document.addEventListener("keydown", event => {
@@ -457,14 +476,13 @@ async function api(path, options = {}) {
 }
 
 function setUser(user) {
-  if (!user && !currentUser && guestPlaying) return;
   const revision = ++userRevision;
   const wasSignedIn = Boolean(currentUser);
   currentUser = user;
-  guestPlaying = false;
+  if (gameReady) stopOnlineGame();
   showSitePages(Boolean(user));
   document.getElementById("homepage-status").textContent = "";
-  if (user && location.hash !== "#inside" && !insideSections.some(section => `#${section.id}` === location.hash) &&
+  if (user && location.hash !== "#inside" && !insideSections.some(section => `#${section.id}` === location.hash.split("&")[0]) &&
       !location.hash.startsWith("#settings-") && !location.hash.startsWith("#guide-")) {
     window.history.replaceState(null, "", `${location.pathname}${location.search}#inside`);
   }
@@ -505,10 +523,11 @@ function setUser(user) {
   playRetry.hidden = true;
   if (!user) {
     if (gameReady) resetGame();
-    playGateMessage.textContent = "Choose Play to start a game without an account.";
+    playGateMessage.textContent = "Create an account or sign in to use chess and the internal pages.";
     if (!wasSignedIn) navigateInside();
     return;
   }
+  navigateInside();
   loadGame(user, revision);
 }
 
@@ -517,7 +536,7 @@ function loadGame(user, revision) {
   gameContent.hidden = true;
   playRetry.hidden = true;
   playGateMessage.textContent = "Loading your game...";
-  if (["#play", "#inside"].includes(location.hash)) {
+  if (location.hash === "#play") {
     document.getElementById("play").scrollIntoView({ block: "start" });
   }
   if (!gameScriptPromise) {
@@ -538,16 +557,16 @@ function loadGame(user, revision) {
       throw error;
     });
   }
-  Promise.all([gameScriptPromise, user ? api("/api/settings") : Promise.resolve(null)]).then(([, result]) => {
+  Promise.all([gameScriptPromise, api("/api/settings")]).then(async ([, result]) => {
     if (revision !== userRevision) return;
-    if (user) {
-      if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
-      playerSettings = result.settings;
-      fillPreferencesForm(playerSettings);
-      setPreferencesBusy(false);
-    }
-    setGamePreferences(user ? playerSettings : defaultSettings);
+    if (result.userId !== user.id) throw new Error("Your session changed. Please sign in again.");
+    playerSettings = result.settings;
+    fillPreferencesForm(playerSettings);
+    setPreferencesBusy(false);
+    setGamePreferences(playerSettings);
     resetGame();
+    await restoreOnlineGame();
+    if (revision !== userRevision) return;
     playGate.hidden = true;
     gameContent.hidden = false;
     navigateInside();
@@ -569,12 +588,14 @@ playLogin.addEventListener("click", () => {
 });
 playRetry.addEventListener("click", () => {
   if (currentUser) setUser(currentUser);
-  else if (guestPlaying) loadGame(null, userRevision);
 });
 
 async function authorizePlay() {
   const user = currentUser;
-  if (!user) return guestPlaying && gameReady;
+  if (!user) {
+    playGateMessage.textContent = "Create an account or sign in to play.";
+    return false;
+  }
   try {
     const response = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(response.status === 401
@@ -826,7 +847,7 @@ function renderMembershipPlans() {
   const freeTitle = document.createElement("h3");
   freeTitle.textContent = "Free";
   const freeText = document.createElement("p");
-  freeText.textContent = "$0 · Play chess without an account.";
+  freeText.textContent = "$0 · Play chess after registration and sign-in.";
   free.append(freeTitle, freeText);
   container.appendChild(free);
   for (const tier of ["Ruby", "Silver", "Diamond"]) {
@@ -890,6 +911,14 @@ async function refreshMembership(status = document.getElementById("membership-st
   }
 }
 
+function updateFooterDate(date = new Date()) {
+  const footerDate = document.getElementById("footer-date");
+  footerDate.textContent = new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date);
+  footerDate.setAttribute("datetime", [
+    date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")
+  ].join("-"));
+}
+
 function openResetLink() {
   const params = new URLSearchParams(location.hash.slice(1));
   if (!params.has("reset") && !params.has("confirm-email")) return;
@@ -906,9 +935,11 @@ if (location.hash === "#membership") {
   window.history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
 window.addEventListener("hashchange", () => {
+  updateFooterDate();
   openResetLink();
   navigateInside();
 });
 openResetLink();
+updateFooterDate();
 loadMembershipPlans();
 refreshUser();

@@ -22,8 +22,13 @@ server/**
 !assets/
 !assets/*.png
 !assets/*.svg
+!assets/pieces/
+!assets/pieces/*.png
+!assets/pieces/*.svg
 !vendor/
 !vendor/stockfish/
 !vendor/stockfish/COPYING.txt
 !vendor/stockfish/stockfish-19-lite-single.js
 !vendor/stockfish/stockfish-19-lite-single.wasm
+!vendor/freechess/
+!vendor/freechess/LICENSE

@@ -13,6 +13,7 @@ RUN /opt/chess-venv/bin/pip install --no-cache-dir -r requirements.txt \
 COPY server/ ./server/
 COPY assets/ ./assets/
 COPY vendor/stockfish/ ./vendor/stockfish/
+COPY vendor/freechess/ ./vendor/freechess/
 COPY index.html admin.html connect.html terms.html privacy.html cookies.html app.js admin.js frontend.js guide.js connect.js styles.css chess_service.py ./
 
 ENV NODE_ENV=production HOST=0.0.0.0 PYTHON_PATH=/opt/chess-venv/bin/python

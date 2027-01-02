@@ -65,6 +65,9 @@ function createGame() {
     },
     Worker: FakeWorker,
     authorizePlay: async () => true,
+    location: { origin: "http://localhost:3000", pathname: "/", search: "", hash: "" },
+    URLSearchParams,
+    window: { history: { replaceState() {} } },
     setTimeout,
     clearTimeout
   });
@@ -89,6 +92,56 @@ test("local two-player turns and undo remain available", () => {
   assert.equal(game.elements.get("move-list").children.length, 1);
 });
 
+test("online moves wait for authoritative state and cannot be undone or regressed by stale snapshots", async t => {
+  const game = createGame();
+  t.after(() => game.run("stopOnlineGame()"));
+  game.run(`
+    const initialOnline={
+      id:"online-test",mode:"invite",status:"active",revision:1,color:"white",moves:[],result:null,drawOffer:null,
+      position:{fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",turn:"white",notation:[],check:false}
+    };
+    applyOnlineGame(initialOnline);
+    let releaseOnlineMove;
+    async function api(){return new Promise(resolve=>{releaseOnlineMove=resolve;});}
+  `);
+  const pending = game.run("makeMove(6,4,{row:4,col:4})");
+  assert.equal(game.run("board[6][4].type"), "pawn");
+  assert.equal(game.run("history.length"), 0);
+  assert.equal(game.run("onlineBusy"), true);
+  game.run(`releaseOnlineMove({game:{...initialOnline,revision:2,moves:["e2e4"],
+    position:{fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",turn:"black",notation:["e4"],check:false}}})`);
+  await pending;
+  assert.equal(game.run("board[4][4].color"), "white");
+  assert.equal(game.run("history[0].notation"), "e4");
+  assert.equal(game.run("onlineCanMove()"), false);
+  game.run("undoMove();applyOnlineGame(initialOnline)");
+  assert.equal(game.run("history.length"), 1);
+  assert.equal(game.elements.get("undo").disabled, true);
+});
+
+test("online Black cannot move White and responses after sign-out cannot restore the board", async () => {
+  const game = createGame();
+  game.run(`
+    const initialOnline={
+      id:"online-test",mode:"invite",status:"active",revision:1,color:"black",moves:[],result:null,drawOffer:null,
+      position:{fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",turn:"white",notation:[],check:false}
+    };
+    applyOnlineGame(initialOnline);
+    let releaseOnlineAction;
+    async function api(){return new Promise(resolve=>{releaseOnlineAction=resolve;});}
+  `);
+  assert.equal(game.run("boardIsFlipped(gamePreferences)"), true);
+  game.run("handleSquareClick(6,4);handleSquareClick(4,4)");
+  assert.equal(game.run("selected"), null);
+  assert.equal(game.run("history.length"), 0);
+  const pending = game.run("performOnlineAction('resign')");
+  game.run("stopOnlineGame();resetGame();releaseOnlineAction({game:{...initialOnline,revision:2,status:'finished',result:'white'}})");
+  await pending;
+  assert.equal(game.run("onlineGame"), null);
+  assert.equal(game.elements.get("game-mode").value, "view-only");
+  assert.equal(game.run("history.length"), 0);
+});
+
 test("view-only preserves the position and blocks click, keyboard, drag, and undo actions", async () => {
   const game = createGame();
   game.run("handleSquareClick(6,4); handleSquareClick(4,4)");
@@ -101,12 +154,11 @@ test("view-only preserves the position and blocks click, keyboard, drag, and und
   game.elements.get("chessboard").pointerdown({button:0,isPrimary:true});
   const square = game.elements.get("chessboard").children.find(item => item.dataset.row === "1" && item.dataset.col === "4");
   await square.click({detail:0});
-  await game.elements.get("new-game").click();
   assert.equal(game.run("JSON.stringify({board,history,turn})"), before);
   assert.equal(game.run("pieceDrag"), null);
   assert.equal(game.run("selected"), null);
   assert.ok(game.elements.get("chessboard").children.every(item => item.disabled));
-  for (const id of ["new-game", "undo", "resign-game", "agree-draw"]) {
+  for (const id of ["undo", "resign-game", "agree-draw"]) {
     assert.equal(game.elements.get(id).disabled, true);
   }
   assert.equal(game.elements.get("turn-label").textContent, "View-only board");

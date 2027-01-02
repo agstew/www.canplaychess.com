@@ -109,6 +109,24 @@ async function openDatabase(options) {
       created_at TEXT NOT NULL,
       verified_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS online_games (
+      id TEXT PRIMARY KEY,
+      mode TEXT NOT NULL CHECK(mode IN ('invite', 'match')),
+      status TEXT NOT NULL CHECK(status IN ('waiting', 'active', 'finished', 'cancelled')),
+      white_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      black_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      moves JSONB NOT NULL DEFAULT '[]',
+      position JSONB NOT NULL,
+      revision INTEGER NOT NULL DEFAULT 0,
+      result TEXT CHECK(result IN ('white', 'black', 'draw')),
+      draw_offer TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK(white_id <> black_id)
+    );
+    CREATE INDEX IF NOT EXISTS online_games_white ON online_games(white_id, status);
+    CREATE INDEX IF NOT EXISTS online_games_black ON online_games(black_id, status);
+    CREATE INDEX IF NOT EXISTS online_games_waiting ON online_games(mode, status, created_at);
       `);
       for (const [name, definition] of [
         ['piece_style', "TEXT NOT NULL DEFAULT 'classic'"],

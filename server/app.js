@@ -11,6 +11,7 @@ const { loadConfig } = require('./config');
 const { openDatabase, withTransaction } = require('./database');
 const { hashPassword, verifyPassword, validPassword } = require('./passwords');
 const { chessPosition } = require('./chess');
+const { registerOnlineRoutes } = require('./online');
 const { createMembershipService, MembershipError } = require('./memberships');
 const { PayPalError } = require('./paypal');
 
@@ -196,7 +197,10 @@ async function createApp({ config = loadConfig(), db,
       await readSession(req);
       next();
     } catch (error) {
-      if (error instanceof AuthenticationError) return res.status(401).json({ error: 'Authentication required.' });
+      if (error instanceof AuthenticationError) {
+        if (res.locals.authRedirect) return res.redirect(res.locals.authRedirect);
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
       next(error);
     }
   }
@@ -530,16 +534,24 @@ async function createApp({ config = loadConfig(), db,
     }
   });
   let activeChess = 0;
-  app.post('/api/chess/position', limiter(rateLimitMax.chess ?? 60, 60000), async (req, res) => {
+  async function evaluateChess(moves) {
+    if (activeChess >= 4) throw Object.assign(new Error('Chess service is busy.'), { status: 503 });
+    activeChess++;
+    try {
+      return await runChess(moves, config);
+    } finally {
+      activeChess--;
+    }
+  }
+  registerOnlineRoutes(app, { db, authenticate, evaluateChess, limiter, exactBody });
+  app.post('/api/chess/position', authenticate, limiter(rateLimitMax.chess ?? 60, 60000), async (req, res) => {
     if (!exactBody(req.body, ['moves']) || !Array.isArray(req.body.moves) ||
         req.body.moves.length > 512 ||
         !req.body.moves.every((move) => typeof move === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) {
       return res.status(400).json({ error: 'moves must be an array of at most 512 UCI moves.' });
     }
-    if (activeChess >= 4) return res.status(503).json({ error: 'Chess service is busy; try again later.' });
-    activeChess++;
     try {
-      res.json(await runChess(req.body.moves, config));
+      res.json(await evaluateChess(req.body.moves));
     } catch (error) {
       const status = [422, 502, 503, 504].includes(error.status) ? error.status : 502;
       const messages = {
@@ -547,8 +559,6 @@ async function createApp({ config = loadConfig(), db,
         503: 'Chess service unavailable.', 504: 'Chess service timed out.'
       };
       res.status(status).json({ error: messages[status] });
-    } finally {
-      activeChess--;
     }
   });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
@@ -557,16 +567,23 @@ async function createApp({ config = loadConfig(), db,
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(config.root, req.path === '/admin.js' ? 'admin.js' : 'admin.html'));
   });
-  app.get('/app.js', (_req, res) => {
+  app.get(['/app.js', '/connect.js'], authenticate, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile(path.join(config.root, 'app.js'));
+    res.sendFile(path.join(config.root, req.path.slice(1)));
   });
-  for (const name of ['connect', 'terms', 'privacy', 'cookies']) {
+  app.get(['/connect', '/connect.html'], (_req, res, next) => {
+    res.locals.authRedirect = '/#connect';
+    next();
+  }, authenticate, (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(config.root, 'connect.html'));
+  });
+  for (const name of ['terms', 'privacy', 'cookies']) {
     app.get([`/${name}`, `/${name}.html`], (_req, res) => {
       res.sendFile(path.join(config.root, `${name}.html`));
     });
   }
-  for (const name of ['index.html', 'frontend.js', 'guide.js', 'connect.js', 'styles.css']) {
+  for (const name of ['index.html', 'frontend.js', 'guide.js', 'styles.css']) {
     app.get(name === 'index.html' ? ['/', '/index.html'] : `/${name}`, (_req, res) => {
       res.sendFile(path.join(config.root, name));
     });
@@ -577,7 +594,7 @@ async function createApp({ config = loadConfig(), db,
   app.use('/vendor/stockfish', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
-  }, express.static(path.join(config.root, 'vendor/stockfish'), {
+  }, authenticate, express.static(path.join(config.root, 'vendor/stockfish'), {
     dotfiles: 'deny', index: false, redirect: false, fallthrough: true
   }));
   app.use('/vendor', (_req, res, next) => {

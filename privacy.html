@@ -35,8 +35,8 @@
       <h2>2. Why this information is used</h2>
       <p>The app uses account information to authenticate you, protect private settings, save your profile and preferences, and process requested password resets or email changes. Profiles are not published in a public member directory. Disabled social and notification previews do not activate messaging or subscriptions.</p>
 
-      <h2>3. Game moves and guest use</h2>
-      <p>You can view the board and use guest playing modes without creating an account. Current games and move history are held in browser-tab memory, not saved as account game histories. Closing or reloading the tab can lose the game.</p>
+      <h2>3. Game moves and registered use</h2>
+      <p>You must register and sign in before opening chess or any internal page. The landing page and policy pages remain public. Online games store both players' account identifiers, moves, positions, results, and draw offers in PostgreSQL. Only their participants can read the game; a registered person with an unused invitation link can join its vacant seat. Email addresses and private profile fields are not shared with opponents. Local shared-device and Stockfish games stay in browser-tab memory and can be lost after a reload.</p>
       <p>Checking a position sends the game's moves to this site's backend for processing by its Python chess service. Stockfish runs in a browser worker using files served by this site.</p>
 
       <h2>4. Storage and security</h2>

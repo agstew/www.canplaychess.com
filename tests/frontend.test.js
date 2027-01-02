@@ -27,6 +27,7 @@ function loadFrontend(hash) {
     }
     addEventListener(type, handler) { this[type] = handler; }
     setAttribute(name, value) { this.attributes[name] = value; }
+    getAttribute(name) { return this.attributes[name] ?? null; }
     removeAttribute(name) { delete this.attributes[name]; }
     replaceChildren(...children) { this.children = [...children]; }
     append(...children) { this.children.push(...children); }
@@ -50,6 +51,12 @@ function loadFrontend(hash) {
     getElement("profile-form").elements[key] = new Element();
   }
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  const menuPageLinks = [...html.match(/<nav id="site-menu"[\s\S]*?<\/nav>/)[0].matchAll(/<a href="(#[^"]+)">([^<]+)<\/a>/g)].map(([, href, label]) => {
+    const element = new Element();
+    element.setAttribute("href", href);
+    element.textContent = label;
+    return element;
+  });
   const pageSections = [...html.matchAll(/<section\b([^>]*data-page="(outside|inside)"[^>]*)>/g)].map(([, attributes, page]) => {
     const id = attributes.match(/\bid="([^"]+)"/)?.[1];
     const element = id ? getElement(id) : new Element();
@@ -115,7 +122,8 @@ function loadFrontend(hash) {
         : selector === "[data-look]" ? looks : selector === "[data-look-panel]" ? lookPanels
         : selector === "[data-board-preset]" ? presets
         : selector === '[data-page="outside"]' ? pageSections.filter(section => section.dataset.page === "outside")
-        : selector === '[data-page="inside"]' ? pageSections.filter(section => section.dataset.page === "inside") : [],
+        : selector === '[data-page="inside"]' ? pageSections.filter(section => section.dataset.page === "inside")
+        : selector === '#site-menu a[href^="#"]' ? menuPageLinks : [],
       addEventListener: () => {}
     },
     window,
@@ -124,11 +132,34 @@ function loadFrontend(hash) {
     fetch: async url => url === "/api/membership/plans"
       ? { ok: true, json: async () => ({ plans: [] }) }
       : { status: 401 },
-    console
+    console,
+    stopOnlineGame: () => {},
+    restoreOnlineGame: async () => {}
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend.js"), "utf8"), context);
-  return { elements, location, handlers, context, categories, courseCategories, panels, looks, lookPanels, presets, pageSections };
+  return { elements, location, handlers, context, categories, courseCategories, panels, looks, lookPanels, presets, pageSections, menuPageLinks };
 }
+
+test("the landing page publishes at least 3500 words of original reading", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  const reading = html.match(/<section id="landing-guide"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(reading, "Landing-page reading must exist");
+  const text = reading.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ");
+  const words = text.match(/\b[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*\b/g) || [];
+  assert.ok(words.length >= 3500, `Expected at least 3500 words; found ${words.length}`);
+});
+
+test("the footer formats local dates consistently across year boundaries", () => {
+  const app = loadFrontend("");
+  const footerDate = app.elements.get("footer-date");
+  assert.ok(footerDate.textContent, "The footer date is populated at startup");
+  vm.runInContext("updateFooterDate(new Date(2026, 0, 1, 0, 30))", app.context);
+  assert.equal(footerDate.textContent, "January 1, 2026");
+  assert.equal(footerDate.attributes.datetime, "2026-01-01");
+  vm.runInContext("updateFooterDate(new Date(2026, 11, 31, 0, 30))", app.context);
+  assert.equal(footerDate.textContent, "December 31, 2026");
+  assert.equal(footerDate.attributes.datetime, "2026-12-31");
+});
 
 test("the public homepage advertises chess and sign-in reveals the inside page", async () => {
   const app = loadFrontend("");
@@ -140,7 +171,7 @@ test("the public homepage advertises chess and sign-in reveals the inside page",
   assert.ok(inside.every(section => section.hidden));
   vm.runInContext('setUser({id:"player",role:"user"})', app.context);
   assert.ok(outside.every(section => section.hidden));
-  assert.ok(inside.every(section => !section.hidden));
+  assert.deepEqual(inside.filter(section => !section.hidden).map(section => section.id), ["inside"]);
   assert.equal(app.location.hash, "#inside");
   assert.equal(app.elements.get("home-link").attributes.href, "#inside");
   vm.runInContext("setUser(null)", app.context);
@@ -160,7 +191,7 @@ test("inside href links open settings and navigate sections without resetting a 
     function resetGame(){resets++;}
   `, app.context);
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-  const dashboard = html.match(/<nav class="inside-links"[\s\S]*?<\/nav>/)[0];
+  const dashboard = html.match(/<nav class="inside-links" aria-label="Your chess features"[\s\S]*?<\/nav>/)[0];
   const links = [...dashboard.matchAll(/href="(#[^"]+)"/g)].map(([, href]) => href);
   for (const hash of links) {
     app.location.hash = hash;
@@ -178,6 +209,48 @@ test("inside href links open settings and navigate sections without resetting a 
   assert.equal(vm.runInContext("focusActive", app.context), false);
 });
 
+test("signed-in page views preserve games and history navigation", async () => {
+  const app = loadFrontend("");
+  await new Promise(resolve => setImmediate(resolve));
+  vm.runInContext(`
+    currentUser={id:"player",role:"user"};
+    gameReady=true;gameScriptPromise=Promise.resolve();
+    let resets=0;let moves=[];
+    function setGamePreferences(){}
+    function resetGame(){resets++;moves=[];}
+    function setFocusMode(){}
+  `, app.context);
+  app.location.hash = "#play";
+  app.handlers.hashchange();
+  await new Promise(resolve => setImmediate(resolve));
+  const resets = vm.runInContext("resets", app.context);
+  vm.runInContext('moves=["e4","e5"]', app.context);
+  for (const link of app.menuPageLinks) {
+    const hash = link.getAttribute("href");
+    app.location.hash = hash;
+    app.handlers.hashchange();
+    assert.deepEqual(app.pageSections.filter(section => !section.hidden).map(section => section.id), [hash.slice(1)]);
+    assert.equal(link.attributes["aria-current"], "page");
+    assert.equal(app.elements.get("site-header").attributes["data-inside"], "true");
+    assert.equal(app.menuPageLinks.filter(item => item.attributes["aria-current"] === "page").length, 1);
+    assert.equal(app.context.document.title, `${link.textContent} | Can Play Chess`);
+    assert.equal(vm.runInContext("resets", app.context), resets);
+    assert.equal(vm.runInContext('moves.join(",")', app.context), "e4,e5");
+  }
+  app.location.hash = "#home";
+  app.handlers.hashchange();
+  assert.ok(app.pageSections.filter(section => section.dataset.page === "outside").every(section => !section.hidden));
+  assert.ok(app.pageSections.filter(section => section.dataset.page === "inside").every(section => section.hidden));
+  assert.equal(app.elements.get("menu-toggle").hidden, true);
+  assert.equal(app.elements.get("site-header").attributes["data-inside"], "false");
+  assert.ok(app.menuPageLinks.every(link => !link.attributes["aria-current"]));
+  app.location.hash = "#play";
+  app.handlers.hashchange();
+  assert.equal(app.elements.get("play").hidden, false);
+  assert.equal(vm.runInContext("resets", app.context), resets);
+  assert.equal(vm.runInContext('moves.join(",")', app.context), "e4,e5");
+});
+
 test("public account href links open the requested form", async () => {
   const app = loadFrontend("");
   await new Promise(resolve => setImmediate(resolve));
@@ -189,12 +262,12 @@ test("public account href links open the requested form", async () => {
   }
 });
 
-test("private settings links still open sign-in while keeping their destination", async () => {
+test("private settings links open registration while keeping their destination", async () => {
   for (const hash of ["#settings-account", "#settings-profile"]) {
     const app = loadFrontend(hash);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.elements.get("account-dialog").open, true, hash);
-    assert.equal(app.elements.get("login-form").hidden, false, hash);
+    assert.equal(app.elements.get("register-form").hidden, false, hash);
     assert.equal(app.location.hash, hash);
     assert.ok(app.pageSections.filter(section => section.dataset.page === "inside").every(section => section.hidden));
     app.elements.get("account-dialog").close();
@@ -203,63 +276,87 @@ test("private settings links still open sign-in while keeping their destination"
   }
 });
 
-test("guest Play loads defaults without private API requests and preserves play during navigation", async () => {
+test("all signed-out internal links require registration without loading chess", async () => {
   const app = loadFrontend("");
   await new Promise(resolve => setImmediate(resolve));
-  app.context.fetch = async url => { throw new Error(`Guest requested ${url}`); };
+  app.context.fetch = async url => { throw new Error(`Signed-out visitor requested ${url}`); };
   vm.runInContext(`
-    gameReady=true;gameScriptPromise=Promise.resolve();
-    let resets=0;let appliedSettings=null;
-    function setGamePreferences(settings){appliedSettings=settings;}
-    function resetGame(){resets++;}
+    let gameLoads=0;
+    function loadGame(){gameLoads++;}
     function setFocusMode(){}
   `, app.context);
-  let boardScrolled = false;
-  app.elements.get("play").scrollIntoView = () => { boardScrolled = true; };
-  app.location.hash = "#inside";
-  app.handlers.hashchange();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(app.elements.get("account-dialog").open, false);
-  assert.equal(app.elements.get("game-content").hidden, false);
-  assert.equal(app.elements.get("menu-toggle").hidden, false);
-  assert.equal(app.elements.get("settings-open").hidden, true);
-  assert.equal(boardScrolled, true);
-  assert.equal(app.location.hash, "#inside");
-  assert.equal(vm.runInContext("appliedSettings === defaultSettings", app.context), true);
-  assert.equal(await vm.runInContext("authorizePlay()", app.context), true);
-  app.location.hash = "#features";
-  app.handlers.hashchange();
-  boardScrolled = false;
-  app.location.hash = "#inside";
-  app.handlers.hashchange();
-  assert.equal(boardScrolled, true);
-  vm.runInContext("setUser(null)", app.context);
-  assert.equal(vm.runInContext("resets", app.context), 1);
-  assert.equal(app.elements.get("game-content").hidden, false);
-  app.location.hash = "#settings-profile";
-  app.handlers.hashchange();
-  assert.equal(app.elements.get("login-form").hidden, false);
-  assert.equal(app.elements.get("account-dialog").open, true);
-  assert.equal(vm.runInContext("resets", app.context), 1);
+  for (const hash of ["#inside", "#play", "#features", "#learn", "#courses", "#membership", "#connect", "#guide-board", "#settings-profile"]) {
+    app.location.hash = hash;
+    app.handlers.hashchange();
+    assert.equal(app.elements.get("account-dialog").open, true, hash);
+    assert.equal(app.elements.get("register-form").hidden, false, hash);
+    assert.equal(app.location.hash, hash);
+    assert.ok(app.pageSections.filter(section => section.dataset.page === "inside").every(section => section.hidden), hash);
+    assert.ok(app.pageSections.filter(section => section.dataset.page === "outside").every(section => !section.hidden), hash);
+    assert.equal(app.elements.get("game-content").hidden, true);
+    assert.equal(app.elements.get("menu-toggle").hidden, true);
+  }
+  assert.equal(vm.runInContext("gameLoads", app.context), 0);
 });
 
-test("guest game loading errors are visible and can be retried", async () => {
+test("play authorization requires an active session even when chess is already loaded", async () => {
   const app = loadFrontend("");
   await new Promise(resolve => setImmediate(resolve));
-  vm.runInContext('gameScriptPromise=Promise.reject(new Error("Game download failed"))', app.context);
-  app.location.hash = "#play";
-  app.handlers.hashchange();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(app.elements.get("play-gate-message").textContent, "Game download failed");
-  assert.equal(app.elements.get("play-retry").hidden, false);
   vm.runInContext(`
-    gameReady=true;gameScriptPromise=Promise.resolve();
+    gameReady=true;
     function setGamePreferences(){}
     function resetGame(){}
   `, app.context);
-  app.elements.get("play-retry").click();
+  assert.equal(await vm.runInContext("authorizePlay()", app.context), false);
+  assert.match(app.elements.get("play-gate-message").textContent, /Create an account or sign in/);
+  vm.runInContext('currentUser={id:"player"}', app.context);
+  app.context.fetch = async () => ({ ok: true, json: async () => ({ user: { id: "player" } }) });
+  assert.equal(await vm.runInContext("authorizePlay()", app.context), true);
+  app.context.fetch = async () => ({ ok: false, status: 401 });
+  assert.equal(await vm.runInContext("authorizePlay()", app.context), false);
+  assert.equal(vm.runInContext("currentUser", app.context), null);
+  assert.equal(app.elements.get("game-content").hidden, true);
+  assert.match(app.elements.get("play-gate-message").textContent, /session has ended/);
+});
+
+test("registration or sign-in resumes the requested internal page", async () => {
+  const app = loadFrontend("#courses");
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(app.elements.get("game-content").hidden, false);
+  assert.equal(app.elements.get("account-dialog").open, true);
+  app.context.fetch = async () => ({ ok: true, json: async () => ({ membership: null }) });
+  vm.runInContext('function loadGame(){};setUser({id:"reader",email:"reader@example.test",role:"user"})', app.context);
+  assert.equal(app.location.hash, "#courses");
+  assert.equal(app.elements.get("courses").hidden, false);
+  assert.equal(app.elements.get("menu-toggle").hidden, false);
+});
+
+test("online invitation links require registration and retain the game identifier after sign-in", async () => {
+  const hash = "#play&game=12345678-1234-4123-8123-123456789abc";
+  const app = loadFrontend(hash);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app.elements.get("register-form").hidden, false);
+  assert.equal(app.elements.get("play").hidden, true);
+  app.context.fetch = async () => ({ ok: true, json: async () => ({ membership: null }) });
+  vm.runInContext('function loadGame(){};setUser({id:"reader",email:"reader@example.test",role:"user"})', app.context);
+  assert.equal(app.location.hash, hash);
+  assert.equal(app.elements.get("play").hidden, false);
+});
+
+test("a signed-in learning page remains accessible when the game fails to load", async () => {
+  const app = loadFrontend("");
+  await new Promise(resolve => setImmediate(resolve));
+  app.location.hash = "#learn";
+  app.context.fetch = async () => ({ ok: true, json: async () => ({ membership: null }) });
+  vm.runInContext(`
+    gameScriptPromise=Promise.reject(new Error("Game download failed"));
+    setUser({id:"reader",email:"reader@example.test",role:"user"});
+  `, app.context);
+  assert.equal(app.elements.get("learn").hidden, false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app.elements.get("learn").hidden, false);
+  assert.equal(app.elements.get("play").hidden, true);
+  assert.equal(app.elements.get("play-gate-message").textContent, "Game download failed");
+  assert.equal(app.elements.get("play-retry").hidden, false);
 });
 
 test("signing out from an internal section does not reopen sign-in", async () => {
@@ -271,13 +368,15 @@ test("signing out from an internal section does not reopen sign-in", async () =>
   assert.equal(app.elements.get("play").hidden, true);
 });
 
-test("the menu is available only while signed in and closes when the session ends", () => {
+test("the hamburger is available only on signed-in internal pages and closes on sign-out", () => {
   const app = loadFrontend("");
   const toggle = app.elements.get("menu-toggle");
   const menu = app.elements.get("site-menu");
   vm.runInContext("setUser(null)", app.context);
   assert.equal(toggle.hidden, true);
   assert.equal(menu.hidden, true);
+  assert.equal(app.elements.get("player-open").hidden, true);
+  assert.equal(app.elements.get("settings-open").hidden, true);
   vm.runInContext('setUser({ id: "player", role: "user" })', app.context);
   assert.equal(toggle.hidden, false);
   toggle.click();
@@ -286,9 +385,33 @@ test("the menu is available only while signed in and closes when the session end
   assert.equal(toggle.hidden, true);
   assert.equal(menu.hidden, true);
   assert.equal(toggle.attributes["aria-expanded"], "false");
+  assert.equal(app.elements.get("player-open").hidden, true);
+  assert.equal(app.elements.get("settings-open").hidden, true);
 });
 
-test("menu navigation to learning content exits focus but game navigation does not", async () => {
+test("public and guest pages cannot display or open the hamburger menu", async () => {
+  const app = loadFrontend("");
+  await new Promise(resolve => setImmediate(resolve));
+  vm.runInContext(`
+    gameReady=true;gameScriptPromise=Promise.resolve();
+    function setGamePreferences(){}
+    function resetGame(){}
+    function setFocusMode(){}
+  `, app.context);
+  for (const hash of ["", "#home", "#inside", "#play", "#features", "#learn", "#courses", "#membership"]) {
+    app.location.hash = hash;
+    app.handlers.hashchange();
+    await new Promise(resolve => setImmediate(resolve));
+    const toggle = app.elements.get("menu-toggle");
+    const menu = app.elements.get("site-menu");
+    assert.equal(toggle.hidden, true, hash);
+    toggle.click();
+    assert.equal(menu.hidden, true, hash);
+    assert.equal(toggle.attributes["aria-expanded"], "false", hash);
+  }
+});
+
+test("menu navigation exits focus except on the Play page", async () => {
   const app = loadFrontend("");
   await new Promise(resolve => setImmediate(resolve));
   vm.runInContext('gameReady=true;let focusExits=0;function setFocusMode(value){if(!value)focusExits++;}', app.context);
@@ -296,9 +419,9 @@ test("menu navigation to learning content exits focus but game navigation does n
   menu.click({ target: { closest: () => ({ getAttribute: () => "#play" }) } });
   assert.equal(vm.runInContext("focusExits", app.context), 0);
   menu.click({ target: { closest: () => ({ getAttribute: () => "#inside" }) } });
-  assert.equal(vm.runInContext("focusExits", app.context), 0);
-  menu.click({ target: { closest: () => ({ getAttribute: () => "#learn" }) } });
   assert.equal(vm.runInContext("focusExits", app.context), 1);
+  menu.click({ target: { closest: () => ({ getAttribute: () => "#learn" }) } });
+  assert.equal(vm.runInContext("focusExits", app.context), 2);
   assert.equal(menu.hidden, true);
 });
 
@@ -312,7 +435,7 @@ test("direct learning and legacy Connect links bypass saved focus without changi
         ? { userId: "reader", settings } : { membership: null }
     });
     let scrolled = false;
-    app.context.document.getElementById(hash === "#inside" ? "play" : hash.slice(1)).scrollIntoView = () => { scrolled = true; };
+    app.context.document.getElementById(hash.slice(1)).scrollIntoView = () => { scrolled = true; };
     if (hash.startsWith("#guide-")) {
       app.context.document.getElementById(hash.slice(1)).closest = () => app.elements.get("learn");
     }
@@ -326,7 +449,7 @@ test("direct learning and legacy Connect links bypass saved focus without changi
       setUser({id:"reader",email:"reader@example.test",role:"user"});
     `, app.context);
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(vm.runInContext("focusActive", app.context), ["#play", "#inside"].includes(hash), hash);
+    assert.equal(vm.runInContext("focusActive", app.context), hash === "#play", hash);
     assert.equal(vm.runInContext("playerSettings.focusMode", app.context), true, hash);
     assert.equal(scrolled, true, hash);
   }

@@ -400,6 +400,12 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
   align-items: center;
   border-bottom: 1px solid #dfeaf1;
 }
+.site-header[data-inside="true"] {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+[data-page="inside"], [id^="guide-"] { scroll-margin-top: 150px; }
 .brand {
   display: flex;
   align-items: center;
@@ -413,23 +419,33 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
 }
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .menu-toggle {
-  display: grid;
-  gap: 5px;
-  width: 44px;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
   height: 44px;
-  align-content: center;
+  flex-shrink: 0;
+  align-items: center;
   justify-content: center;
   border: 1px solid #b8cad8;
-  border-radius: 50%;
+  border-radius: 999px;
+  color: $navy;
   background: #fff;
+  font: inherit;
   cursor: pointer;
-  span { display: block; width: 19px; height: 2px; background: $navy; }
+  .menu-icon {
+    display: grid;
+    gap: 5px;
+    span { display: block; width: 19px; height: 2px; background: $navy; }
+  }
+  .menu-label { font-weight: 700; }
 }
 .site-menu {
   position: absolute;
   top: calc(100% - 5px);
   right: 30px;
   width: min(250px, calc(100vw - 32px));
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
   padding: 10px;
   border: 1px solid #d5e1e9;
   border-radius: 12px;
@@ -447,7 +463,7 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
     text-decoration: none;
     font: inherit;
     cursor: pointer;
-    &:hover { background: #edf4f9; }
+    &:hover, &[aria-current="page"] { background: #edf4f9; }
   }
   summary { display: list-item; list-style-position: inside; }
   details a { padding-left: 28px; }
@@ -542,6 +558,31 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
 }
 .journey-section { max-width: 1120px; margin: 0 auto; padding: 80px 24px 0; }
 .story-section { max-width: 1120px; margin: 0 auto; padding: 80px 24px; }
+.landing-guide {
+  max-width: 80ch;
+  p { color: var(--muted); line-height: 1.8; }
+  h3 { margin: 40px 0 16px; color: var(--ink); font: 1.6rem/1.3 Georgia, serif; }
+}
+.landing-piece-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 24px 0 40px;
+  list-style: none;
+  li { display: grid; justify-items: center; gap: 8px; padding: 12px 8px; border: 1px solid #dbe5ed; border-radius: 14px; background: var(--panel); }
+  img { width: 64px; max-width: 100%; height: auto; }
+  span { color: var(--ink); font-size: .9rem; font-weight: 700; }
+}
+.landing-figure {
+  overflow: hidden;
+  margin: 36px 0;
+  border: 1px solid #dbe5ed;
+  border-radius: 16px;
+  background: var(--panel-2);
+  img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+  figcaption { padding: 14px 18px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+}
 .section-heading { max-width: 650px; margin-bottom: 32px; }
 .section-heading h2, .mission h2 { margin: 0 0 16px; font: 2.6rem/1.1 Georgia, serif; color: $navy; }
 .section-heading > p:last-child { color: var(--muted); line-height: 1.7; }
@@ -626,6 +667,18 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
   nav { display: flex; flex-wrap: wrap; gap: 16px; }
   a { color: inherit; text-underline-offset: 3px; }
 }
+.online-tools {
+  grid-column: 1 / -1;
+  padding: 20px;
+  border: 1px solid #dbe5ed;
+  border-radius: 14px;
+  background: var(--panel);
+  h3 { margin: 0 0 8px; }
+  p { color: var(--muted); line-height: 1.6; }
+  label { display: block; margin: 16px 0 8px; }
+  input { width: 100%; min-width: 0; margin-bottom: 10px; padding: 12px; border: 1px solid #aebfca; border-radius: 8px; color: var(--ink); background: var(--panel-2); }
+}
+.online-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .legal-page { max-width: 900px; min-height: 70vh; margin: 0 auto; padding: 48px 24px; line-height: 1.7; }
 .legal-page h2 { margin-top: 32px; }
 .legal-notice { padding: 16px; border: 1px solid #b38326; border-radius: 10px; background: #fff7df; color: #563c12; }
@@ -705,16 +758,16 @@ body.dark-mode {
   .brand, .hero h1, .topbar h2, .way-card-copy h3, .way-card-copy a, .piece-card h3,
   .section-heading h2, .mission h2, .guide-card h3, .membership-card h3, .play-gate h2,
   .hero-actions > a:not(.primary-button), .site-menu a, .site-menu button, .site-menu summary,
-  .account-tabs button, .text-button, .close-dialog { color: var(--ink); }
+  .account-tabs button, .text-button, .close-dialog, .menu-toggle { color: var(--ink); }
   .piece-card p, .guide-card p, .mission-copy > p:not(.eyebrow) { color: var(--muted); }
   .brand b, .hero h1 em { color: var(--accent); }
-  .menu-toggle span { background: var(--ink); }
+  .menu-toggle .menu-icon span { background: var(--ink); }
   .auth-form input, .auth-form textarea, .settings-search input, .settings-section select, .board-look-menu button {
     color: var(--ink); background: var(--panel-2); border-color: #3a556b;
   }
   .settings-sidebar nav button { color: var(--ink); }
   .settings-sidebar nav button:hover, .settings-sidebar nav button[aria-current="true"],
-  .site-menu a:hover, .site-menu button:hover, .site-menu summary:hover, .board-look-menu button[aria-current="true"],
+  .site-menu a:hover, .site-menu a[aria-current="page"], .site-menu button:hover, .site-menu summary:hover, .board-look-menu button[aria-current="true"],
   .secondary-button:hover, .icon-button:hover { background: var(--panel-2); border-color: #6b8aa2; }
   .form-message { color: var(--accent); }
   .settings-sidebar, .settings-section fieldset, .moves-heading, .site-header { border-color: #3a556b; }
@@ -764,10 +817,10 @@ body.dark-mode[data-site-background="chess"], .interface-preview[data-mode="dark
   .side-panel { grid-template-columns: 1fr; }
   .moves-card { height: 150px; }
   .piece { font-size: clamp(1rem, 11vw, 4rem); }
-  .site-header { padding: 14px 16px; }
+  .site-header { padding: 14px 16px; flex-wrap: wrap; gap: 10px; }
   .site-menu { right: 16px; }
   .brand { letter-spacing: .04em; font-size: .7rem; }
-  .header-actions { gap: 7px; }
+  .header-actions { gap: 7px; margin-left: auto; }
   .hero { grid-template-columns: minmax(0, 1fr); }
   .hero-art { max-height: 270px; }
   .guide-grid, .mission, .membership-grid, .ways-grid { grid-template-columns: minmax(0, 1fr); }

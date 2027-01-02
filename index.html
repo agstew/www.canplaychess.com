@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="site-header">
+    <header id="site-header" class="site-header">
       <a id="home-link" class="brand" href="#home" aria-label="Can Play Chess home">
         <img src="assets/icon.png" width="44" height="44" alt="" />
         <span>CAN PLAY <b>CHESS</b></span>
@@ -17,7 +17,8 @@
       <div class="header-actions">
         <button id="account-open" class="secondary-button" type="button">Sign in</button>
         <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" hidden>
-          <span></span><span></span><span></span>
+          <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="menu-label">Menu</span>
         </button>
       </div>
       <nav id="site-menu" class="site-menu" aria-label="Main navigation" hidden>
@@ -28,8 +29,8 @@
         <a href="/connect" target="_blank" rel="noopener" aria-label="Connect (opens in a new tab)">Connect</a>
         <details><summary>More</summary><a href="#courses">Courses</a></details>
         <a href="#membership">Membership</a>
-        <button id="player-open" type="button">Player</button>
-        <button id="settings-open" type="button">Settings</button>
+        <button id="player-open" type="button" hidden>Player</button>
+        <button id="settings-open" type="button" hidden>Settings</button>
         <a id="admin-open" href="/admin" hidden>Admin</a>
         <button id="logout" type="button" hidden>Sign out</button>
       </nav>
@@ -39,20 +40,35 @@
         <div class="hero-copy">
           <p class="eyebrow">A game for everyone</p>
           <h1>Every great game<br /><em>starts here.</em></h1>
-          <p>Play free with a friend on one device, challenge Stockfish, and learn from our original chess guide. No account needed to play. Sign in to save your profile and preferences.</p>
+          <p>Create an account or sign in to play free with a friend on one device, challenge Stockfish, and use our original chess guide. Registration is required for chess and all internal pages.</p>
           <div class="hero-actions"><a class="primary-button" href="#play">Play now <span aria-hidden="true">→</span></a><a href="#login">Sign in</a><a href="#register">Create account</a></div>
           <p id="homepage-status" role="status" aria-live="polite"></p>
         </div>
         <figure class="hero-preview">
           <img class="hero-art" src="assets/chess-board.png" alt="A blue and gold chessboard illustration, not a playable board" draggable="false" />
-          <figcaption>Picture preview only. Pieces cannot be moved here. <a href="#play">Play on the real board. No sign-in needed.</a></figcaption>
+          <figcaption>Picture preview only. Pieces cannot be moved here. <a href="#play">Register or sign in to play on the real board.</a></figcaption>
         </figure>
+      </section>
+      <section id="inside" class="story-section" data-page="inside" aria-labelledby="inside-title" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">Welcome to Can Play Chess</p>
+          <h1 id="inside-title">Your chess home.</h1>
+          <p>Choose a page from the hamburger menu. Your current board and moves stay here when you explore and return to Play chess.</p>
+        </div>
+        <nav class="inside-links" aria-label="Inside home pages">
+          <a class="secondary-button" href="#play">Open your chessboard</a>
+          <a class="secondary-button" href="#learn">Learn chess</a>
+          <a class="secondary-button" href="#courses">Explore course topics</a>
+          <a class="secondary-button" href="#features">Browse all features</a>
+          <a class="secondary-button" href="#membership">Membership plans</a>
+        </nav>
+        <p>Register or sign in to open the Play chess page. The board starts view-only. Choose Two players or Play Stockfish to move pieces.</p>
       </section>
       <section id="features" class="story-section" data-page="inside" aria-labelledby="features-title" hidden>
         <div class="section-heading">
           <p class="eyebrow">Inside Can Play Chess</p>
           <h1 id="features-title">Your chess features.</h1>
-          <p>Play without an account. Profile, saved settings, and subscriptions require sign-in. Moving around this page keeps your current game.</p>
+          <p>Your registered account gives you access to chess, learning pages, your private profile, and saved settings. Switching pages keeps your current game.</p>
         </div>
         <nav class="inside-links" aria-label="Your chess features">
           <a class="secondary-button" href="#play">Play chess · two players or Stockfish</a>
@@ -73,7 +89,6 @@
         </nav>
       </section>
       <section id="play" data-page="inside" hidden>
-      <div id="inside" aria-hidden="true"></div>
       <div id="play-gate" class="play-gate" aria-live="polite">
         <p class="eyebrow">Ready to play?</p>
         <h2>Join the game.</h2>
@@ -85,13 +100,29 @@
         </div>
       </div>
       <div class="app-shell" id="game-content" hidden>
+      <section class="online-tools" aria-labelledby="online-title">
+        <h3 id="online-title">Play someone online</h3>
+        <p>Two registered players, separate devices. Online games are casual and untimed.</p>
+        <div class="online-actions">
+          <button id="online-invite" class="primary-button" type="button">Invite a friend</button>
+          <button id="online-match" class="secondary-button" type="button">Find an opponent</button>
+          <button id="online-cancel" class="secondary-button" type="button" hidden>Cancel waiting game</button>
+          <button id="online-refresh" class="secondary-button" type="button">Refresh online game</button>
+        </div>
+        <div id="online-share" hidden>
+          <label for="online-link">Share this link. Your friend must register or sign in.</label>
+          <input id="online-link" type="text" readonly />
+          <button id="online-copy" class="secondary-button" type="button">Copy invitation link</button>
+        </div>
+        <p id="online-message" role="status" aria-live="polite"></p>
+      </section>
       <section class="game-panel" aria-label="Chess game">
         <header class="topbar">
           <div>
             <p class="eyebrow">Your board awaits</p>
             <h2>Let's play chess.</h2>
           </div>
-          <div class="game-action-buttons"><button id="focus-exit" class="secondary-button" type="button" hidden>Exit focus mode</button><button id="new-game" class="secondary-button" type="button">New game</button></div>
+          <div class="game-action-buttons"><button id="focus-exit" class="secondary-button" type="button" hidden>Exit focus mode</button></div>
         </header>
 
         <div class="player player-black">
@@ -112,7 +143,7 @@
         <div class="player player-white">
           <span class="player-piece" aria-hidden="true">♚</span>
           <div>
-            <strong>White</strong>
+            <strong id="white-name">White</strong>
             <span id="white-status">Your turn</span>
           </div>
         </div>
@@ -125,6 +156,7 @@
             <option value="view-only" selected>View-only board</option>
             <option value="local">Two players</option>
             <option value="stockfish">Play Stockfish (you are White)</option>
+            <option value="online" disabled>Online two players</option>
           </select>
           <p>The board starts view-only: pieces cannot move. Choose a playing mode to start a new game. Returning to view-only keeps the current position.</p>
         </section>
@@ -249,6 +281,202 @@
           </article>
         </div>
       </section>
+      <section id="landing-guide" class="story-section landing-guide" data-page="outside" aria-labelledby="landing-guide-title">
+        <div class="section-heading">
+          <p class="eyebrow">A welcoming guide to the game</p>
+          <h2 id="landing-guide-title">Make room for your next good move.</h2>
+          <p>Chess is a conversation between two players, a collection of small decisions, and a game you can keep discovering. Start with the pieces, build a few useful habits, and enjoy learning at your own pace.</p>
+        </div>
+        <nav class="inside-links" aria-label="Landing page reading">
+          <a class="secondary-button" href="#landing-play">Playing here</a>
+          <a class="secondary-button" href="#landing-rules">Rules and pieces</a>
+          <a class="secondary-button" href="#landing-strategy">Better decisions</a>
+          <a class="secondary-button" href="#landing-learning">Learning habits</a>
+          <a class="secondary-button" href="#landing-privacy">Accounts and privacy</a>
+        </nav>
+        <ul class="landing-piece-strip" aria-label="Meet the six chess pieces">
+          <li><img src="assets/pieces/king.png" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>King</span></li>
+          <li><img src="assets/pieces/queen.svg" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>Queen</span></li>
+          <li><img src="assets/pieces/rook.png" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>Rook</span></li>
+          <li><img src="assets/pieces/bishop.svg" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>Bishop</span></li>
+          <li><img src="assets/pieces/knight.png" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>Knight</span></li>
+          <li><img src="assets/pieces/pawn.svg" width="64" height="64" alt="" loading="lazy" decoding="async" /><span>Pawn</span></li>
+        </ul>
+
+        <h3 id="landing-play">1. A place to begin, not a test to pass</h3>
+        <p>You do not need an opening repertoire, a rating, or a shelf of chess books to enjoy your first game. You need a board, an opponent, and enough curiosity to ask what a move changes. Some games will be short. Others will take unexpected turns. Both can teach you something useful. A missed capture is not a verdict on your ability; it is a position you can look at again with fresh eyes.</p>
+        <p>Can Play Chess is designed around that approachable beginning. The public landing page introduces the experience without asking you to create an account first. You can read, look at the illustrations, and choose Play now when you are ready to visit the real board. The landing-page pictures are illustrations, not interactive games. If a picture does not respond when you touch a piece, that is expected.</p>
+        <p>Keep your first goal small: recognize the pieces, complete a legal game, or explain one decision afterward. Confidence grows from understanding familiar situations, not from trying to know everything before you start.</p>
+
+        <h3>2. What you can play on this website</h3>
+        <p>You can play with someone sharing your device, challenge Stockfish in your browser, or play online with a registered person on a separate device. In shared-device mode, each person takes a turn using the same board. Against Stockfish, you play White and the engine plays Black. For online play, use Invite a friend to create a shareable game link, or Find an opponent to join the matchmaking queue.</p>
+        <p>The board initially opens in view-only mode. Pieces are fixed in that mode, and moving or dragging them is disabled. To play, choose Two players or Play Stockfish from the Game mode selector. Changing to a playable mode starts a fresh board. Returning to view-only keeps the current position, giving you a quiet way to look at the arrangement without accidentally moving a piece.</p>
+        <p>Online games have two registered players and synchronize their boards automatically every two seconds. The server checks moves and saves positions in PostgreSQL, so an online game can resume after a reload. Games are casual and untimed; ratings, three-player or four-player chess, and the disabled community previews are not available. Registration and sign-in are required for the board and all internal pages.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/chess-board.png" width="1100" height="780" alt="Illustrated chessboard, not an interactive board" loading="lazy" decoding="async" />
+          <figcaption>Sixty-four squares, countless discoveries. Use Play now for the interactive board.</figcaption>
+        </figure>
+        <h3 id="landing-rules">3. Learn the board before learning an opening</h3>
+        <p>A chessboard has sixty-four squares arranged in eight files and eight ranks. Files are the vertical columns named a through h. Ranks are the horizontal rows numbered one through eight. A square name combines a file and a rank, such as e4. These names stay attached to the squares even when the board is displayed from a different orientation. Learning them makes instructions and move records much easier to follow.</p>
+        <p>On a physical board, a light square belongs in each player's right-hand corner. Each player starts with a king, a queen, two rooks, two bishops, two knights, and eight pawns. The queen starts on a square matching her color. The kings begin beside the queens, and the pawns form the row in front of the other pieces. White makes the first move, then the players alternate.</p>
+        <p>Spend a moment finding the center squares and the corners. Notice how many routes a piece has from the middle compared with the edge. That simple observation will later explain many opening and positional ideas.</p>
+
+        <h3>4. Different pieces, different kinds of teamwork</h3>
+        <p>The rook moves along a rank or file, as far as the path remains clear. The bishop moves along a diagonal and stays on the same color of square for the whole game. The queen combines those straight and diagonal movements. These three pieces cannot jump over another piece, so the shape of the position determines which lines they can actually use.</p>
+        <p>The knight moves in an L shape: two squares in one direction and one square perpendicular to that direction. It can jump over intervening pieces. A king moves one square in any direction, provided the destination is safe. Keeping that king out of attack is a rule, not just a recommendation. A move that leaves your own king in check is illegal.</p>
+        <p>Try thinking about a team rather than a single powerful piece. A bishop can guard a knight's destination. A rook can defend a pawn from behind. A queen can combine with another piece to create a threat. The useful question is not merely whether a piece can move somewhere, but whether arriving there helps the rest of your position.</p>
+
+        <h3>5. Pawns are small pieces with lasting consequences</h3>
+        <p>Pawns move forward but capture diagonally forward. A pawn can normally advance one square into an empty square. From its starting square, it may advance two squares if both squares in front are clear. It cannot capture a piece directly ahead, and it cannot move backward to repair a decision. That makes pawn moves especially important: their consequences often remain after the larger pieces have changed places.</p>
+        <p>A pawn reaching the farthest rank promotes to a queen, rook, bishop, or knight of the same color. A queen is a common choice, but another piece can be better in a particular position. Promotion does not depend on whether you previously lost that type of piece. You may therefore have more than one queen after a promotion.</p>
+        <p>Look at the spaces your pawns leave behind. A forward move might open a bishop's diagonal while weakening a square near your king. Two neighboring pawns can support each other, but a pawn may also become isolated or blocked. There is no need to memorize every structural label immediately. Begin by noticing which pawns can move safely and which need help.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/position-check.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Pause to check your king's safety before choosing a move.</figcaption>
+        </figure>
+        <h3>6. Check, checkmate, and the meaning of safety</h3>
+        <p>Check means that a king is under attack. The player whose king is checked must answer that attack with a legal move. Depending on the position, the response may be to move the king, capture the attacking piece, or block the line of attack. A knight's check cannot be blocked by placing another piece between the knight and the king, because the knight jumps.</p>
+        <p>Checkmate occurs when a king is in check and no legal response exists. That ends the game. The king is not actually captured. Stalemate is different: the player to move is not in check but has no legal move. Stalemate is a draw, which is why simply surrounding an opposing king is not always enough to win.</p>
+        <p>Before making any move, ask whether your king will still be safe afterward. Then ask whether the opponent has a check you have overlooked. Beginners often focus on their own intended threat and miss a forcing reply. A short safety check can prevent that problem more reliably than a long, hopeful plan.</p>
+
+        <h3>7. Special rules are easier when you connect them to a position</h3>
+        <p>Castling moves the king and a rook as one move. The king travels two squares toward that rook, and the rook moves to the square immediately on the other side of the king. Castling requires that neither participating piece has moved, that the squares between them are empty, and that the king is not in check. The king also cannot pass through or land on an attacked square.</p>
+        <p>En passant is a special pawn capture. When an opposing pawn advances two squares from its starting square and finishes beside your pawn in the appropriate position, your pawn may capture it as though it had advanced only one square. The opportunity exists only on the immediately following move. If you choose a different move, that particular opportunity disappears.</p>
+        <p>These rules become less mysterious when you set up a concrete example and trace the squares. Do not assume a move is available because it looks similar to a diagram you remember. The exact history of the pieces and the current attacks matter. The chess rules behind the website's board determine whether a particular move is legal.</p>
+
+        <h3>8. A calm first game is more useful than a rushed one</h3>
+        <p>For a first shared-device game, agree that both players can take a little time to think. Choose Two players, identify who is White, and let one person finish moving before the other touches the board. If a piece does not go where you expect, check whose turn it is and whether the proposed move is legal. In view-only mode, no piece movement is allowed at all.</p>
+        <p>It is fine to talk about the position if both players want a learning game. You might explain why you are developing a knight, point out an undefended piece, or pause before a complicated exchange. If you prefer a competitive game, agree beforehand that each person will make decisions without help. Either approach can be enjoyable when expectations are clear.</p>
+        <p>A useful first-game target is to bring your pieces into play while keeping your king safe. You do not need to attack immediately. Moving carefully, observing the opponent's reply, and completing the game already gives you practical experience that reading alone cannot provide.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/opening.png" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Start with development, central influence, and a safe king.</figcaption>
+        </figure>
+        <h3>9. Opening principles give you reasons for your moves</h3>
+        <p>The opening is the early stage when you develop pieces and establish a position. Familiar principles include influencing the center, developing knights and bishops, and finding safety for your king. These are guides to useful decisions, not commands that override the actual board. If a piece is hanging or your king is checked, that immediate problem takes priority over a general principle.</p>
+        <p>Central influence can come from occupying a square with a pawn or attacking it with a piece. Development means bringing pieces from their starting squares to useful positions. A knight that helps control the center is usually doing more than a knight that repeatedly returns home without a reason. Likewise, an early queen excursion can lose time if the opponent develops pieces while attacking it.</p>
+        <p>Instead of memorizing a long opening sequence, explain the purpose of your first few moves. Which square does the move influence? Which piece becomes active? Does the move make castling possible? If you can answer those questions, you will be better prepared when an opponent chooses something unfamiliar.</p>
+
+        <h3 id="landing-strategy">10. The middlegame begins with the position you actually have</h3>
+        <p>Once several pieces are developed, the game often becomes less orderly. Pawns may block one side of the board while another side has open lines. A piece may be active but undefended. One king may be safer than the other. Before selecting a plan, describe these facts in plain language. That description is more useful than deciding to attack simply because you want an exciting game.</p>
+        <p>Look for your least useful piece. Perhaps a bishop is trapped behind its own pawns, or a rook is still sitting on a closed file. Improving that piece can create options without requiring a speculative sacrifice. Also look for the opponent's easiest plan. A move that stops a dangerous idea while improving your own position can be more valuable than a move that creates a small threat.</p>
+        <p>Good plans are adjustable. If the opponent changes the pawn structure or exchanges an important defender, reconsider your original idea. You are not obliged to continue a plan that no longer fits the board. Chess rewards attention to changing circumstances, not loyalty to an outdated intention.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/tactics.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Look for connections between pieces, threats, and defended squares.</figcaption>
+        </figure>
+        <h3>11. Tactics start with vulnerable pieces and forcing moves</h3>
+        <p>A tactic is a short sequence that uses concrete threats to gain something or avoid a loss. Common patterns include forks, pins, skewers, discovered attacks, and removing a defender. A fork attacks more than one target at once. A pin discourages or prevents a piece from moving because a more important piece lies behind it. A skewer attacks the valuable piece first and another target behind it.</p>
+        <p>You can begin finding tactics without memorizing a large collection of names. Look for undefended pieces, exposed kings, and pieces lined up on a rank, file, or diagonal. Then examine checks and captures. Those moves often limit the opponent's choices, making a short sequence easier to calculate. But a check is not automatically good, and a capture is not automatically safe.</p>
+        <p>Always include the opponent's best response. A combination that works only if the opponent ignores a threat is a hope, not a reliable tactic. If you think you can win a piece, ask what happens after the strongest recapture or countercheck. That habit turns pattern recognition into dependable decision-making.</p>
+
+        <h3>12. Calculation is a conversation with the opponent</h3>
+        <p>Calculation means imagining a sequence of moves before choosing one. Start with a small number of candidate moves rather than trying every possibility. For each candidate, find a plausible strong reply for the opponent. Then consider your next response. You may discover that an attractive move creates a problem you cannot solve, or that a quiet move leaves you with several useful options.</p>
+        <p>Keep track of the position as it changes. A captured piece is no longer defending a square. A moved pawn may open a line. A king move may remove a check while exposing another weakness. Many calculation mistakes happen because someone mentally keeps a piece on its old square or forgets that an important defender has disappeared.</p>
+        <p>You do not need to calculate ten moves ahead to benefit from this process. Accurately checking one or two moves can prevent a large number of beginner mistakes. When a line becomes unclear, return to the real board, recount the pieces involved, and consider a different candidate. Clear short analysis is better than an impressive but inaccurate imagined sequence.</p>
+
+        <h3>13. Material matters, but activity changes the picture</h3>
+        <p>Players often use approximate piece values as a starting point: a pawn is worth one, a knight or bishop about three, a rook about five, and a queen about nine. These numbers help you recognize a clearly unfavorable exchange. They are not a complete evaluation of a position. A trapped queen may be less useful than several active pieces working together.</p>
+        <p>Before exchanging, ask what remains afterward. Will your opponent gain an open file? Will your king lose a defender? Will a pawn become passed? A trade that looks equal by the usual numbers may favor one side because the resulting position is easier to play. Conversely, keeping every piece on the board is not always wise when an exchange removes a serious threat.</p>
+        <p>For early learning, prioritize simple material safety. Notice whether your pieces are defended, and do not give away a rook for a pawn without a concrete reason. As you gain experience, add activity, king safety, pawn structure, and initiative to your assessment. Understanding grows by adding useful questions, not by abandoning the basic ones.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/endgame.png" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>With fewer pieces, a single pawn move can change the plan.</figcaption>
+        </figure>
+        <h3>14. Endgames reward an active king and careful counting</h3>
+        <p>An endgame usually has fewer pieces, which makes individual squares and pawn moves more important. With many attacking pieces gone, the king can often become an active participant rather than remaining sheltered. It may help support a passed pawn, attack an opposing pawn, or control a key square. Safety still matters, but the king's useful role changes with the position.</p>
+        <p>A passed pawn has no opposing pawn that can stop it from ahead on its own file or an adjacent file. Its potential to promote can shape the whole endgame. Count how many moves it needs, where the kings can go, and whether a piece can stop it. Do not rely on an impression that a pawn is fast; trace the actual sequence.</p>
+        <p>When you are ahead, avoid turning a win into stalemate by removing every legal move from a king that is not checked. When you are defending, look for chances to exchange dangerous pawns or reach a position the opponent cannot convert. Simple king-and-pawn examples are an excellent place to practice precise thinking.</p>
+
+        <h3>15. Move notation lets you revisit a game</h3>
+        <p>Chess notation records moves in a compact form. A pawn move may be written as e4, meaning that a pawn moved to e4. Piece moves usually begin with a letter, such as N for knight or B for bishop. A capture includes an x, and a check may include a plus sign. Castling is commonly written as O-O or O-O-O.</p>
+        <p>The board's Moves area helps you follow the sequence of your current game. Move numbers group White's and Black's turns together. Reading even a short record can show how a position developed: a knight moved, a pawn advanced, and a file opened. You do not need to become fluent immediately. Start by connecting one entry in the list to the piece that moved.</p>
+        <p>Take care not to confuse a square name with an entire plan. The notation tells you what happened, not why it happened. When reviewing a move, add your own explanation: perhaps you wanted to develop, defend a pawn, or answer a threat. Those explanations make the record more useful than a list of symbols alone.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/review-game.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Review one turning point and carry one useful lesson into your next game.</figcaption>
+        </figure>
+        <h3>16. Review one turning point instead of judging the whole game</h3>
+        <p>After a game, it is tempting to label the experience simply as a win or a loss. A more useful review asks where the position changed and what you noticed at that moment. Perhaps you missed a capture, delayed protecting your king, or found a good defensive move. Choose one turning point and examine it calmly rather than trying to correct every decision at once.</p>
+        <p>Begin with your own explanation before consulting outside analysis. What were you trying to achieve? Which reply surprised you? What alternative would you consider now? This separates a mistake in calculation from a misunderstanding of a general idea. The remedy may be a better safety check, a clearer development plan, or more practice with a particular endgame.</p>
+        <p>Can Play Chess does not promise an automatic post-game coaching report or a stored personal game archive. Use the current board and move list for the experience they actually provide. A short note you make for yourself can still be valuable: one missed threat, one useful pattern, and one habit to practice in your next game.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/play-stockfish.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Meet Stockfish on the playable board. You play White in the supported engine mode.</figcaption>
+        </figure>
+        <h3>17. Treat Stockfish as an opponent, not a judgment</h3>
+        <p>Stockfish is a strong chess engine. Playing against it can give you practice responding to an opponent that checks tactical details carefully. On this website, the supported engine mode lets you play White while Stockfish plays Black in your browser. The first engine load may take a little time, and the interface can report an engine problem rather than pretending a reply has been made.</p>
+        <p>You are not required to beat an engine for the game to be worthwhile. A useful goal is to keep your pieces defended, reach a recognizable middlegame, or understand the first threat that caused trouble. Engine strength is not a measure of your value as a person, and a difficult game should not discourage you from enjoying chess with another human opponent.</p>
+        <p>The playable Stockfish mode is not the same thing as a full analysis dashboard or a personalized coaching service. Avoid assuming that every setting shown elsewhere on the website is an active engine feature. Use the available controls as described, read any error message, and return to shared-device play when a conversational game suits you better.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/play-together.png" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>One device, two players, and a little time to think together.</figcaption>
+        </figure>
+        <h3>18. Make shared-device play comfortable for both people</h3>
+        <p>Two-player chess on one device works best when both people can see the board clearly and know when it is their turn. Set the device on a stable surface, choose a readable view, and agree how you will pass control. You do not need two accounts or two browser windows to take alternating turns at the same board.</p>
+        <p>Decide in advance how to handle an accidental move. The available undo control can be useful during a learning game, but both players should agree before using it. In a competitive game, you may prefer to keep the move and continue. Clear expectations prevent a small interface mistake from turning into an argument about fairness.</p>
+        <p>Make room for different experience levels. An experienced player can explain a threat without ridiculing a beginner, and a beginner can ask for a rule clarification without apologizing for learning. If either person becomes tired or frustrated, pause. A friendly game is successful when both people feel welcome to play another one, not only when someone finishes with a winning position.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/practice.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Small, repeatable practice sessions make learning easier to sustain.</figcaption>
+        </figure>
+        <h3 id="landing-learning">19. Build a learning routine you can actually repeat</h3>
+        <p>A practical routine does not have to be long. You might spend a few minutes reviewing how a piece moves, play one careful game, and finish by identifying one decision worth revisiting. Repeating that modest routine is often more useful than planning an ambitious study schedule that you cannot maintain. Choose a pace that fits your attention and your available time.</p>
+        <p>Alternate between rules, calculation, and practical play. Rules help you recognize what is legal. Calculation helps you compare choices. Playing helps you notice which situations occur in real games. Reading alone may feel familiar without preparing you to make decisions, while playing without any reflection can repeat the same mistakes. A small balance between the two gives your learning direction.</p>
+        <p>Keep goals observable. Instead of saying that you must become a brilliant player this week, aim to check for undefended pieces before moving, complete a game without an illegal king move, or explain a basic checkmate pattern. You can recognize those improvements even when the final result is a loss.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/learn-chess.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Choose a guide topic that connects to a position you remember.</figcaption>
+        </figure>
+        <h3>20. Use the guide and Courses pages for focused reading</h3>
+        <p>The Learn page contains original guide material, and the Courses page organizes reading choices into topics such as openings, tactics, strategy, and endgames. These are ways to find a subject to explore. They are not timed lessons, accredited qualifications, or an enrollment system. The website does not claim to track your completion of those topics.</p>
+        <p>Pick a topic that relates to something you recently encountered. If you struggled to begin a game, read about development and the center. If you lost a piece unexpectedly, concentrate on tactical threats and defended squares. If a nearly empty board felt confusing, study a basic endgame. Connecting reading to a remembered position gives the ideas a practical purpose.</p>
+        <p>After reading, try to explain the lesson without repeating its exact wording. Then look for a position where it applies and a position where an immediate threat takes priority. That second example matters: chess principles are useful because they guide decisions in context, not because they are slogans that always demand the same move.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/chess-together.svg" width="1000" height="700" alt="" loading="lazy" decoding="async" />
+          <figcaption>A welcoming board makes room for different players and different learning styles.</figcaption>
+        </figure>
+        <h3>21. Comfort and accessibility support thoughtful play</h3>
+        <p>A comfortable board is easier to study. Contrast, piece appearance, coordinates, and motion can all affect how clearly you understand a position. Signed-in players can use the supported preference controls to adjust the experience. Some settings are previews or unavailable options; their presence is not a promise that the underlying service is active.</p>
+        <p>If you use a keyboard or assistive technology, pay attention to the board's turn and status information as well as its appearance. View-only mode intentionally disables board actions. In a playable mode, a move still has to obey the rules regardless of whether you use a pointer, dragging, or the available keyboard interaction. A setting cannot make an otherwise illegal move valid.</p>
+        <p>Take breaks when your eyes or attention need them. You can study a position without constantly moving pieces, and a slower pace can make decisions clearer. This website does not make medical claims about chess or promise a particular cognitive benefit. The practical aim is simpler: make the supported experience understandable and comfortable enough that you can enjoy using it.</p>
+
+        <h3 id="landing-privacy">22. Register before opening chess and internal pages</h3>
+        <p>You can read the public landing page and policy pages without signing in. To open chess or any internal page, create an account first; returning registered players can sign in. Internal links open registration for signed-out visitors and keep the requested destination for after authentication. Public visitors do not see the hamburger menu. That menu is reserved for signed-in internal pages, including the board, guide, Courses, and membership views.</p>
+        <p>A profile here is private account information, not a public player directory. Choose what you provide thoughtfully, and avoid including information you do not want associated with an account. Account controls include supported password and email-change flows, but email-dependent actions also require the configured mail service to work. A failed delivery should be treated as a problem to resolve, not as confirmation that an account change succeeded.</p>
+        <p>Keep your password private and use a password that is not reused elsewhere. Do not post recovery links, authentication codes, or private account details in a public message. If a shared device belongs to someone else, sign out when you finish using your account.</p>
+
+        <h3>23. Read previews, membership notices, and policy drafts carefully</h3>
+        <p>Some website pages describe ideas that are not currently active services. Connect includes previews, and advanced social or coaching options may explain what is unavailable. Read those notices before expecting matchmaking, messages, events, or automated coaching. Clear boundaries are important: a learning link should not be mistaken for a functioning community platform.</p>
+        <p>The membership area currently describes optional PayPal Sandbox plans for registered accounts. Sandbox is a testing environment, not a live payment service, and membership benefits have not been defined. Free chess remains available. Do not assume that choosing a plan will unlock a feature that the website explicitly identifies as unavailable.</p>
+        <p>The footer links to Terms of Use, Privacy Policy, and Cookie Policy pages. Those pages are labelled drafts and still need final operator details and legal review. They describe the intended service and its current practices; they are not a substitute for professional advice. Read the published wording directly rather than relying on a short marketing summary, and check the notices again as the service develops.</p>
+
+        <figure class="landing-figure">
+          <img src="assets/opening.svg" width="800" height="480" alt="" loading="lazy" decoding="async" />
+          <figcaption>Before you begin, check the game mode and choose how you want to play.</figcaption>
+        </figure>
+        <h3>24. Common questions before you start</h3>
+        <p>Why will the pieces not move? First check the Game mode selector. View-only is the default, and its fixed pieces are intentional. If you choose a playable mode, also check whose turn it is and whether the destination is legal. A pawn cannot capture straight ahead, a sliding piece cannot jump through another piece, and a king cannot move into check.</p>
+        <p>Can a friend play from another device? Yes. Choose Invite a friend and share the generated link. Your friend must register or sign in before joining; each player controls their own color. Find an opponent matches two registered people without an invitation. Can you play without creating an account? No. The landing page and policy pages remain public.</p>
+        <p>Where is the New game button? It has been removed from the Play page. Choosing a local playable mode starts a fresh board. Can you browse other page views without losing the position? Yes. Online games are saved and can resume after reloading or signing in again. Local shared-device and Stockfish games remain in tab memory and can be lost after a reload.</p>
+
+        <h3>25. Your next good move can be a simple one</h3>
+        <p>You now have enough context to begin without pretending to know every part of chess. Find the board, choose a mode, and make a careful first move. Notice what your opponent changes. Keep your king safe, look for undefended pieces, and let each game give you one idea to carry forward.</p>
+        <p>There is no requirement to rush into competition or compare yourself with stronger players. A thoughtful shared-device game, a short reading session, or a useful look at an endgame can all be worthwhile. Progress is easier to recognize when you describe what you learned rather than treating a result as your only measure.</p>
+        <p>When you are ready, use the links below. The real board is separate from the landing-page illustrations, and it begins with fixed pieces until you choose a playable mode. Bring a friend to the same device, meet Stockfish, or explore the guide. There is room for another question, another discovery, and another good move.</p>
+        <div class="hero-actions"><a class="primary-button" href="#play">Play now</a><a class="secondary-button" href="#learn">Explore the chess guide</a></div>
+      </section>
       <section id="connect" class="story-section" data-page="inside" aria-labelledby="connect-title" hidden>
         <div class="section-heading">
           <p class="eyebrow">Connect</p>
@@ -292,7 +520,7 @@
         <div class="section-heading">
           <p class="eyebrow">Membership</p>
           <h2>Choose how to support the game.</h2>
-          <p>Anyone can play for free. Ruby, Silver, and Diamond are optional recurring memberships for registered accounts; benefits will be announced later.</p>
+          <p>Registered players can play for free after signing in. Ruby, Silver, and Diamond are optional recurring memberships; benefits will be announced later.</p>
         </div>
         <p class="membership-notice">PayPal Sandbox only. Prices are in USD and renew until cancelled.</p>
         <p id="membership-status" role="status" aria-live="polite"></p>
@@ -310,6 +538,7 @@
     <footer class="site-footer">
       <span>♚ &nbsp; Can Play Chess</span>
       <span>Made for curious minds and good games.</span>
+      <span>Today: <time id="footer-date"></time></span>
       <nav aria-label="Site policies"><a href="/terms" target="_blank" rel="noopener" aria-label="Terms of Use (opens in a new tab)">Terms of Use</a><a href="/privacy" target="_blank" rel="noopener" aria-label="Privacy Policy (opens in a new tab)">Privacy Policy</a><a href="/cookies" target="_blank" rel="noopener" aria-label="Cookie Policy (opens in a new tab)">Cookie Policy</a></nav>
     </footer>
 
@@ -440,7 +669,7 @@
         <label class="setting-check"><input name="autoQueen" type="checkbox" /> Always promote to queen</label>
         <p>Hold ALT (Option on Mac) when completing a promotion move to choose another piece.</p>
         <label class="setting-check"><input name="confirmResignOrDraw" type="checkbox" /> Confirm resign or draw</label>
-        <p>Ask before resigning or recording a draw. Agree draw is for shared-device games only; both players must agree.</p>
+        <p>Ask before resigning or recording a draw. Shared-device draw agreements require both players' consent. Online draws require an offer accepted by the other player.</p>
         <label class="setting-check"><input name="showLegal" type="checkbox" /> Show legal moves</label>
         <label class="setting-check"><input name="focusMode" type="checkbox" /> Always use focus mode</label>
         <p>Hide the guide and other page sections while playing. Exit focus mode restores them for this visit.</p>
@@ -499,7 +728,7 @@
         </fieldset>
         <p>There are no player ratings, daily streaks, rated puzzles, or Coach recaps. Sandbox memberships do not provide live membership badges.</p>
         <h4>Sidebar &amp; homepage</h4>
-        <p>The current menu links to shared-device chess, Stockfish, our guide, membership, and settings. Reordering, pinning, online matches, ChessTV, tournaments, and daily puzzles are not available.</p>
+        <p>The current menu links to local and online chess, Stockfish, our guide, membership, and settings. Reordering, pinning, ChessTV, tournaments, and daily puzzles are not available.</p>
         <h4>Popups &amp; text editor</h4>
         <p>Daily-game, friend, club, and tournament popups are unavailable. Profile uses a plain-text About Me editor; there are no posts or beta-testing eligibility rules.</p>
         <h4>Custom background</h4>
