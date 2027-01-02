@@ -137,6 +137,7 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
 
 .square.light { background: var(--light-square); }
 .square.dark { background: var(--dark-square); }
+.square:disabled { opacity: 1; cursor: default; }
 .chessboard[data-theme="green"] { --light-square: #eef0dd; --dark-square: #749574; }
 .chessboard[data-theme="gold"] { --light-square: #f8edcb; --dark-square: #ba9156; }
 .chessboard[data-theme="blue"] { --light-square: #f6f5e9; --dark-square: #7499b4; }
@@ -622,7 +623,12 @@ h1 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
   color: #fff;
   background: $navy;
   font-size: .85rem;
+  nav { display: flex; flex-wrap: wrap; gap: 16px; }
+  a { color: inherit; text-underline-offset: 3px; }
 }
+.legal-page { max-width: 900px; min-height: 70vh; margin: 0 auto; padding: 48px 24px; line-height: 1.7; }
+.legal-page h2 { margin-top: 32px; }
+.legal-notice { padding: 16px; border: 1px solid #b38326; border-radius: 10px; background: #fff7df; color: #563c12; }
 .account-dialog {
   width: min(480px, calc(100% - 32px));
   max-height: 90vh;

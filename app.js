@@ -30,7 +30,9 @@ let engineWorker = null;
 let engineTimeout = null;
 let engineError = "";
 let promotionPending = false;
+let pendingPromotionSnapshot = null;
 let interactionPending = false;
+let viewOnlyFlipped = false;
 const initialGamePreferences = {
   boardTheme: "blue", showLegal: true, showCoordinates: false, sound: false,
   pieceStyle: "classic", coordinatePosition: "inside", highlightLastMove: true, moveMethod: "both",
@@ -78,6 +80,7 @@ function setGamePreferences(settings) {
 }
 
 function boardIsFlipped(preferences) {
+  if (gameMode.value === "view-only") return viewOnlyFlipped;
   return !preferences.whiteOnBottom && gameMode.value === "local" && turn === "black";
 }
 
@@ -292,6 +295,8 @@ function resetGame() {
   document.getElementById("position-feedback").textContent = "";
   engineError = "";
   promotionPending = false;
+  pendingPromotionSnapshot = null;
+  viewOnlyFlipped = false;
   promotionDialog.hidden = true;
   board = createInitialBoard();
   turn = "white";
@@ -314,6 +319,28 @@ function resetGame() {
 
 function cloneBoard(source) {
   return source.map(row => row.map(piece => piece ? { ...piece } : null));
+}
+
+function viewBoard() {
+  viewOnlyFlipped = document.querySelector(".game-panel").dataset.orientation === "black";
+  gameMode.value = "view-only";
+  cancelPieceDrag();
+  stopEngine();
+  clearBoardEffects("game-board");
+  if (pendingPromotionSnapshot) {
+    board = pendingPromotionSnapshot.board;
+    turn = pendingPromotionSnapshot.turn;
+    enPassant = pendingPromotionSnapshot.enPassant;
+    lastMove = pendingPromotionSnapshot.lastMove;
+    castlingRights = { ...pendingPromotionSnapshot.castlingRights };
+  }
+  promotionPending = false;
+  pendingPromotionSnapshot = null;
+  promotionDialog.hidden = true;
+  selected = null;
+  legalMoves = [];
+  engineError = "";
+  render();
 }
 
 function inBounds(row, col) {
@@ -525,6 +552,7 @@ function coordinateNotation(fromRow, fromCol, toRow, toCol, piece, captured) {
 }
 
 function makeMove(fromRow, fromCol, move) {
+  if (gameMode.value === "view-only") return;
   const movingPiece = board[fromRow][fromCol];
   const captured = board[move.row][move.col];
   const snapshot = {
@@ -567,8 +595,11 @@ function makeMove(fromRow, fromCol, move) {
       return;
     }
     promotionPending = true;
+    pendingPromotionSnapshot = snapshot;
     showPromotion(movingPiece.color, pieceType => {
+      if (gameMode.value === "view-only" || !promotionPending) return;
       promotionPending = false;
+      pendingPromotionSnapshot = null;
       board[move.row][move.col] = { type: pieceType, color: movingPiece.color };
       snapshot.uci = `${squareName(fromRow, fromCol)}${squareName(move.row, move.col)}${promotionLetter(pieceType)}`;
       updateCastlingRights(movingPiece, captured, fromRow, fromCol, move.row, move.col);
@@ -672,7 +703,7 @@ function hasLegalMove(color) {
 }
 
 function undoMove() {
-  if (promotionPending) return;
+  if (gameMode.value === "view-only" || promotionPending) return;
   if (manualResult) {
     clearBoardEffects("game-board");
     manualResult = null;
@@ -752,7 +783,7 @@ function agreeDraw() {
 }
 
 function handleSquareClick(row, col, forcePromotionChoice = false) {
-  if (gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
+  if (gameMode.value === "view-only" || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   const piece = board[row][col];
 
   if (selected) {
@@ -774,7 +805,7 @@ function handleSquareClick(row, col, forcePromotionChoice = false) {
 }
 
 function moveDraggedPiece(fromRow, fromCol, toRow, toCol, forcePromotionChoice = false) {
-  if (gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
+  if (gameMode.value === "view-only" || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   if (!inBounds(fromRow, fromCol) || !inBounds(toRow, toCol) || board[fromRow][fromCol]?.color !== turn) return;
   const move = getPlayerLegalMoves(fromRow, fromCol).find(candidate => candidate.row === toRow && candidate.inputCol === toCol);
   if (!move) {
@@ -795,7 +826,7 @@ function cancelPieceDrag() {
 
 boardElement.addEventListener("pointerdown", event => {
   suppressBoardClick = false;
-  if (gamePreferences.moveMethod === "click" || event.button !== 0 || !event.isPrimary ||
+  if (gameMode.value === "view-only" || gamePreferences.moveMethod === "click" || event.button !== 0 || !event.isPrimary ||
       interactionPending || gameOver || promotionPending || (gameMode.value === "stockfish" && turn === "black")) return;
   const square = event.target.closest(".square");
   if (!square || !boardElement.contains(square)) return;
@@ -839,10 +870,10 @@ boardElement.addEventListener("pointercancel", cancelPieceDrag);
 boardElement.addEventListener("lostpointercapture", cancelPieceDrag);
 
 async function runAuthorized(action) {
-  if (interactionPending) return;
+  if (gameMode.value === "view-only" || interactionPending) return;
   interactionPending = true;
   try {
-    if (await authorizePlay()) action();
+    if (await authorizePlay() && gameMode.value !== "view-only") action();
   } finally {
     interactionPending = false;
   }
@@ -850,6 +881,7 @@ async function runAuthorized(action) {
 
 function render() {
   cancelPieceDrag();
+  boardElement.setAttribute("aria-readonly", String(gameMode.value === "view-only"));
   applyBoardAppearance(boardElement, gamePreferences);
   renderOutsideCoordinates("game-board", gamePreferences);
   boardElement.innerHTML = "";
@@ -862,6 +894,7 @@ function render() {
       const col = flipped ? 7 - displayCol : displayCol;
       const square = document.createElement("button");
       square.type = "button";
+      square.disabled = gameMode.value === "view-only";
       square.dataset.row = String(row);
       square.dataset.col = String(col);
       square.className = `square ${(row + col) % 2 === 0 ? "light" : "dark"}`;
@@ -904,6 +937,20 @@ function render() {
 }
 
 function renderStatus() {
+  const viewOnly = gameMode.value === "view-only";
+  document.getElementById("new-game").disabled = viewOnly;
+  document.getElementById("undo").disabled = viewOnly;
+  if (viewOnly) {
+    blackName.textContent = "Black";
+    blackStatus.textContent = "View only";
+    whiteStatus.textContent = "View only";
+    document.getElementById("resign-game").disabled = true;
+    document.getElementById("agree-draw").disabled = true;
+    retryEngine.hidden = true;
+    turnLabel.textContent = "View-only board";
+    gameStatus.textContent = "Pieces are fixed. Moving and dragging are disabled.";
+    return;
+  }
   const inCheck = isInsideCheck(turn);
   const hasMove = hasLegalMove(turn);
   blackName.textContent = gameMode.value === "stockfish" ? "Stockfish (Black)" : "Black";
@@ -1035,7 +1082,10 @@ document.getElementById("undo").addEventListener("click", () => runAuthorized(un
 document.getElementById("focus-exit").addEventListener("click", () => setFocusMode(false));
 document.getElementById("resign-game").addEventListener("click", () => runAuthorized(resignGame));
 document.getElementById("agree-draw").addEventListener("click", () => runAuthorized(agreeDraw));
-gameMode.addEventListener("change", () => runAuthorized(resetGame));
+gameMode.addEventListener("change", () => {
+  if (gameMode.value === "view-only") viewBoard();
+  else runAuthorized(resetGame);
+});
 retryEngine.addEventListener("click", () => runAuthorized(requestEngineMove));
 
 resetGame();

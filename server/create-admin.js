@@ -19,16 +19,21 @@ async function main() {
   const password = input.replace(/\r?\n$/, '');
   if (!validPassword(password)) throw new Error('Password must be 12–128 characters');
   const passwordHash = await hashPassword(password);
-  const db = openDatabase(config.databasePath);
+  const db = await openDatabase(config.database);
   try {
-    if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) {
+    if ((await db.query('SELECT id FROM users WHERE email = $1', [email])).rowCount) {
       throw new Error('Account already exists; choose a new, dedicated administrator email.');
     }
-    db.prepare("INSERT INTO users (id, email, password_hash, role, created_at) VALUES (?, ?, ?, 'admin', ?)")
-      .run(randomUUID(), email, passwordHash, new Date().toISOString());
+    try {
+      await db.query("INSERT INTO users (id, email, password_hash, role, created_at) VALUES ($1, $2, $3, 'admin', $4)",
+        [randomUUID(), email, passwordHash, new Date().toISOString()]);
+    } catch (error) {
+      if (error.code === '23505') throw new Error('Account already exists; choose a new, dedicated administrator email.');
+      throw error;
+    }
     console.log('Administrator created. Sign in using the normal login form.');
   } finally {
-    db.close();
+    await db.end();
   }
 }
 

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy | Can Play Chess</title>
+    <meta name="description" content="Draft privacy information about Can Play Chess accounts, profiles, game moves, and service providers." />
+    <link rel="icon" href="/assets/icon.png" type="image/png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header connect-header">
+      <a class="brand" href="/" aria-label="Can Play Chess home">
+        <img src="/assets/icon.png" width="44" height="44" alt="" />
+        <span>CAN PLAY <b>CHESS</b></span>
+      </a>
+      <div class="header-actions"><a class="secondary-button" href="/">Back to home</a></div>
+    </header>
+    <main class="legal-page">
+      <p class="eyebrow">Site policies</p>
+      <h1>Privacy Policy</h1>
+      <p>Draft updated <time datetime="2027-01-01">January 1, 2027</time>.</p>
+      <p class="legal-notice"><strong>Draft for review, not a finalized privacy notice.</strong> The operator's identity, privacy contact, applicable legal requirements, and retention arrangements must be completed and reviewed before public use.</p>
+
+      <h2>1. Information handled by the app</h2>
+      <ul>
+        <li><strong>Accounts:</strong> email address, account identifier, account role, and a password hash. Passwords are not stored as plaintext.</li>
+        <li><strong>Optional private profiles:</strong> username, name, location, country, time zone, about-me text, and avatar/flair selections that you save.</li>
+        <li><strong>Preferences:</strong> saved board, appearance, sound, and gameplay settings.</li>
+        <li><strong>Account security:</strong> hashed session identifiers, expiring password-reset tokens, and email-change confirmation records.</li>
+        <li><strong>Sandbox memberships:</strong> test subscription identifiers and statuses when the PayPal Sandbox integration is configured. Real billing and collection of payment-card details are not enabled in the app.</li>
+      </ul>
+      <p>The server also receives network request information, including IP addresses and request headers, for delivery and security controls such as rate limiting. The hosting provider may maintain its own operational logs.</p>
+
+      <h2>2. Why this information is used</h2>
+      <p>The app uses account information to authenticate you, protect private settings, save your profile and preferences, and process requested password resets or email changes. Profiles are not published in a public member directory. Disabled social and notification previews do not activate messaging or subscriptions.</p>
+
+      <h2>3. Game moves and guest use</h2>
+      <p>You can view the board and use guest playing modes without creating an account. Current games and move history are held in browser-tab memory, not saved as account game histories. Closing or reloading the tab can lose the game.</p>
+      <p>Checking a position sends the game's moves to this site's backend for processing by its Python chess service. Stockfish runs in a browser worker using files served by this site.</p>
+
+      <h2>4. Storage and security</h2>
+      <p>Accounts, profiles, preferences, and security records are stored in the application's PostgreSQL database. Access to private account APIs requires authentication. The sign-in cookie is HttpOnly and SameSite=Lax, and uses Secure protection in production. Production deployment requires HTTPS and authenticated, encrypted email delivery.</p>
+      <p>These measures reduce risk but are not a guarantee of absolute security. Read the <a href="/cookies">Cookie Policy</a> for browser-cookie details.</p>
+
+      <h2>5. Service providers and external links</h2>
+      <p>Hosting and configured email providers process information needed to operate the service and deliver requested account emails. PayPal Sandbox is contacted only for the configured test membership integration. Following an external link takes you to a service with its own privacy practices.</p>
+      <p>No advertising or analytics integration is currently enabled in the app. An empty advertisement placement is a preview, not running advertising code.</p>
+
+      <h2>6. Retention</h2>
+      <p>The default sign-in session lasts 24 hours, and the default password-reset link expires after 30 minutes. Expiration prevents further use; it does not necessarily mean the corresponding database record is removed at that instant.</p>
+      <p>There is no automated account-deletion schedule or self-service account-deletion/data-export feature. Account data remains in the database until removed by the operator. Final retention periods, backup handling, and hosting/email-provider log retention have not been specified and must be finalized before public use.</p>
+
+      <h2>7. Your choices and requests</h2>
+      <p>You can edit your private profile and saved preferences in Settings, and change your email address or password in Account settings. Signing out revokes the current session. You can manage cookies in your browser, but removing a cookie does not delete your account data.</p>
+      <p>The operator must provide a working privacy contact and a process for handling access, correction, deletion, and other requests required by applicable law. That contact is <strong>not yet provided</strong>; this draft does not claim that these requirements are already satisfied.</p>
+    </main>
+    <footer class="site-footer">
+      <span>Can Play Chess</span>
+      <nav aria-label="Site policies"><a href="/terms">Terms of Use</a><a href="/privacy" aria-current="page">Privacy Policy</a><a href="/cookies">Cookie Policy</a></nav>
+    </footer>
+  </body>
+</html>

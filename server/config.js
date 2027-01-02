@@ -51,11 +51,26 @@ function loadConfig(env = process.env) {
   if (production && (!env.SMTP_USER || !env.SMTP_PASSWORD)) {
     throw new Error('Authenticated, encrypted SMTP is required in production');
   }
-  const databasePath = env.DATABASE_PATH === ':memory:'
-    ? ':memory:' : path.resolve(root, env.DATABASE_PATH || 'server/data/accounts.sqlite');
-  if (production && databasePath === ':memory:') {
-    throw new Error('Production requires a persistent database');
+  let databaseUrl;
+  try {
+    databaseUrl = new URL(env.DATABASE_URL);
+  } catch {
+    throw new Error('DATABASE_URL must be an explicit PostgreSQL connection URL');
   }
+  if (!['postgres:', 'postgresql:'].includes(databaseUrl.protocol) ||
+      !databaseUrl.hostname || databaseUrl.pathname.length < 2 || databaseUrl.hash) {
+    throw new Error('DATABASE_URL must identify a PostgreSQL host and database');
+  }
+  if ([...databaseUrl.searchParams.keys()].some(key => key.toLowerCase().startsWith('ssl'))) {
+    throw new Error('Configure PostgreSQL TLS with DATABASE_SSL, not SSL parameters in DATABASE_URL');
+  }
+  if (env.DATABASE_SSL !== undefined && !['true', 'false'].includes(env.DATABASE_SSL)) {
+    throw new Error('DATABASE_SSL must be true or false');
+  }
+  const database = {
+    connectionString: env.DATABASE_URL,
+    ssl: (env.DATABASE_SSL ?? String(production)) === 'true' ? { rejectUnauthorized: true } : false
+  };
   const clientId = env.PAYPAL_SANDBOX_CLIENT_ID;
   const clientSecret = env.PAYPAL_SANDBOX_CLIENT_SECRET;
   if (Boolean(clientId) !== Boolean(clientSecret)) {
@@ -69,7 +84,7 @@ function loadConfig(env = process.env) {
     if (value) planIds[key] = value;
   }
   return {
-    root, production, origin: origin.origin, secret, databasePath,
+    root, production, origin: origin.origin, secret, database,
     host: env.HOST || '127.0.0.1',
     port: integer(env.PORT, 3000, 1, 65535, 'PORT'),
     trustProxy: integer(env.TRUST_PROXY_HOPS, 0, 0, 5, 'TRUST_PROXY_HOPS'),

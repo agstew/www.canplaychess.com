@@ -1,6 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const { withTransaction } = require('./database');
 const { plans, PayPalError, validatePlan, approvalUrl, createPayPalClient } = require('./paypal');
 
 class MembershipError extends Error {
@@ -12,7 +13,7 @@ class MembershipError extends Error {
 
 function createMembershipService(db, config, injectedClient) {
   const client = injectedClient || (config.paypal ? createPayPalClient(config.paypal) : null);
-  const select = db.prepare('SELECT * FROM memberships WHERE user_id = ?');
+  const select = async userId => (await db.query('SELECT * FROM memberships WHERE user_id = $1', [userId])).rows[0];
   const terminal = new Set(['CANCELLED', 'EXPIRED']);
   const statuses = new Set(['APPROVAL_PENDING', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'CANCELLED', 'EXPIRED']);
 
@@ -34,13 +35,13 @@ function createMembershipService(db, config, injectedClient) {
       throw new PayPalError('PayPal returned an unexpected subscription.');
     }
     const verifiedAt = new Date().toISOString();
-    db.prepare('UPDATE memberships SET status = ?, verified_at = ? WHERE user_id = ? AND request_id = ?')
-      .run(subscription.status, verifiedAt, row.user_id, row.request_id);
+    await db.query('UPDATE memberships SET status = $1, verified_at = $2 WHERE user_id = $3 AND request_id = $4',
+      [subscription.status, verifiedAt, row.user_id, row.request_id]);
     return { ...row, status: subscription.status, verified_at: verifiedAt };
   }
 
   async function status(userId) {
-    let row = select.get(userId);
+    let row = await select(userId);
     if (!row) return { membership: null };
     row = await refresh(row);
     return {
@@ -58,7 +59,7 @@ function createMembershipService(db, config, injectedClient) {
     const plan = plans[key];
     const planId = config.paypal?.planIds[key];
     if (!client || !planId) throw new MembershipError('This PayPal Sandbox plan is not configured.', 503);
-    let existing = select.get(userId);
+    let existing = await select(userId);
     if (existing?.subscription_id) existing = await refresh(existing);
     if (existing && !terminal.has(existing.status)) {
       if (existing.status === 'APPROVAL_PENDING' && existing.plan_key === key && existing.approval_url) {
@@ -68,24 +69,20 @@ function createMembershipService(db, config, injectedClient) {
     }
     validatePlan(await client.getPlan(planId), planId, plan);
     const requestId = randomUUID();
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const current = select.get(userId);
+    await withTransaction(db, async transaction => {
+      const user = await transaction.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
+      if (!user.rowCount) throw new MembershipError('Account is no longer available.', 401);
+      const { rows: [current] } = await transaction.query('SELECT * FROM memberships WHERE user_id = $1', [userId]);
       if (current && !terminal.has(current.status)) {
-        db.exec('ROLLBACK');
         throw new MembershipError('A subscription is already being processed.', 409);
       }
-      db.prepare(`INSERT INTO memberships (user_id, plan_key, plan_id, request_id, status, created_at)
-        VALUES (?, ?, ?, ?, 'CREATING', ?)
+      await transaction.query(`INSERT INTO memberships (user_id, plan_key, plan_id, request_id, status, created_at)
+        VALUES ($1, $2, $3, $4, 'CREATING', $5)
         ON CONFLICT(user_id) DO UPDATE SET plan_key=excluded.plan_key, plan_id=excluded.plan_id,
           request_id=excluded.request_id, subscription_id=NULL, approval_url=NULL, status='CREATING',
-          created_at=excluded.created_at, verified_at=NULL`)
-        .run(userId, key, planId, requestId, new Date().toISOString());
-      db.exec('COMMIT');
-    } catch (error) {
-      if (!(error instanceof MembershipError)) db.exec('ROLLBACK');
-      throw error;
-    }
+          created_at=excluded.created_at, verified_at=NULL`,
+        [userId, key, planId, requestId, new Date().toISOString()]);
+    });
 
     let subscription;
     let url;
@@ -109,8 +106,8 @@ function createMembershipService(db, config, injectedClient) {
     } catch {
       throw new PayPalError('PayPal could not confirm the checkout. Contact an administrator before trying again.');
     }
-    db.prepare(`UPDATE memberships SET subscription_id = ?, approval_url = ?, status = 'APPROVAL_PENDING'
-      WHERE user_id = ? AND request_id = ?`).run(subscription.id, url, userId, requestId);
+    await db.query(`UPDATE memberships SET subscription_id = $1, approval_url = $2, status = 'APPROVAL_PENDING'
+      WHERE user_id = $3 AND request_id = $4`, [subscription.id, url, userId, requestId]);
     return { approvalUrl: url };
   }
 

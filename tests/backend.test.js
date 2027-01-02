@@ -12,6 +12,9 @@ const jwt = require('jsonwebtoken');
 const { createApp } = require('../server/app');
 const { loadConfig, root } = require('../server/config');
 const { openDatabase } = require('../server/database');
+const { openTestDatabase } = require('./database-fixture');
+const { importSqlite } = require('../server/import-sqlite');
+const { DatabaseSync } = require('node:sqlite');
 const { hashPassword } = require('../server/passwords');
 const { chessPosition } = require('../server/chess');
 
@@ -21,20 +24,20 @@ function config(overrides = {}) {
     JWT_SECRET: randomBytes(48).toString('base64'),
     APP_ORIGIN: 'http://localhost:3000',
     SMTP_HOST: '127.0.0.1', SMTP_FROM: 'chess@canplaychess.local',
-    DATABASE_PATH: ':memory:', ...overrides
+    DATABASE_URL: process.env.TEST_DATABASE_URL || 'postgresql://localhost/canplaychess_test', ...overrides
   });
 }
 
 async function fixture(t, options = {}) {
   const cfg = options.config || config();
-  const db = openDatabase(cfg.databasePath);
+  const db = await openTestDatabase(t, cfg.database);
   const sent = [];
   const mailer = options.mailer || {
     verify: async () => true,
     sendMail: async (mail) => { sent.push(mail); return { accepted: [mail.to], rejected: [] }; },
     close: () => {}
   };
-  const app = createApp({ config: cfg, db, mailer, ...options });
+  const app = await createApp({ config: cfg, db, mailer, ...options });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -42,7 +45,6 @@ async function fixture(t, options = {}) {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     mailer.close();
-    db.close();
   });
   async function request(route, body, cookie, headers = {}) {
     const response = await fetch(url + route, {
@@ -74,7 +76,7 @@ test('registration, strong hashes, login, identity, revocation, and admin permis
   assert.equal(registered.data.user.role, 'user');
   assert.match(registered.headers.get('set-cookie'), /HttpOnly/);
   assert.match(registered.headers.get('set-cookie'), /SameSite=Lax/);
-  const stored = db.prepare('SELECT * FROM users').get();
+  const stored = (await db.query('SELECT * FROM users')).rows[0];
   assert.match(stored.password_hash, /^scrypt\$/);
   assert.ok(!stored.password_hash.includes(password));
   assert.equal((await request('/api/auth/register', { email: 'alice@example.com', password })).status, 409);
@@ -91,8 +93,8 @@ test('registration, strong hashes, login, identity, revocation, and admin permis
   assert.equal((await request('/api/auth/me', undefined, registered.cookie)).status, 401);
   assert.equal((await request('/api/auth/logout', {})).status, 200);
   const adminId = randomUUID();
-  db.prepare("INSERT INTO users VALUES (?, ?, ?, 'admin', ?)")
-    .run(adminId, 'admin@example.com', await hashPassword(password), new Date().toISOString());
+  await db.query("INSERT INTO users VALUES ($1, $2, $3, 'admin', $4)",
+    [adminId, 'admin@example.com', await hashPassword(password), new Date().toISOString()]);
   const admin = await request('/api/auth/login', { email: 'admin@example.com', password });
   const users = await request('/api/admin/users', undefined, admin.cookie);
   assert.equal(users.status, 200);
@@ -117,7 +119,8 @@ test('private profiles persist per account without public access or changing acc
   assert.equal(initial.data.userId, player.data.user.id);
   assert.equal(initial.data.profile.username, '');
   assert.equal(initial.data.profile.timeZone, 'UTC');
-  assert.equal(initial.data.profile.joinedAt, db.prepare('SELECT created_at FROM users WHERE id=?').get(player.data.user.id).created_at);
+  assert.equal(initial.data.profile.joinedAt,
+    (await db.query('SELECT created_at FROM users WHERE id=$1', [player.data.user.id])).rows[0].created_at);
   assert.equal(initial.data.options.countries.length, 249);
   assert.ok(initial.data.options.timeZones.includes('UTC'));
   const { joinedAt, ...blank } = initial.data.profile;
@@ -214,7 +217,7 @@ test('password resets use emailed hashed expiring single-use tokens and revoke s
   assert.equal(sent.length, 1);
   const token = sent[0].text.match(/#reset=([a-f0-9]{64})/)[1];
   assert.ok(sent[0].text.includes(`${cfg.origin}/#reset=${token}`));
-  const stored = db.prepare('SELECT * FROM password_resets').get();
+  const stored = (await db.query('SELECT * FROM password_resets')).rows[0];
   assert.notEqual(stored.token_hash, token);
   assert.equal(stored.token_hash, createHash('sha256').update(token).digest('hex'));
   assert.equal((await request('/api/auth/reset-password', { token, password: 'short' })).status, 400);
@@ -229,7 +232,7 @@ test('password resets use emailed hashed expiring single-use tokens and revoke s
   assert.equal((await request('/api/auth/login', { email: 'reset@example.com', password: newPassword })).status, 200);
   await request('/api/auth/forgot-password', { email: 'reset@example.com' });
   const expiredToken = sent[1].text.match(/#reset=([a-f0-9]{64})/)[1];
-  db.prepare('UPDATE password_resets SET expires_at = 0').run();
+  await db.query('UPDATE password_resets SET expires_at = 0');
   assert.equal((await request('/api/auth/reset-password', { token: expiredToken, password })).status, 400);
 });
 
@@ -244,9 +247,23 @@ test('SMTP failures are explicit, generic, and do not leave usable reset tokens'
   const failed = await request('/api/auth/forgot-password', { email: 'mail@example.com' });
   assert.equal(failed.status, 503);
   assert.ok(!JSON.stringify(failed.data).includes('secret'));
-  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM password_resets').get().count, 0);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM password_resets')).rows[0].count, 0);
   failVerify = true;
   assert.deepEqual((await request('/api/auth/forgot-password', { email: 'nobody@example.com' })).data, failed.data);
+});
+
+test('different reset links for one account cannot both change its password concurrently', async t => {
+  const { request, sent, db } = await fixture(t);
+  await request('/api/auth/register', { email: 'concurrent-reset@example.test', password });
+  for (let i = 0; i < 2; i++) {
+    await request('/api/auth/forgot-password', { email: 'concurrent-reset@example.test' });
+  }
+  const responses = await Promise.all(sent.map(mail => request('/api/auth/reset-password', {
+    token: mail.text.match(/#reset=([a-f0-9]{64})/)[1], password: 'Changed-password-strong-789!'
+  })));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 400]);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM sessions')).rows[0].count, 0);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM password_resets')).rows[0].count, 0);
 });
 
 test('player preferences are validated and isolated by account', async (t) => {
@@ -289,24 +306,37 @@ test('player preferences are validated and isolated by account', async (t) => {
     { ...changed, boardTheme: 'gold', showLegal: true, showCoordinates: false, sound: false });
 });
 
-test('old player settings migrate without losing saved preferences', t => {
+test('SQLite import preserves old settings, credentials, and security records without overwriting data', async t => {
   const directory = path.join(root, 'server', `test-data-${randomUUID()}`);
   const filename = path.join(directory, 'accounts.sqlite');
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  let db = openDatabase(filename);
-  db.exec(`
-    INSERT INTO users VALUES ('legacy', 'legacy@example.test', 'unused', 'user', '2027-01-01');
-    DROP TABLE player_settings;
+  fs.mkdirSync(directory, { mode: 0o700 });
+  const source = new DatabaseSync(filename);
+  const hash = await hashPassword(password);
+  source.exec(`
+    CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+      role TEXT NOT NULL, created_at TEXT NOT NULL);
     CREATE TABLE player_settings (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       board_theme TEXT NOT NULL, show_legal INTEGER NOT NULL,
       show_coordinates INTEGER NOT NULL, sound INTEGER NOT NULL
     );
-    INSERT INTO player_settings VALUES ('legacy', 'green', 0, 1, 1);
+    CREATE TABLE sessions (id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL);
   `);
-  db.close();
-  db = openDatabase(filename);
-  const saved = db.prepare("SELECT * FROM player_settings WHERE user_id = 'legacy'").get();
+  source.prepare("INSERT INTO users VALUES ('legacy', 'legacy@example.test', ?, 'user', '2027-01-01')").run(hash);
+  source.exec(`
+    INSERT INTO player_settings VALUES ('legacy', 'green', 0, 1, 1);
+    INSERT INTO sessions VALUES ('session-hash', 'legacy', 2000000000);
+  `);
+  source.close();
+  const original = fs.readFileSync(filename);
+  const db = await openTestDatabase(t);
+  const imported = await importSqlite(filename, db);
+  assert.equal(imported.users, 1);
+  assert.equal(imported.sessions, 1);
+  assert.equal((await db.query('SELECT password_hash FROM users')).rows[0].password_hash, hash);
+  assert.equal((await db.query('SELECT expires_at FROM sessions')).rows[0].expires_at, '2000000000');
+  const saved = (await db.query("SELECT * FROM player_settings WHERE user_id = 'legacy'")).rows[0];
   assert.equal(saved.board_theme, 'green');
   assert.equal(saved.show_legal, 0);
   assert.equal(saved.show_coordinates, 1);
@@ -331,10 +361,46 @@ test('old player settings migrate without losing saved preferences', t => {
   assert.equal(saved.site_background, 'none');
   assert.equal(saved.castling_method, 'normal');
   assert.equal(saved.show_timestamps, 0);
-  db.close();
-  db = openDatabase(filename);
-  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM player_settings").get().count, 1);
-  db.close();
+  await assert.rejects(importSqlite(filename, db), /requires an empty PostgreSQL/);
+  assert.equal((await db.query("SELECT COUNT(*)::int AS count FROM player_settings")).rows[0].count, 1);
+  assert.deepEqual(fs.readFileSync(filename), original);
+});
+
+test('a failed SQLite import rolls back all previously inserted PostgreSQL records', async t => {
+  const directory = path.join(root, 'server', `test-data-${randomUUID()}`);
+  fs.mkdirSync(directory, { mode: 0o700 });
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const filename = path.join(directory, 'accounts.sqlite');
+  const source = new DatabaseSync(filename);
+  source.exec(`
+    CREATE TABLE users (id TEXT, email TEXT, password_hash TEXT, role TEXT, created_at TEXT);
+    INSERT INTO users VALUES ('legacy', 'legacy@example.test', 'hash', 'user', 'date');
+    CREATE TABLE sessions (id_hash TEXT, user_id TEXT, expires_at INTEGER);
+    INSERT INTO sessions VALUES ('hash', 'missing-user', 2000000000);
+  `);
+  source.close();
+  const db = await openTestDatabase(t);
+  await assert.rejects(importSqlite(filename, db), { code: '23503' });
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM users')).rows[0].count, 0);
+});
+
+test('database failures during session checks and logout are not reported as missing authentication or success', async t => {
+  const { request, db } = await fixture(t);
+  const registered = await request('/api/auth/register', { email: 'db-errors@example.test', password });
+  const query = db.query.bind(db);
+  db.query = (sql, ...args) => {
+    if (sql.includes('SELECT users.*')) return Promise.reject(new Error('Database connection failed.'));
+    return query(sql, ...args);
+  };
+  try {
+    assert.equal((await request('/api/auth/me', undefined, registered.cookie)).status, 500);
+    const logout = await request('/api/auth/logout', {}, registered.cookie);
+    assert.equal(logout.status, 500);
+    assert.equal(logout.headers.get('set-cookie'), null);
+  } finally {
+    db.query = query;
+  }
+  assert.equal((await request('/api/auth/me', undefined, registered.cookie)).status, 200);
 });
 
 test('email confirmation and direct password changes protect and revoke account sessions', async (t) => {
@@ -347,7 +413,7 @@ test('email confirmation and direct password changes protect and revoke account 
   assert.equal((await request('/api/account/email', emailBody, user.cookie)).status, 200);
   assert.equal((await request('/api/auth/me', undefined, user.cookie)).data.user.email, 'before@example.com');
   const token = sent[0].text.match(/#confirm-email=([a-f0-9]{64})/)[1];
-  assert.notEqual(db.prepare('SELECT token_hash FROM email_changes').get().token_hash, token);
+  assert.notEqual((await db.query('SELECT token_hash FROM email_changes')).rows[0].token_hash, token);
   assert.equal((await request('/api/account/confirm-email', { token })).status, 200);
   assert.equal((await request('/api/account/confirm-email', { token })).status, 400);
   assert.equal((await request('/api/auth/me', undefined, user.cookie)).status, 401);
@@ -374,14 +440,30 @@ test('email changes reject expired links and remove tokens when delivery fails',
   const body = { userId: user.data.user.id, email: 'new@example.com', currentPassword: password };
   assert.equal((await request('/api/account/email', body, user.cookie)).status, 200);
   const token = sent[0].text.match(/#confirm-email=([a-f0-9]{64})/)[1];
-  db.prepare('UPDATE email_changes SET expires_at = 0').run();
+  await db.query('UPDATE email_changes SET expires_at = 0');
   assert.equal((await request('/api/account/confirm-email', { token })).status, 400);
   fail = true;
   assert.equal((await request('/api/account/email', body, user.cookie)).status, 503);
-  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM email_changes WHERE expires_at > 0').get().count, 0);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM email_changes WHERE expires_at > 0')).rows[0].count, 0);
   assert.equal((await request('/api/auth/me', undefined, user.cookie)).data.user.email, 'old@example.com');
 });
 
+test('concurrent email confirmations keep addresses unique and consume conflicting links', async t => {
+  const { request, sent, db } = await fixture(t);
+  for (const email of ['first-email@example.test', 'second-email@example.test']) {
+    const user = await request('/api/auth/register', { email, password });
+    assert.equal((await request('/api/account/email', {
+      userId: user.data.user.id, email: 'shared-email@example.test', currentPassword: password
+    }, user.cookie)).status, 200);
+  }
+  const responses = await Promise.all(sent.map(mail => request('/api/account/confirm-email', {
+    token: mail.text.match(/#confirm-email=([a-f0-9]{64})/)[1]
+  })));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM email_changes')).rows[0].count, 0);
+  assert.equal((await db.query("SELECT COUNT(*)::int AS count FROM users WHERE email = 'shared-email@example.test'"))
+    .rows[0].count, 1);
+});
 test('CSRF, JSON validation, authentication throttling, and static source isolation', async (t) => {
   const { request } = await fixture(t, { rateLimitMax: { auth: 3 } });
   const body = { email: 'csrf@example.com', password };
@@ -414,6 +496,19 @@ test('CSRF, JSON validation, authentication throttling, and static source isolat
     '/.env', '/.env.example', '/package.json', '/chess_service.py', '/Stockfish/README.md',
     '/vendor/../server/app.js', '/assets/../server/app.js', '/.git/config']) {
     assert.equal((await request(route)).status, 404, route);
+  }
+});
+
+test('legal policy pages and HTML aliases are public without setting cookies', async (t) => {
+  const { request } = await fixture(t);
+  for (const [name, title] of [['terms', 'Terms of Use'], ['privacy', 'Privacy Policy'], ['cookies', 'Cookie Policy']]) {
+    for (const route of [`/${name}`, `/${name}.html`]) {
+      const response = await request(route);
+      assert.equal(response.status, 200, route);
+      assert.match(response.headers.get('content-type'), /text\/html/);
+      assert.match(response.data, new RegExp(`<h1>${title}</h1>`));
+      assert.equal(response.headers.get('set-cookie'), null);
+    }
   }
 });
 
@@ -497,46 +592,49 @@ test('Python bridge spawns once, uses configured executable, sends JSON and boun
   await assert.rejects(chessPosition([], { ...cfg, python: path.join(root, 'server/nonexistent-python') }), { status: 503 });
 });
 
-test('persistent SQLite survives reopening and private database permissions are enforced', (t) => {
-  const directory = path.join(root, 'server', `test-data-${randomUUID()}`);
-  const filename = path.join(directory, 'accounts.sqlite');
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  let db = openDatabase(filename);
-  db.prepare("INSERT INTO users VALUES ('id', 'persistent@example.com', 'hash', 'user', 'date')").run();
-  db.close();
-  db = openDatabase(filename);
-  assert.equal(db.prepare('SELECT email FROM users').get().email, 'persistent@example.com');
-  assert.equal(fs.statSync(filename).mode & 0o777, 0o600);
-  db.close();
+test('PostgreSQL accounts survive closing and reopening the connection pool', async (t) => {
+  const fixtureDb = await openTestDatabase(t);
+  const first = await openDatabase(fixtureDb.testOptions);
+  try {
+    await first.query("INSERT INTO users VALUES ('id', 'persistent@example.com', 'hash', 'user', 'date')");
+  } finally {
+    await first.end();
+  }
+  const reopened = await openDatabase(fixtureDb.testOptions);
+  try {
+    assert.equal((await reopened.query('SELECT email FROM users')).rows[0].email, 'persistent@example.com');
+  } finally {
+    await reopened.end();
+  }
 });
 
 test('configuration fails closed and production cookies require HTTPS', async (t) => {
   for (const overrides of [{ JWT_SECRET: '' }, { JWT_SECRET: 'change-me-to-a-long-random-secret' },
     { APP_ORIGIN: 'http://localhost:3000/' }, { SMTP_HOST: '' },
-    { SMTP_HOST: 'smtp.example.com' }, { NODE_ENV: 'production' }]) {
+    { SMTP_HOST: 'smtp.example.com' }, { NODE_ENV: 'production' },
+    { DATABASE_URL: '' }, { DATABASE_URL: 'mongodb://localhost/chess' },
+    { DATABASE_URL: 'postgresql://localhost/' }, { DATABASE_SSL: 'invalid' },
+    { DATABASE_URL: 'postgresql://localhost/chess?sslmode=disable' }]) {
     assert.throws(() => config(overrides));
   }
   const cfg = config({ NODE_ENV: 'production', APP_ORIGIN: 'https://chess.example.com',
-    DATABASE_PATH: `server/test-prod-${randomUUID()}.sqlite`,
+    DATABASE_SSL: 'false',
     SMTP_HOST: 'smtp.example.com', SMTP_PORT: '587', SMTP_USER: 'chess', SMTP_PASSWORD: 'smtp-test-password' });
-  t.after(() => {
-    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(cfg.databasePath + suffix, { force: true });
-  });
   assert.equal(cfg.smtp.requireTLS, true);
+  assert.deepEqual(config({ NODE_ENV: 'production', APP_ORIGIN: 'https://chess.example.com',
+    SMTP_HOST: 'smtp.example.com', SMTP_USER: 'chess', SMTP_PASSWORD: 'smtp-test-password' }).database.ssl,
+  { rejectUnauthorized: true });
   const { request } = await fixture(t, { config: cfg });
   const registered = await request('/api/auth/register', { email: 'secure@example.com', password });
   assert.match(registered.headers.get('set-cookie'), /Secure/);
 });
 
 test('offline admin bootstrap reads password from stdin and refuses existing accounts', async (t) => {
-  const filename = path.join(root, 'server', `test-admin-${randomUUID()}.sqlite`);
-  t.after(() => {
-    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(filename + suffix, { force: true });
-  });
+  const db = await openTestDatabase(t);
   const env = {
     ...process.env, NODE_ENV: 'development', JWT_SECRET: randomBytes(48).toString('base64'),
     APP_ORIGIN: 'http://localhost:3000', SMTP_HOST: '127.0.0.1',
-    SMTP_FROM: 'chess@canplaychess.local', DATABASE_PATH: filename
+    SMTP_FROM: 'chess@canplaychess.local', DATABASE_URL: db.testConnectionString, DATABASE_SSL: 'false'
   };
   async function bootstrap() {
     const child = spawn(process.execPath, ['server/create-admin.js', 'admin@example.com'], {
@@ -552,9 +650,7 @@ test('offline admin bootstrap reads password from stdin and refuses existing acc
   }
   assert.equal(await bootstrap(), 0);
   assert.equal(await bootstrap(), 1);
-  const db = openDatabase(filename);
-  assert.equal(db.prepare('SELECT role FROM users').get().role, 'admin');
-  db.close();
+  assert.equal((await db.query('SELECT role FROM users')).rows[0].role, 'admin');
 });
 
 test('configured local SMTP delivers a reset email without logging the reset link', async (t) => {

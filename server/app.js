@@ -8,7 +8,7 @@ const nodemailer = require('nodemailer');
 const { randomBytes, randomUUID, createHash } = require('node:crypto');
 const path = require('node:path');
 const { loadConfig } = require('./config');
-const { openDatabase } = require('./database');
+const { openDatabase, withTransaction } = require('./database');
 const { hashPassword, verifyPassword, validPassword } = require('./passwords');
 const { chessPosition } = require('./chess');
 const { createMembershipService, MembershipError } = require('./memberships');
@@ -44,8 +44,8 @@ const profileOptions = {
 };
 const profileFields = ['username', 'firstName', 'lastName', 'location', 'country', 'timeZone', 'aboutMe', 'avatar', 'flair'];
 
-function readProfile(db, user) {
-  const row = db.prepare('SELECT * FROM player_profiles WHERE user_id = ?').get(user.id);
+async function readProfile(db, user) {
+  const { rows: [row] } = await db.query('SELECT * FROM player_profiles WHERE user_id = $1', [user.id]);
   return {
     username: row?.username ?? '', firstName: row?.first_name ?? '', lastName: row?.last_name ?? '',
     location: row?.location ?? '', country: row?.country ?? '', timeZone: row?.time_zone ?? 'UTC',
@@ -63,8 +63,8 @@ const defaultSettings = {
   darkMode: false, showPieceIcons: false, siteBackground: 'none'
 };
 
-function readSettings(db, userId) {
-  const row = db.prepare('SELECT * FROM player_settings WHERE user_id = ?').get(userId);
+async function readSettings(db, userId) {
+  const { rows: [row] } = await db.query('SELECT * FROM player_settings WHERE user_id = $1', [userId]);
   return row ? {
     boardTheme: row.board_theme, showLegal: Boolean(row.show_legal),
     showCoordinates: Boolean(row.show_coordinates), sound: Boolean(row.sound),
@@ -92,9 +92,12 @@ function exactBody(body, fields) {
     Object.keys(body).length === fields.length && fields.every((key) => Object.hasOwn(body, key));
 }
 
-function createApp({ config = loadConfig(), db = openDatabase(config.databasePath),
+class AuthenticationError extends Error {}
+
+async function createApp({ config = loadConfig(), db,
   mailer = nodemailer.createTransport(config.smtp), runChess = chessPosition,
   paypalClient, rateLimitMax = {} } = {}) {
+  db ||= await openDatabase(config.database);
   const app = express();
   const memberships = createMembershipService(db, config, paypalClient);
   app.disable('x-powered-by');
@@ -141,45 +144,60 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     httpOnly: true, sameSite: 'lax', secure: config.production, path: '/'
   };
   const now = () => Math.floor(Date.now() / 1000);
-  function prune() {
-    db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now());
-    db.prepare('DELETE FROM password_resets WHERE expires_at <= ?').run(now());
-    db.prepare('DELETE FROM email_changes WHERE expires_at <= ?').run(now());
+  async function prune() {
+    await db.query('DELETE FROM sessions WHERE expires_at <= $1', [now()]);
+    await db.query('DELETE FROM password_resets WHERE expires_at <= $1', [now()]);
+    await db.query('DELETE FROM email_changes WHERE expires_at <= $1', [now()]);
   }
-  function issueSession(res, user) {
-    prune();
+  async function issueSession(res, user) {
+    await prune();
     const sid = randomBytes(32).toString('hex');
     const token = jwt.sign({ sid }, config.secret, {
       algorithm: 'HS256', subject: user.id, issuer: config.origin, audience: 'cpcc',
       expiresIn: config.sessionSeconds
     });
-    db.prepare('INSERT INTO sessions (id_hash, user_id, expires_at) VALUES (?, ?, ?)')
-      .run(digest(sid), user.id, now() + config.sessionSeconds);
+    const issued = await withTransaction(db, async client => {
+      const { rows: [current] } = await client.query(
+        'SELECT password_hash, email FROM users WHERE id = $1 FOR UPDATE', [user.id]);
+      if (!current || current.password_hash !== user.password_hash || current.email !== user.email) return false;
+      await client.query('INSERT INTO sessions (id_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+        [digest(sid), user.id, now() + config.sessionSeconds]);
+      return true;
+    });
+    if (!issued) return false;
     res.cookie(cookieName, token, { ...cookieOptions, maxAge: config.sessionSeconds * 1000 });
+    return true;
   }
-  function readSession(req) {
+  async function readSession(req) {
       const cookies = (req.get('cookie') || '').split(';').map((part) => part.trim());
       const raw = cookies.find((part) => part.startsWith(`${cookieName}=`));
-      if (!raw) throw new Error();
-      const token = decodeURIComponent(raw.slice(cookieName.length + 1));
-      const payload = jwt.verify(token, config.secret, {
-        algorithms: ['HS256'], issuer: config.origin, audience: 'cpcc'
-      });
+      if (!raw) throw new AuthenticationError();
+      let payload;
+      try {
+        const token = decodeURIComponent(raw.slice(cookieName.length + 1));
+        payload = jwt.verify(token, config.secret, {
+          algorithms: ['HS256'], issuer: config.origin, audience: 'cpcc'
+        });
+      } catch (error) {
+        if (!(error instanceof jwt.JsonWebTokenError) && !(error instanceof URIError)) throw error;
+        throw new AuthenticationError();
+      }
       if (typeof payload.sid !== 'string' || !/^[a-f0-9]{64}$/.test(payload.sid) ||
-          typeof payload.sub !== 'string') throw new Error();
-      const user = db.prepare(`SELECT users.* FROM users JOIN sessions ON users.id = sessions.user_id
-        WHERE sessions.id_hash = ? AND sessions.user_id = ? AND sessions.expires_at > ?`)
-        .get(digest(payload.sid), payload.sub, now());
-      if (!user) throw new Error();
+          typeof payload.sub !== 'string') throw new AuthenticationError();
+      const { rows: [user] } = await db.query(`SELECT users.* FROM users JOIN sessions ON users.id = sessions.user_id
+        WHERE sessions.id_hash = $1 AND sessions.user_id = $2 AND sessions.expires_at > $3`,
+        [digest(payload.sid), payload.sub, now()]);
+      if (!user) throw new AuthenticationError();
       req.user = user;
       req.sessionHash = digest(payload.sid);
   }
-  function authenticate(req, res, next) {
+  async function authenticate(req, res, next) {
     try {
-      readSession(req);
+      await readSession(req);
       next();
-    } catch {
-      res.status(401).json({ error: 'Authentication required.' });
+    } catch (error) {
+      if (error instanceof AuthenticationError) return res.status(401).json({ error: 'Authentication required.' });
+      next(error);
     }
   }
   function requireAdmin(req, res, next) {
@@ -194,15 +212,17 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     const passwordHash = await hashPassword(req.body.password);
     const user = { id: randomUUID(), email, role: 'user' };
     try {
-      db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)')
-        .run(user.id, email, passwordHash, new Date().toISOString());
+      await db.query('INSERT INTO users (id, email, password_hash, created_at) VALUES ($1, $2, $3, $4)',
+        [user.id, email, passwordHash, new Date().toISOString()]);
     } catch (error) {
-      if (error.code === 'ERR_SQLITE_ERROR' && error.errcode === 2067) {
+      if (error.code === '23505') {
         return res.status(409).json({ error: 'An account with that email already exists.' });
       }
       throw error;
     }
-    issueSession(res, user);
+    if (!await issueSession(res, { ...user, password_hash: passwordHash })) {
+      return res.status(401).json({ error: 'Account changed. Please sign in again.' });
+    }
     res.status(201).json({ user });
   });
   app.post('/api/auth/login', async (req, res) => {
@@ -212,23 +232,23 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
         Buffer.byteLength(req.body.password) > 512) {
       return res.status(400).json({ error: 'Provide a valid email and password.' });
     }
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const { rows: [user] } = await db.query('SELECT * FROM users WHERE email = $1', [email]);
     const valid = await verifyPassword(req.body.password, user?.password_hash);
-    const current = user && db.prepare('SELECT password_hash, email FROM users WHERE id = ?').get(user.id);
-    if (!user || !valid || current?.password_hash !== user.password_hash || current?.email !== user.email) {
+    if (!user || !valid || !await issueSession(res, user)) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
-    issueSession(res, user);
     res.json({ user: publicUser(user) });
   });
   app.get('/api/auth/me', authenticate, (req, res) => res.json({ user: publicUser(req.user) }));
-  app.post('/api/auth/logout', (req, res) => {
+  app.post('/api/auth/logout', async (req, res) => {
     if (!exactBody(req.body, [])) return res.status(400).json({ error: 'Send an empty JSON object.' });
     // Logout is idempotent even if the browser's session already expired.
     try {
-      readSession(req);
-      db.prepare('DELETE FROM sessions WHERE id_hash = ?').run(req.sessionHash);
-    } catch {}
+      await readSession(req);
+      await db.query('DELETE FROM sessions WHERE id_hash = $1', [req.sessionHash]);
+    } catch (error) {
+      if (!(error instanceof AuthenticationError)) throw error;
+    }
     res.clearCookie(cookieName, cookieOptions);
     res.json({ message: 'Logged out.' });
   });
@@ -243,13 +263,13 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     } catch {
       return res.status(503).json({ error: 'Password reset email is unavailable; try again later.' });
     }
-    prune();
-    const user = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    await prune();
+    const { rows: [user] } = await db.query('SELECT id FROM users WHERE email = $1', [email]);
     if (!user) return res.json({ message: forgotMessage });
     const token = randomBytes(32).toString('hex');
     const tokenHash = digest(token);
-    db.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-      .run(tokenHash, user.id, now() + config.resetSeconds);
+    await db.query('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+      [tokenHash, user.id, now() + config.resetSeconds]);
     const link = `${config.origin}/#reset=${encodeURIComponent(token)}`;
     try {
       const delivery = await mailer.sendMail({
@@ -259,7 +279,7 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
       });
       if (delivery.rejected?.length || !delivery.accepted?.length) throw new Error();
     } catch {
-      db.prepare('DELETE FROM password_resets WHERE token_hash = ?').run(tokenHash);
+      await db.query('DELETE FROM password_resets WHERE token_hash = $1', [tokenHash]);
       return res.status(503).json({ error: 'Password reset email is unavailable; try again later.' });
     }
     res.json({ message: forgotMessage });
@@ -271,34 +291,29 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
       return res.status(400).json({ error: 'Provide a valid token and a password of 12–128 characters.' });
     }
     const tokenHash = digest(req.body.token);
-    const reset = db.prepare('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?')
-      .get(tokenHash, now());
+    const { rows: [reset] } = await db.query('SELECT user_id FROM password_resets WHERE token_hash = $1 AND expires_at > $2',
+      [tokenHash, now()]);
     if (!reset) return res.status(400).json({ error: 'Invalid or expired reset token.' });
     const passwordHash = await hashPassword(req.body.password);
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const consumed = db.prepare('DELETE FROM password_resets WHERE token_hash = ? AND expires_at > ?')
-        .run(tokenHash, now());
-      if (!consumed.changes) {
-        db.exec('ROLLBACK');
-        return res.status(400).json({ error: 'Invalid or expired reset token.' });
-      }
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, reset.user_id);
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(reset.user_id);
-      db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(reset.user_id);
-      db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(reset.user_id);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    const changed = await withTransaction(db, async client => {
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [reset.user_id]);
+      const consumed = await client.query('DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > $2',
+        [tokenHash, now()]);
+      if (!consumed.rowCount) return false;
+      await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, reset.user_id]);
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [reset.user_id]);
+      await client.query('DELETE FROM password_resets WHERE user_id = $1', [reset.user_id]);
+      await client.query('DELETE FROM email_changes WHERE user_id = $1', [reset.user_id]);
+      return true;
+    });
+    if (!changed) return res.status(400).json({ error: 'Invalid or expired reset token.' });
     res.clearCookie(cookieName, cookieOptions);
     res.json({ message: 'Password reset. Please log in.' });
   });
-  app.get('/api/profile', authenticate, (req, res) => {
-    res.json({ userId: req.user.id, profile: readProfile(db, req.user), options: profileOptions });
+  app.get('/api/profile', authenticate, async (req, res) => {
+    res.json({ userId: req.user.id, profile: await readProfile(db, req.user), options: profileOptions });
   });
-  app.post('/api/profile', authenticate, (req, res) => {
+  app.post('/api/profile', authenticate, async (req, res) => {
     if (!exactBody(req.body, profileFields) || profileFields.some(key => typeof req.body[key] !== 'string')) {
       return res.status(400).json({ error: 'Provide only the profile fields, as text.' });
     }
@@ -318,19 +333,19 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
         !profileOptions.flairs.some(option => option.key === profile.flair)) {
       return res.status(400).json({ error: 'Choose a listed country, timezone, avatar, and flair.' });
     }
-    db.prepare(`INSERT INTO player_profiles
+    await db.query(`INSERT INTO player_profiles
       (user_id, username, first_name, last_name, location, country, time_zone, about_me, avatar, flair)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name,
       last_name=excluded.last_name, location=excluded.location, country=excluded.country,
-      time_zone=excluded.time_zone, about_me=excluded.about_me, avatar=excluded.avatar, flair=excluded.flair`)
-      .run(req.user.id, ...profileFields.map(key => profile[key]));
-    res.json({ userId: req.user.id, profile: readProfile(db, req.user) });
+      time_zone=excluded.time_zone, about_me=excluded.about_me, avatar=excluded.avatar, flair=excluded.flair`,
+      [req.user.id, ...profileFields.map(key => profile[key])]);
+    res.json({ userId: req.user.id, profile: await readProfile(db, req.user) });
   });
-  app.get('/api/settings', authenticate, (req, res) => {
-    res.json({ userId: req.user.id, settings: readSettings(db, req.user.id) });
+  app.get('/api/settings', authenticate, async (req, res) => {
+    res.json({ userId: req.user.id, settings: await readSettings(db, req.user.id) });
   });
-  app.post('/api/settings', authenticate, (req, res) => {
+  app.post('/api/settings', authenticate, async (req, res) => {
     const body = req.body;
     const required = ['userId', 'boardTheme', 'showLegal', 'showCoordinates', 'sound'];
     const choices = {
@@ -356,13 +371,13 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
       return res.status(400).json({ error: 'Provide valid player settings.' });
     }
     const { userId, ...updates } = body;
-    const settings = { ...readSettings(db, userId), ...updates };
-    db.prepare(`INSERT INTO player_settings
+    const settings = { ...await readSettings(db, userId), ...updates };
+    await db.query(`INSERT INTO player_settings
       (user_id, board_theme, show_legal, show_coordinates, sound, piece_style, coordinate_position, highlight_last_move, move_method,
        background_theme, piece_animation, win_celebration, result_animations, special_themes, sound_theme,
        auto_queen, confirm_resign_or_draw, confirm_move, focus_mode, white_on_bottom, castling_method, show_timestamps,
        dark_mode, show_piece_icons, site_background)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
       ON CONFLICT(user_id) DO UPDATE SET board_theme = excluded.board_theme,
       show_legal = excluded.show_legal, show_coordinates = excluded.show_coordinates, sound = excluded.sound,
       piece_style = excluded.piece_style, coordinate_position = excluded.coordinate_position,
@@ -373,45 +388,44 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
       auto_queen = excluded.auto_queen, confirm_resign_or_draw = excluded.confirm_resign_or_draw,
       confirm_move = excluded.confirm_move, focus_mode = excluded.focus_mode, white_on_bottom = excluded.white_on_bottom,
       castling_method = excluded.castling_method, show_timestamps = excluded.show_timestamps,
-      dark_mode = excluded.dark_mode, show_piece_icons = excluded.show_piece_icons, site_background = excluded.site_background`)
-      .run(userId, settings.boardTheme, Number(settings.showLegal), Number(settings.showCoordinates), Number(settings.sound),
+      dark_mode = excluded.dark_mode, show_piece_icons = excluded.show_piece_icons, site_background = excluded.site_background`,
+      [userId, settings.boardTheme, Number(settings.showLegal), Number(settings.showCoordinates), Number(settings.sound),
         settings.pieceStyle, settings.coordinatePosition, Number(settings.highlightLastMove), settings.moveMethod,
         settings.backgroundTheme, settings.pieceAnimation, settings.winCelebration,
         Number(settings.resultAnimations), Number(settings.specialThemes), settings.soundTheme,
         Number(settings.autoQueen), Number(settings.confirmResignOrDraw), Number(settings.confirmMove), Number(settings.focusMode),
         Number(settings.whiteOnBottom), settings.castlingMethod, Number(settings.showTimestamps),
-        Number(settings.darkMode), Number(settings.showPieceIcons), settings.siteBackground);
+        Number(settings.darkMode), Number(settings.showPieceIcons), settings.siteBackground]);
     res.json({ userId, settings });
   });
   const accountLimiter = limiter(rateLimitMax.account ?? 10, 15 * 60000);
   const currentPasswordValid = password => typeof password === 'string' &&
     password.length <= 128 && Buffer.byteLength(password) <= 512;
-  function sessionStillValid(req) {
-    return Boolean(db.prepare(`SELECT 1 FROM sessions JOIN users ON users.id = sessions.user_id
-      WHERE sessions.id_hash = ? AND sessions.user_id = ? AND sessions.expires_at > ?
-      AND users.password_hash = ?`).get(req.sessionHash, req.user.id, now(), req.user.password_hash));
+  async function sessionStillValid(req, client = db) {
+    const result = await client.query(`SELECT 1 FROM sessions JOIN users ON users.id = sessions.user_id
+      WHERE sessions.id_hash = $1 AND sessions.user_id = $2 AND sessions.expires_at > $3
+      AND users.password_hash = $4`, [req.sessionHash, req.user.id, now(), req.user.password_hash]);
+    return result.rowCount > 0;
   }
   app.post('/api/account/password', accountLimiter, authenticate, async (req, res) => {
     if (!exactBody(req.body, ['userId', 'currentPassword', 'newPassword']) || req.body.userId !== req.user.id ||
         !currentPasswordValid(req.body.currentPassword) || !validPassword(req.body.newPassword)) {
       return res.status(400).json({ error: 'Provide your current password and a new password of 12–128 characters.' });
     }
-    if (!await verifyPassword(req.body.currentPassword, req.user.password_hash) || !sessionStillValid(req)) {
+    if (!await verifyPassword(req.body.currentPassword, req.user.password_hash) || !await sessionStillValid(req)) {
       return res.status(401).json({ error: 'Current password or session is invalid.' });
     }
     const hash = await hashPassword(req.body.newPassword);
-    if (!sessionStillValid(req)) return res.status(401).json({ error: 'Current password or session is invalid.' });
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, req.user.id);
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.user.id);
-      db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(req.user.id);
-      db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(req.user.id);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    const changed = await withTransaction(db, async client => {
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+      if (!await sessionStillValid(req, client)) return false;
+      await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [req.user.id]);
+      await client.query('DELETE FROM password_resets WHERE user_id = $1', [req.user.id]);
+      await client.query('DELETE FROM email_changes WHERE user_id = $1', [req.user.id]);
+      return true;
+    });
+    if (!changed) return res.status(401).json({ error: 'Current password or session is invalid.' });
     res.clearCookie(cookieName, cookieOptions);
     res.json({ message: 'Password changed. Please sign in again.' });
   });
@@ -421,10 +435,10 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
         !email || !currentPasswordValid(req.body.currentPassword)) {
       return res.status(400).json({ error: 'Provide a valid new email and your current password.' });
     }
-    if (!await verifyPassword(req.body.currentPassword, req.user.password_hash) || !sessionStillValid(req)) {
+    if (!await verifyPassword(req.body.currentPassword, req.user.password_hash) || !await sessionStillValid(req)) {
       return res.status(401).json({ error: 'Current password or session is invalid.' });
     }
-    if (email === req.user.email || db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
+    if (email === req.user.email || (await db.query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount) {
       return res.status(409).json({ error: 'That email is already in use.' });
     }
     try {
@@ -432,10 +446,16 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     } catch {
       return res.status(503).json({ error: 'Confirmation email is unavailable; try again later.' });
     }
-    if (!sessionStillValid(req)) return res.status(401).json({ error: 'Current password or session is invalid.' });
     const token = randomBytes(32).toString('hex');
     const tokenHash = digest(token);
-    db.prepare('INSERT INTO email_changes VALUES (?, ?, ?, ?)').run(tokenHash, req.user.id, email, now() + config.resetSeconds);
+    const requested = await withTransaction(db, async client => {
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+      if (!await sessionStillValid(req, client)) return false;
+      await client.query('INSERT INTO email_changes VALUES ($1, $2, $3, $4)',
+        [tokenHash, req.user.id, email, now() + config.resetSeconds]);
+      return true;
+    });
+    if (!requested) return res.status(401).json({ error: 'Current password or session is invalid.' });
     try {
       const delivery = await mailer.sendMail({
         from: config.smtpFrom, to: email, subject: 'Confirm your CanPlayChess email',
@@ -444,46 +464,48 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
       });
       if (delivery.rejected?.length || !delivery.accepted?.length) throw new Error();
     } catch {
-      db.prepare('DELETE FROM email_changes WHERE token_hash = ?').run(tokenHash);
+      await db.query('DELETE FROM email_changes WHERE token_hash = $1', [tokenHash]);
       return res.status(503).json({ error: 'Confirmation email is unavailable; try again later.' });
     }
     res.json({ message: 'Check the new address for a confirmation link.' });
   });
-  app.post('/api/account/confirm-email', accountLimiter, (req, res) => {
+  app.post('/api/account/confirm-email', accountLimiter, async (req, res) => {
     if (!exactBody(req.body, ['token']) || typeof req.body.token !== 'string' ||
         !/^[a-f0-9]{64}$/.test(req.body.token)) {
       return res.status(400).json({ error: 'Invalid or expired confirmation link.' });
     }
     const hash = digest(req.body.token);
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const change = db.prepare('SELECT * FROM email_changes WHERE token_hash = ? AND expires_at > ?').get(hash, now());
-      if (!change) {
-        db.exec('ROLLBACK');
-        return res.status(400).json({ error: 'Invalid or expired confirmation link.' });
+    const { rows: [pending] } = await db.query('SELECT user_id FROM email_changes WHERE token_hash = $1', [hash]);
+    if (!pending) return res.status(400).json({ error: 'Invalid or expired confirmation link.' });
+    const result = await withTransaction(db, async client => {
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [pending.user_id]);
+      const { rows: [change] } = await client.query(
+        'DELETE FROM email_changes WHERE token_hash = $1 AND expires_at > $2 RETURNING *', [hash, now()]);
+      if (!change) return 400;
+      if ((await client.query('SELECT 1 FROM users WHERE email = $1', [change.email])).rowCount) return 409;
+      await client.query('SAVEPOINT change_email');
+      try {
+        await client.query('UPDATE users SET email = $1 WHERE id = $2', [change.email, change.user_id]);
+      } catch (error) {
+        if (error.code !== '23505') throw error;
+        await client.query('ROLLBACK TO SAVEPOINT change_email');
+        return 409;
       }
-      if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(change.email)) {
-        db.prepare('DELETE FROM email_changes WHERE token_hash = ?').run(hash);
-        db.exec('COMMIT');
-        return res.status(409).json({ error: 'That email is already in use.' });
-      }
-      db.prepare('UPDATE users SET email = ? WHERE id = ?').run(change.email, change.user_id);
-      db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(change.user_id);
-      db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(change.user_id);
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(change.user_id);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+      await client.query('DELETE FROM email_changes WHERE user_id = $1', [change.user_id]);
+      await client.query('DELETE FROM password_resets WHERE user_id = $1', [change.user_id]);
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [change.user_id]);
+      return 200;
+    });
+    if (result === 400) return res.status(400).json({ error: 'Invalid or expired confirmation link.' });
+    if (result === 409) return res.status(409).json({ error: 'That email is already in use.' });
     res.json({ message: 'Email confirmed. Please sign in with your new email.' });
   });
-  app.get('/api/admin/users', authenticate, requireAdmin, (req, res) => {
-    const users = db.prepare(`SELECT users.id, users.email, users.role, users.created_at AS createdAt,
-      memberships.plan_key AS membershipPlan, memberships.status AS membershipStatus,
-      memberships.verified_at AS membershipVerifiedAt
+  app.get('/api/admin/users', authenticate, requireAdmin, async (req, res) => {
+    const { rows: users } = await db.query(`SELECT users.id, users.email, users.role, users.created_at AS "createdAt",
+      memberships.plan_key AS "membershipPlan", memberships.status AS "membershipStatus",
+      memberships.verified_at AS "membershipVerifiedAt"
       FROM users LEFT JOIN memberships ON memberships.user_id = users.id
-      ORDER BY users.created_at, users.id`).all();
+      ORDER BY users.created_at, users.id`);
     res.json({ users });
   });
   app.get('/api/membership/plans', (_req, res) => res.json({ plans: memberships.availablePlans() }));
@@ -539,9 +561,11 @@ function createApp({ config = loadConfig(), db = openDatabase(config.databasePat
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(config.root, 'app.js'));
   });
-  app.get(['/connect', '/connect.html'], (_req, res) => {
-    res.sendFile(path.join(config.root, 'connect.html'));
-  });
+  for (const name of ['connect', 'terms', 'privacy', 'cookies']) {
+    app.get([`/${name}`, `/${name}.html`], (_req, res) => {
+      res.sendFile(path.join(config.root, `${name}.html`));
+    });
+  }
   for (const name of ['index.html', 'frontend.js', 'guide.js', 'connect.js', 'styles.css']) {
     app.get(name === 'index.html' ? ['/', '/index.html'] : `/${name}`, (_req, res) => {
       res.sendFile(path.join(config.root, name));

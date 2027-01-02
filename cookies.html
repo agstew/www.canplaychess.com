@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cookie Policy | Can Play Chess</title>
+    <meta name="description" content="Draft information about the Can Play Chess sign-in cookie and browser cookie choices." />
+    <link rel="icon" href="/assets/icon.png" type="image/png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header connect-header">
+      <a class="brand" href="/" aria-label="Can Play Chess home">
+        <img src="/assets/icon.png" width="44" height="44" alt="" />
+        <span>CAN PLAY <b>CHESS</b></span>
+      </a>
+      <div class="header-actions"><a class="secondary-button" href="/">Back to home</a></div>
+    </header>
+    <main class="legal-page">
+      <p class="eyebrow">Site policies</p>
+      <h1>Cookie Policy</h1>
+      <p>Draft updated <time datetime="2027-01-01">January 1, 2027</time>.</p>
+      <p class="legal-notice"><strong>Draft for review.</strong> The public operator name and privacy contact are pending. This policy must be reviewed before public use and updated if the app's cookie or third-party integrations change.</p>
+
+      <h2>1. The app's sign-in cookie</h2>
+      <p>The app sets one first-party cookie, <code>cpcc_session</code>, after successful account registration or sign-in. It identifies an authenticated session so you can access your private profile, saved preferences, and account settings. It does not store your password or game moves.</p>
+      <ul>
+        <li><strong>Purpose:</strong> account authentication and session security.</li>
+        <li><strong>Default lifetime:</strong> 24 hours; the operator can configure a different session duration.</li>
+        <li><strong>Scope:</strong> this site's host, with path <code>/</code>.</li>
+        <li><strong>HttpOnly:</strong> browser JavaScript cannot read the cookie.</li>
+        <li><strong>SameSite=Lax:</strong> limits when the browser sends the cookie on cross-site requests.</li>
+        <li><strong>Secure in production:</strong> the browser sends it only over HTTPS. Local HTTP development uses different Secure settings.</li>
+      </ul>
+
+      <h2>2. Guest use and piece movement</h2>
+      <p>The guest/view-only board and these policy pages do not require a sign-in cookie. Cookies do not control whether chess pieces can move. The board's game-mode setting controls view-only and playing modes.</p>
+
+      <h2>3. Optional cookies</h2>
+      <p>No advertising or analytics cookies are implemented in the app, and no optional-cookie consent platform is integrated. This policy page is informational; it does not activate tracking or record consent. If optional integrations are added, the operator must update this policy and implement the necessary controls before enabling them.</p>
+      <p>Hosting services and external websites may have their own cookie practices. Those are distinct from the application's sign-in cookie.</p>
+
+      <h2>4. Managing cookies</h2>
+      <p>Use your browser's settings to inspect, block, or remove cookies for this site. Blocking the sign-in cookie prevents persistent account authentication, but the guest board remains available. Clearing cookies removes the browser's sign-in state; it does not delete the account or its saved data.</p>
+      <p>Signing out clears the sign-in cookie and revokes that session on the server. Changing or resetting your password revokes your account's existing sessions and requires a new sign-in.</p>
+
+      <h2>5. Related policies and contact</h2>
+      <p>Read the <a href="/privacy">Privacy Policy</a> for account-data handling and the <a href="/terms">Terms of Use</a> for service limitations. Public privacy contact: <strong>not yet provided</strong>.</p>
+    </main>
+    <footer class="site-footer">
+      <span>Can Play Chess</span>
+      <nav aria-label="Site policies"><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/cookies" aria-current="page">Cookie Policy</a></nav>
+    </footer>
+  </body>
+</html>

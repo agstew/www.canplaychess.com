@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
-const { openDatabase } = require('../server/database');
+const { openTestDatabase } = require('./database-fixture');
 const { loadConfig } = require('../server/config');
 const { plans, validatePlan, approvalUrl } = require('../server/paypal');
 const { createMembershipService } = require('../server/memberships');
@@ -19,10 +19,9 @@ const validPlan = () => ({
   }]
 });
 
-function setup(t, overrides = {}) {
-  const db = openDatabase(':memory:');
-  t.after(() => db.close());
-  db.prepare("INSERT INTO users VALUES ('u', 'u@example.com', 'hash', 'user', 'now')").run();
+async function setup(t, overrides = {}) {
+  const db = await openTestDatabase(t);
+  await db.query("INSERT INTO users VALUES ('u', 'u@example.com', 'hash', 'user', 'now')");
   const config = { origin: 'http://localhost:3000', paypal: { planIds: { ruby_monthly: planId } } };
   let created;
   const client = {
@@ -56,7 +55,7 @@ test('PayPal plan must exactly match advertised recurring price and approval ori
 });
 
 test('checkout verifies and refreshes a subscription and prevents duplicates', async (t) => {
-  const { service, current } = setup(t);
+  const { service, current } = await setup(t);
   assert.deepEqual(await service.status('u'), { membership: null });
   assert.deepEqual(await service.checkout('u', 'ruby_monthly'), { approvalUrl: approval });
   assert.deepEqual(await service.checkout('u', 'ruby_monthly'), { approvalUrl: approval });
@@ -74,7 +73,7 @@ test('checkout verifies and refreshes a subscription and prevents duplicates', a
 test('concurrent or unconfirmed creation cannot start a second subscription', async (t) => {
   let release;
   let calls = 0;
-  const { service, db } = setup(t, {
+  const { service, db } = await setup(t, {
     createSubscription: async () => {
       calls++;
       await new Promise(resolve => { release = resolve; });
@@ -87,14 +86,14 @@ test('concurrent or unconfirmed creation cannot start a second subscription', as
   release();
   await assert.rejects(first, /Contact an administrator/);
   assert.equal(calls, 1);
-  assert.equal(db.prepare('SELECT status FROM memberships WHERE user_id = ?').get('u').status, 'CREATING');
+  assert.equal((await db.query('SELECT status FROM memberships WHERE user_id = $1', ['u'])).rows[0].status, 'CREATING');
   await assert.rejects(service.checkout('u', 'ruby_monthly'), { status: 409 });
 });
 
 test('PayPal Sandbox configuration requires paired credentials and valid plan IDs', () => {
   const env = {
     JWT_SECRET: randomBytes(48).toString('base64'), APP_ORIGIN: 'http://localhost:3000',
-    SMTP_HOST: '127.0.0.1', SMTP_FROM: 'chess@example.com', DATABASE_PATH: ':memory:'
+    SMTP_HOST: '127.0.0.1', SMTP_FROM: 'chess@example.com', DATABASE_URL: 'postgresql://localhost/chess'
   };
   assert.equal(loadConfig(env).paypal, null);
   assert.throws(() => loadConfig({ ...env, PAYPAL_SANDBOX_CLIENT_ID: 'id' }));

@@ -6,6 +6,9 @@
 !index.html
 !admin.html
 !connect.html
+!terms.html
+!privacy.html
+!cookies.html
 !app.js
 !admin.js
 !frontend.js
@@ -14,9 +17,11 @@
 !styles.css
 !chess_service.py
 !server/
+server/**
 !server/*.js
 !assets/
 !assets/*.png
+!assets/*.svg
 !vendor/
 !vendor/stockfish/
 !vendor/stockfish/COPYING.txt

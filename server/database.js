@@ -1,21 +1,38 @@
 'use strict';
 
-const { DatabaseSync } = require('node:sqlite');
-const fs = require('node:fs');
-const path = require('node:path');
+const { Pool } = require('pg');
 
-function openDatabase(filename) {
-  if (filename !== ':memory:') {
-    fs.mkdirSync(path.dirname(filename), { recursive: true, mode: 0o700 });
-    const fd = fs.openSync(filename, 'a', 0o600);
-    fs.closeSync(fd);
-    fs.chmodSync(filename, 0o600);
+async function withTransaction(db, action) {
+  const client = await db.connect();
+  let releaseError;
+  try {
+    await client.query('BEGIN');
+    const result = await action(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackError) {
+      releaseError = rollbackError;
+      throw new AggregateError([error, rollbackError], 'Database transaction and rollback failed.');
+    }
+    throw error;
+  } finally {
+    client.release(releaseError);
   }
-  const db = new DatabaseSync(filename);
-  db.exec(`
-    PRAGMA foreign_keys = ON;
-    PRAGMA journal_mode = WAL;
-    PRAGMA busy_timeout = 5000;
+}
+
+async function openDatabase(options) {
+  if (!options?.connectionString) throw new Error('An explicit PostgreSQL connection URL is required.');
+  const db = new Pool({ connectionTimeoutMillis: 5000, ...options });
+  db.on('error', error => {
+    console.error(`PostgreSQL idle connection failed (${error.code || 'unknown error'}).`);
+  });
+  try {
+    await withTransaction(db, async client => {
+      await client.query('SELECT pg_advisory_xact_lock(170617)');
+      await client.query(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT NOT NULL UNIQUE,
@@ -26,13 +43,13 @@ function openDatabase(filename) {
     CREATE TABLE IF NOT EXISTS sessions (
       id_hash TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at INTEGER NOT NULL
+      expires_at BIGINT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
     CREATE TABLE IF NOT EXISTS password_resets (
       token_hash TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at INTEGER NOT NULL
+      expires_at BIGINT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS resets_user ON password_resets(user_id);
     CREATE TABLE IF NOT EXISTS player_profiles (
@@ -78,7 +95,7 @@ function openDatabase(filename) {
       token_hash TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       email TEXT NOT NULL,
-      expires_at INTEGER NOT NULL
+      expires_at BIGINT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS email_changes_user ON email_changes(user_id);
     CREATE TABLE IF NOT EXISTS memberships (
@@ -92,33 +109,37 @@ function openDatabase(filename) {
       created_at TEXT NOT NULL,
       verified_at TEXT
     );
-  `);
-  const columns = new Set(db.prepare('PRAGMA table_info(player_settings)').all().map(column => column.name));
-  for (const [name, definition] of [
-    ['piece_style', "TEXT NOT NULL DEFAULT 'classic'"],
-    ['coordinate_position', "TEXT NOT NULL DEFAULT 'inside'"],
-    ['highlight_last_move', 'INTEGER NOT NULL DEFAULT 1'],
-    ['move_method', "TEXT NOT NULL DEFAULT 'both'"],
-    ['background_theme', "TEXT NOT NULL DEFAULT 'none'"],
-    ['piece_animation', "TEXT NOT NULL DEFAULT 'medium'"],
-    ['win_celebration', "TEXT NOT NULL DEFAULT 'none'"],
-    ['result_animations', 'INTEGER NOT NULL DEFAULT 0'],
-    ['special_themes', 'INTEGER NOT NULL DEFAULT 0'],
-    ['sound_theme', "TEXT NOT NULL DEFAULT 'default'"],
-    ['auto_queen', 'INTEGER NOT NULL DEFAULT 0'],
-    ['confirm_resign_or_draw', 'INTEGER NOT NULL DEFAULT 1'],
-    ['confirm_move', 'INTEGER NOT NULL DEFAULT 0'],
-    ['focus_mode', 'INTEGER NOT NULL DEFAULT 0'],
-    ['white_on_bottom', 'INTEGER NOT NULL DEFAULT 1'],
-    ['castling_method', "TEXT NOT NULL DEFAULT 'normal'"],
-    ['show_timestamps', 'INTEGER NOT NULL DEFAULT 0'],
-    ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
-    ['show_piece_icons', 'INTEGER NOT NULL DEFAULT 0'],
-    ['site_background', "TEXT NOT NULL DEFAULT 'none'"]
-  ]) {
-    if (!columns.has(name)) db.exec(`ALTER TABLE player_settings ADD COLUMN ${name} ${definition}`);
+      `);
+      for (const [name, definition] of [
+        ['piece_style', "TEXT NOT NULL DEFAULT 'classic'"],
+        ['coordinate_position', "TEXT NOT NULL DEFAULT 'inside'"],
+        ['highlight_last_move', 'INTEGER NOT NULL DEFAULT 1'],
+        ['move_method', "TEXT NOT NULL DEFAULT 'both'"],
+        ['background_theme', "TEXT NOT NULL DEFAULT 'none'"],
+        ['piece_animation', "TEXT NOT NULL DEFAULT 'medium'"],
+        ['win_celebration', "TEXT NOT NULL DEFAULT 'none'"],
+        ['result_animations', 'INTEGER NOT NULL DEFAULT 0'],
+        ['special_themes', 'INTEGER NOT NULL DEFAULT 0'],
+        ['sound_theme', "TEXT NOT NULL DEFAULT 'default'"],
+        ['auto_queen', 'INTEGER NOT NULL DEFAULT 0'],
+        ['confirm_resign_or_draw', 'INTEGER NOT NULL DEFAULT 1'],
+        ['confirm_move', 'INTEGER NOT NULL DEFAULT 0'],
+        ['focus_mode', 'INTEGER NOT NULL DEFAULT 0'],
+        ['white_on_bottom', 'INTEGER NOT NULL DEFAULT 1'],
+        ['castling_method', "TEXT NOT NULL DEFAULT 'normal'"],
+        ['show_timestamps', 'INTEGER NOT NULL DEFAULT 0'],
+        ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
+        ['show_piece_icons', 'INTEGER NOT NULL DEFAULT 0'],
+        ['site_background', "TEXT NOT NULL DEFAULT 'none'"]
+      ]) {
+        await client.query(`ALTER TABLE player_settings ADD COLUMN IF NOT EXISTS ${name} ${definition}`);
+      }
+    });
+    return db;
+  } catch (error) {
+    await db.end();
+    throw error;
   }
-  return db;
 }
 
-module.exports = { openDatabase };
+module.exports = { openDatabase, withTransaction };

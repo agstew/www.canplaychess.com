@@ -122,10 +122,11 @@
         <section class="mode-card">
           <label for="game-mode">Game mode</label>
           <select id="game-mode">
+            <option value="view-only" selected>View-only board</option>
             <option value="local">Two players</option>
             <option value="stockfish">Play Stockfish (you are White)</option>
           </select>
-          <p>Changing modes starts a new game.</p>
+          <p>The board starts view-only: pieces cannot move. Choose a playing mode to start a new game. Returning to view-only keeps the current position.</p>
         </section>
         <section class="status-card" aria-live="polite">
           <p id="turn-label">White to move</p>
@@ -306,7 +307,11 @@
         <img src="assets/chess-together.svg" width="500" height="350" alt="" loading="lazy" />
       </section>
     </main>
-    <footer class="site-footer"><span>♚ &nbsp; Can Play Chess</span><span>Made for curious minds and good games.</span></footer>
+    <footer class="site-footer">
+      <span>♚ &nbsp; Can Play Chess</span>
+      <span>Made for curious minds and good games.</span>
+      <nav aria-label="Site policies"><a href="/terms" target="_blank" rel="noopener" aria-label="Terms of Use (opens in a new tab)">Terms of Use</a><a href="/privacy" target="_blank" rel="noopener" aria-label="Privacy Policy (opens in a new tab)">Privacy Policy</a><a href="/cookies" target="_blank" rel="noopener" aria-label="Cookie Policy (opens in a new tab)">Cookie Policy</a></nav>
+    </footer>
 
     <div id="promotion-dialog" class="dialog-backdrop" hidden>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="promotion-title">

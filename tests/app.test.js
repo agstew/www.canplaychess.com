@@ -89,6 +89,58 @@ test("local two-player turns and undo remain available", () => {
   assert.equal(game.elements.get("move-list").children.length, 1);
 });
 
+test("view-only preserves the position and blocks click, keyboard, drag, and undo actions", async () => {
+  const game = createGame();
+  game.run("handleSquareClick(6,4); handleSquareClick(4,4)");
+  game.run('setGamePreferences({...gamePreferences, whiteOnBottom:false})');
+  const before = game.run("JSON.stringify({board,history,turn})");
+  game.elements.get("game-mode").value = "view-only";
+  game.elements.get("game-mode").change();
+  assert.equal(game.run("boardIsFlipped(gamePreferences)"), true);
+  game.run("handleSquareClick(1,4); handleSquareClick(3,4); moveDraggedPiece(1,4,3,4); makeMove(1,4,{row:3,col:4}); undoMove()");
+  game.elements.get("chessboard").pointerdown({button:0,isPrimary:true});
+  const square = game.elements.get("chessboard").children.find(item => item.dataset.row === "1" && item.dataset.col === "4");
+  await square.click({detail:0});
+  await game.elements.get("new-game").click();
+  assert.equal(game.run("JSON.stringify({board,history,turn})"), before);
+  assert.equal(game.run("pieceDrag"), null);
+  assert.equal(game.run("selected"), null);
+  assert.ok(game.elements.get("chessboard").children.every(item => item.disabled));
+  for (const id of ["new-game", "undo", "resign-game", "agree-draw"]) {
+    assert.equal(game.elements.get(id).disabled, true);
+  }
+  assert.equal(game.elements.get("turn-label").textContent, "View-only board");
+});
+
+test("view-only cancels a computer reply already waiting for authorization", async () => {
+  const game = createGame();
+  game.elements.get("game-mode").value = "stockfish";
+  game.run("handleSquareClick(6,4); handleSquareClick(4,4)");
+  const worker = game.FakeWorker.last;
+  game.run("let releaseAuthorization; authorizePlay = () => new Promise(resolve => { releaseAuthorization = resolve; })");
+  const reply = worker.emit("bestmove e7e5");
+  const before = game.run("JSON.stringify({board,history,turn})");
+  game.run("viewBoard(); releaseAuthorization(true)");
+  await reply;
+  assert.equal(worker.terminated, true);
+  assert.equal(game.run("engineWorker"), null);
+  assert.equal(game.run("JSON.stringify({board,history,turn})"), before);
+});
+
+test("view-only cancels an unfinished promotion without accepting its stale choice", () => {
+  const game = createGame();
+  game.run('board = Array.from({length:8}, () => Array(8).fill(null)); board[0][0]={type:"king",color:"black"}; board[7][7]={type:"king",color:"white"}; board[1][4]={type:"pawn",color:"white"}; render()');
+  const before = game.run("JSON.stringify(board)");
+  game.run("handleSquareClick(1,4); handleSquareClick(0,4)");
+  assert.equal(game.run("promotionPending"), true);
+  const choice = game.elements.get("promotion-options").children[0];
+  game.run("viewBoard()");
+  choice.click();
+  assert.equal(game.run("JSON.stringify(board)"), before);
+  assert.equal(game.run("promotionPending"), false);
+  assert.equal(game.run("history.length"), 0);
+});
+
 test("Interface preferences change appearance and notation without resetting moves or timestamps", () => {
   const game = createGame();
   game.run("handleSquareClick(6,4);handleSquareClick(4,4);handleSquareClick(1,4);handleSquareClick(3,4);handleSquareClick(7,6);handleSquareClick(5,5)");

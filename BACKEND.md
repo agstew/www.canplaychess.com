@@ -1,6 +1,6 @@
 # Express backend
 
-Requires **Node 22.13+** (uses built-in SQLite), npm, and Python 3 with the packages in `requirements.txt`. Node 22 prints an expected experimental SQLite warning. Express handles accounts and HTTP; the root `chess_service.py` handles chess rules. No public endpoint can create an administrator.
+Requires **Node 22.13+**, npm, PostgreSQL, and Python 3 with the packages in `requirements.txt`. Express handles accounts and HTTP; the root `chess_service.py` handles chess rules. PostgreSQL is the only runtime account database; MongoDB and automatic SQLite fallback are not used. Built-in SQLite is used only by the optional, read-only import tool. No public endpoint can create an administrator.
 
 ## Local startup
 
@@ -28,7 +28,9 @@ HOST=127.0.0.1
 PORT=3000
 APP_ORIGIN=http://localhost:3000
 JWT_SECRET=<generated value, not this placeholder>
-DATABASE_PATH=server/data/accounts.sqlite
+POSTGRES_PASSWORD=<generated hexadecimal password, not this placeholder>
+DATABASE_URL=postgresql://canplaychess:<same generated password>@127.0.0.1:5432/canplaychess
+DATABASE_SSL=false
 SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
 SMTP_SECURE=false
@@ -40,12 +42,31 @@ PYTHON_PATH=.venv/bin/python
 Delete `PYTHON_PATH` if not using a virtual environment. Paths are relative to the project root; the Python executable is invoked directly, never through a shell. `PYTHON_EXECUTABLE` is also accepted for compatibility, with `PYTHON_PATH` taking precedence.
 
 ```sh
+docker compose --env-file server/.env up -d --wait postgres
 npm start
 # Open http://localhost:3000 (use exactly APP_ORIGIN, not another hostname).
-npm run test:backend
-npm test                 # backend + existing frontend tests
 npm run build:css        # sass --no-source-map styles.scss styles.css
 ```
+
+Generate a URL-safe database password with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. The Compose service binds PostgreSQL only to loopback and stores data in a named volume. Do not remove the volume to restart the service. If port 5432 is occupied, set `POSTGRES_PORT` and the matching port in `DATABASE_URL`. Compose starts the database only; run Express and Mailpit separately.
+
+### Tests and existing account migration
+
+Create a separate test database on the local PostgreSQL service:
+
+```sh
+docker compose exec postgres psql -U canplaychess -d canplaychess -c 'CREATE DATABASE canplaychess_test;'
+```
+
+Set `TEST_DATABASE_URL` to the connection URL for `canplaychess_test`, using the same generated password and local port. Then run `npm run test:backend` or `npm test`. Backend and membership tests require real PostgreSQL and create/drop only their own uniquely named schemas; they do not clear application tables. Use a dedicated local test database, not a production connection.
+
+To preserve an existing SQLite account database, stop registrations and account changes while taking a backup, then configure `DATABASE_URL` for the intended **empty** PostgreSQL account database and run:
+
+```sh
+npm run db:import-sqlite -- /absolute/path/to/accounts.sqlite
+```
+
+The importer reads a consistent SQLite snapshot without changing the source. It preserves identifiers, password hashes, sessions, reset/confirmation records, profiles, settings, and Sandbox memberships. Missing newer setting columns receive their existing defaults. All inserts use one PostgreSQL transaction; nonempty targets, unsupported source columns, or constraint failures abort without overwriting records. Keep the SQLite backup until migrated account login and preferences have been verified. Never point this command at an unapproved production database.
 
 The pre-existing root `.env.example` is not an Express configuration template. Express loads `server/.env` only. SMTP misconfiguration fails startup. SMTP connection/delivery failures return JSON `503`; reset links and credentials are never logged. `npm start` does not launch Mailpit.
 
@@ -53,9 +74,11 @@ The pre-existing root `.env.example` is not an Express configuration template. E
 
 Build the image with `docker build -t canplaychess:local .`. It includes Node, Python, the chess dependencies and Stockfish, and runs as the non-root `node` user. The Docker-specific ignore file restricts the build context to application files.
 
-The image also includes the standalone Connect page. The build context excludes local environment files, databases, and unrelated workspace files.
+The image also includes the standalone Connect page and the public PNG/SVG illustrations used by guides and profile choices. The build context excludes local environment files, databases, and unrelated workspace files.
 
-For Railway or Render, configure a web service using this Dockerfile, bind `HOST=0.0.0.0`, and set the production variables described below in the provider's secret settings. `APP_ORIGIN` must be the exact HTTPS origin for that deployment, and `PORT` must match the provider's assigned port. Provision persistent storage mounted at `/app/data`, writable by the image's `node` user, before accepting registrations; otherwise accounts are lost on redeploy. Use a single application instance with SQLite. Each independent deployment has its own accounts and needs its own persistent disk, secrets, email configuration and HTTPS origin. Confirm proxy settings against the platform's actual ingress before setting `TRUST_PROXY_HOPS`.
+Public legal drafts are available at `/terms`, `/privacy`, and `/cookies`, with `.html` aliases. They are included in the Docker image and linked from the main and Connect footers. Main-page links open new tabs so they do not reset an in-memory game. These pages do not set cookies or load third-party scripts; the Cookie Policy is not a consent-management integration. Public operator/contact details and legal review remain pending, and the pages visibly disclose that they are drafts.
+
+For Railway or Render, configure a web service using this Dockerfile, bind `HOST=0.0.0.0`, and set the production variables described below in the provider's secret settings. `APP_ORIGIN` must be the exact HTTPS origin for that deployment, and `PORT` must match the provider's assigned port. Connect a persistent PostgreSQL service with `DATABASE_URL`; application-container disks are not used for new account storage. Retain any old SQLite disk until migration and backups are verified. Each independent deployment needs its own database, secrets, email configuration and HTTPS origin. Confirm proxy settings against the platform's actual ingress before setting `TRUST_PROXY_HOPS`. Provisioning a hosted database may incur additional cost and is separate from building or pushing source.
 
 The local image build does not configure or deploy either hosting service. The PayPal Sandbox and AdSense limitations below still apply.
 
@@ -171,21 +194,23 @@ Emails are trimmed and lowercased; password whitespace is preserved. Passwords m
 
 Reset emails link to **`APP_ORIGIN/#reset=<urlencoded token>`**. The frontend reads the fragment, removes it from browser history, shows its reset form, and POSTs `{token,password}`. Fragments are not sent to web servers. Tokens expire after 30 minutes, are stored only as SHA-256 hashes, and are consumed atomically once. A successful reset invalidates every outstanding reset token and session for that account. Reset does not automatically log in. Invalid/expired/reused tokens return `400`. Unknown accounts get the same successful message; SMTP verification failures get the same `503` regardless of account existence. No reset email is sent to an unknown address.
 
-Player preferences are stored in SQLite per account and applied after sign-in on each device. Defaults preserve the existing blue board and legal-move indicators, with coordinates and sound off. Email changes require the current password and an explicit confirmation from the new inbox; the fragment link is removed from browser history and expires after `RESET_SECONDS`. Confirmation and password changes revoke existing sessions, reset links, and pending email changes. Email confirmation and password resets require working SMTP; mail delivery failures are reported.
+Player preferences are stored in PostgreSQL per account and applied after sign-in on each device. Defaults preserve the existing blue board and legal-move indicators, with coordinates and sound off. Email changes require the current password and an explicit confirmation from the new inbox; the fragment link is removed from browser history and expires after `RESET_SECONDS`. Confirmation and password changes revoke existing sessions, reset links, and pending email changes. Email confirmation and password resets require working SMTP; mail delivery failures are reported.
 
 Chess accepts at most 512 lowercase UCI moves, with optional `q/r/b/n` promotion, matching the Python service limit. Each valid request invokes the Python script once with `{moves}` on stdin; JSON stdout is passed through. Invalid positions (`{error}` with exit 1) return `422`; process/protocol failure `502`; unavailable executable or capacity `503`; timeout `504`. There are no fake chess results or JavaScript fallbacks. The child process does not inherit JWT, database, or SMTP credentials. Timeout defaults to 10 seconds, output is bounded to 1 MiB (stdout + stderr), and concurrent workers are limited to four.
 
 Move rows use the ordered list's native turn numbers (`1. e4 e5`). The game renderer writes notation only, avoiding duplicate numbering. This changes display only, not moves, timestamps, or game history.
 
+The chessboard starts in **View-only board** mode. Clicks, keyboard moves, dragging, computer replies, undo, and new-game actions cannot move pieces in this mode. Selecting a playing mode explicitly starts a new game; selecting View-only again stops Stockfish and preserves the current position and move history. An unfinished promotion is cancelled back to the last completed position.
+
 ## Security and production
 
-- Persistent SQLite holds scrypt password hashes (N=32768, r=8, p=1), hashed reset tokens, and hashed session identifiers. JWTs use HS256 with explicit issuer/audience and server-side session revocation; logout and password reset really invalidate cookies.
+- Persistent PostgreSQL holds scrypt password hashes (N=32768, r=8, p=1), hashed reset tokens, and hashed session identifiers. JWTs use HS256 with explicit issuer/audience and server-side session revocation; logout and password reset really invalidate cookies. Account changes and checkout reservations use dedicated transactional connections and per-account row locks.
 - Only the explicitly allowlisted frontend, `/assets/`, and `/vendor/` are served. `/app.js`, `/vendor/stockfish/`, and the chess API are public for guest play. Other vendor files still require authentication. Profile, saved settings, accounts, administration, and subscription APIs retain their existing authorization. Keep **only public files** inside `assets/` and `vendor/`; dotfiles are denied. Backend code, configuration, source Sass, database, `.git`, and arbitrary project files are not served.
 - Helmet headers allow same-origin scripts, `'wasm-unsafe-eval'` for WebAssembly compilation, and same-origin/blob workers for Stockfish. Cross-origin isolation uses COOP same-origin and COEP require-corp. It does not enable general `unsafe-eval` or inline scripts.
 - Defaults: 200 API requests/minute/IP; 30 auth requests/15 minutes/IP (excluding session checks at `GET /api/auth/me`); forgot/reset share 5/15 minutes/IP; chess 60/minute/IP. Limits include failed requests. Local in-memory limits suit a single process; multiple replicas require shared rate-limit/session infrastructure and a persistent database strategy before scaling.
-- Set `NODE_ENV=production`, `APP_ORIGIN=https://your-host`, a strong generated `JWT_SECRET`, persistent `DATABASE_PATH`, and authenticated SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`). Use port 465 with `SMTP_SECURE=true`, or port 587 with `SMTP_SECURE=false` (STARTTLS is mandatory in production). Certificate verification is never disabled.
+- Set `NODE_ENV=production`, `APP_ORIGIN=https://your-host`, a strong generated `JWT_SECRET`, `DATABASE_URL` for persistent PostgreSQL, and authenticated SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`). PostgreSQL TLS defaults to enabled in production with certificate verification. Use `DATABASE_SSL=true` for hosted/public connections; explicit `false` is intended only for a trusted private connection such as local Docker. SSL parameters in the URL are rejected so they cannot override certificate verification. Use SMTP port 465 with `SMTP_SECURE=true`, or port 587 with `SMTP_SECURE=false` (STARTTLS is mandatory in production). Certificate verification is never disabled.
 - Terminate HTTPS at a trusted reverse proxy and bind Express privately. Set `TRUST_PROXY_HOPS=1` **only** if exactly one trusted proxy is the sole ingress; default `0` does not trust forwarding headers. More hops must match the actual deployment. Production cookies are Secure and will not work on plain HTTP.
 - Optional configuration: `SESSION_SECONDS` (300–604800, default 86400), `RESET_SECONDS` (60–3600, default 1800), `CHESS_TIMEOUT_MS` (100–30000, default 10000). Remote development SMTP requires deliberate `SMTP_ALLOW_REMOTE_DEV=true`; local Mailpit needs no credentials.
-- Database files are mode 600; newly created data directories are mode 700. Keep runtime files and `server/.env` outside version control; configure ignore rules in your deployment workflow. Back up the SQLite database securely and do not serve its directory.
+- Keep database credentials and `server/.env` outside version control, with private files mode 600. Use the PostgreSQL provider's secure backups and access controls; never expose PostgreSQL directly to the public internet for local development. Preserve old SQLite backups privately during migration and never serve their directory.
 
 Focused tests cover auth/role boundaries, revocation, reset expiry and concurrent reuse, real local SMTP protocol delivery, SMTP failures, CSRF, limits, static isolation, persistence, admin CLI, Python invocation/failures, and production configuration.
