@@ -3,6 +3,7 @@
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
+const emailAddress = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 function integer(value, fallback, min, max, name) {
   const number = Number(value ?? fallback);
@@ -34,7 +35,7 @@ function loadConfig(env = process.env) {
   const smtpHost = env.SMTP_HOST;
   const smtpFrom = env.SMTP_FROM;
   if (!smtpHost || !smtpFrom || /[\r\n]/.test(smtpHost + smtpFrom) ||
-      !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(smtpFrom)) {
+      !emailAddress.test(smtpFrom)) {
     throw new Error('SMTP_HOST and a valid SMTP_FROM email address are required');
   }
   const localSmtp = ['localhost', '127.0.0.1', '::1'].includes(smtpHost);
@@ -45,11 +46,46 @@ function loadConfig(env = process.env) {
   if (env.SMTP_SECURE && !['true', 'false'].includes(env.SMTP_SECURE)) {
     throw new Error('SMTP_SECURE must be true or false');
   }
-  if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
-    throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together');
-  }
-  if (production && (!env.SMTP_USER || !env.SMTP_PASSWORD)) {
-    throw new Error('Authenticated, encrypted SMTP is required in production');
+  const smtpPort = integer(env.SMTP_PORT, secure ? 465 : (localSmtp ? 1025 : 587), 1, 65535, 'SMTP_PORT');
+  const smtpAuthType = env.SMTP_AUTH_TYPE || 'password';
+  let smtpAuth;
+  let smtpOAuth = null;
+  if (smtpAuthType === 'microsoft-oauth2') {
+    if (smtpHost.toLowerCase() !== 'smtp.office365.com' || smtpPort !== 587 || secure) {
+      throw new Error('Microsoft OAuth requires smtp.office365.com, port 587, and SMTP_SECURE=false (STARTTLS)');
+    }
+    if (!env.SMTP_USER || env.SMTP_USER.length > 254 ||
+        !emailAddress.test(env.SMTP_USER)) {
+      throw new Error('Microsoft OAuth requires SMTP_USER to identify the authorized mailbox');
+    }
+    const identifier = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+    if (!identifier.test(env.SMTP_MICROSOFT_TENANT_ID) || !identifier.test(env.SMTP_MICROSOFT_CLIENT_ID)) {
+      throw new Error('Microsoft OAuth requires valid SMTP_MICROSOFT_TENANT_ID and SMTP_MICROSOFT_CLIENT_ID');
+    }
+    if (!env.SMTP_MICROSOFT_CLIENT_SECRET || env.SMTP_MICROSOFT_CLIENT_SECRET.length < 32 ||
+        /[\r\n]|change.?me|placeholder|your[-_ ]/i.test(env.SMTP_MICROSOFT_CLIENT_SECRET)) {
+      throw new Error('Microsoft OAuth requires the generated SMTP_MICROSOFT_CLIENT_SECRET value');
+    }
+    if (env.SMTP_PASSWORD) throw new Error('Do not configure SMTP_PASSWORD with Microsoft OAuth');
+    smtpAuth = { type: 'OAuth2', user: env.SMTP_USER };
+    smtpOAuth = {
+      tenantId: env.SMTP_MICROSOFT_TENANT_ID,
+      clientId: env.SMTP_MICROSOFT_CLIENT_ID,
+      clientSecret: env.SMTP_MICROSOFT_CLIENT_SECRET
+    };
+  } else if (smtpAuthType === 'password') {
+    if ([env.SMTP_MICROSOFT_TENANT_ID, env.SMTP_MICROSOFT_CLIENT_ID, env.SMTP_MICROSOFT_CLIENT_SECRET].some(Boolean)) {
+      throw new Error('Microsoft OAuth credentials require SMTP_AUTH_TYPE=microsoft-oauth2');
+    }
+    if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+      throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together');
+    }
+    if (production && (!env.SMTP_USER || !env.SMTP_PASSWORD)) {
+      throw new Error('Authenticated, encrypted SMTP is required in production');
+    }
+    smtpAuth = env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined;
+  } else {
+    throw new Error('SMTP_AUTH_TYPE must be password or microsoft-oauth2');
   }
   let databaseUrl;
   try {
@@ -95,13 +131,13 @@ function loadConfig(env = process.env) {
     chessTimeoutMs: integer(env.CHESS_TIMEOUT_MS, 10000, 100, 30000, 'CHESS_TIMEOUT_MS'),
     smtp: {
       host: smtpHost,
-      port: integer(env.SMTP_PORT, secure ? 465 : (localSmtp ? 1025 : 587), 1, 65535, 'SMTP_PORT'),
+      port: smtpPort,
       secure, requireTLS: production || (!localSmtp && !secure),
-      auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined,
+      auth: smtpAuth,
       connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000,
       logger: false, debug: false
     },
-    smtpFrom,
+    smtpFrom, smtpOAuth,
     paypal: clientId ? { clientId, clientSecret, planIds } : null
   };
 }

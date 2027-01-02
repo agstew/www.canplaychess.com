@@ -4,7 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
+const { createMailer } = require('./mailer');
 const { randomBytes, randomUUID, createHash } = require('node:crypto');
 const path = require('node:path');
 const { loadConfig } = require('./config');
@@ -95,7 +95,7 @@ function exactBody(body, fields) {
 class AuthenticationError extends Error {}
 
 async function createApp({ config = loadConfig(), db,
-  mailer = nodemailer.createTransport(config.smtp), runChess = chessPosition,
+  mailer = createMailer(config), runChess = chessPosition,
   paypalClient, rateLimitMax = {} } = {}) {
   db ||= await openDatabase(config.database);
   const app = express();

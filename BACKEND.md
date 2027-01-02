@@ -96,6 +96,33 @@ unset ADMIN_PASSWORD
 
 Then log in normally and choose **Admin** from the hamburger menu. `/admin` and its script require an administrator session; ordinary registered users cannot access them. An existing account cannot be overwritten or promoted by this setup command.
 
+### Microsoft 365 email with OAuth
+
+For Microsoft 365, including GoDaddy Microsoft 365, use `smtp.office365.com`, port `587`, and `SMTP_SECURE=false` (STARTTLS remains mandatory in production). The hostname is not an email address. This app supports app-only Microsoft OAuth without a mailbox password:
+
+```dotenv
+SMTP_AUTH_TYPE=microsoft-oauth2
+SMTP_HOST=smtp.office365.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_FROM=<verified sender mailbox>
+SMTP_USER=<authorized sender mailbox>
+SMTP_MICROSOFT_TENANT_ID=<Directory tenant ID>
+SMTP_MICROSOFT_CLIENT_ID=<Application client ID>
+SMTP_MICROSOFT_CLIENT_SECRET=<generated client secret VALUE, not its Secret ID>
+```
+
+Keep the secret only in private environment settings and remove `SMTP_PASSWORD` for this mode. Invalid or incomplete OAuth configuration fails startup. Tokens are requested from the tenant's Microsoft HTTPS endpoint using the client-credentials grant and `https://outlook.office365.com/.default`. They are cached only in process memory, renewed 60 seconds before expiration or when the SMTP server requests fresh OAuth credentials, and never returned by account APIs. Concurrent requests share token acquisition. Permanent SMTP rejections are not retried. Authentication, permission, or delivery failures still return the existing generic email-unavailable `503`, not successful reset messages.
+
+A Microsoft 365 tenant administrator must:
+
+1. Register a single-tenant Microsoft Entra application and create its client secret. Record the Directory tenant ID and Application client ID; put the secret **value** directly into the hosting provider's private settings.
+2. Add the **Office 365 Exchange Online** application permission **SMTP.SendAsApp** and grant tenant administrator consent. Do not substitute Microsoft Graph `Mail.Send` for this SMTP integration.
+3. Register the application's service principal in Exchange Online. Use the **Enterprise application** Object ID, not the App Registration Object ID. Grant the application access and Send As permission only for the intended sender mailbox, following Microsoft's [SMTP app-only setup](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth#use-client-credentials-grant-flow-to-authenticate-smtp-imap-and-pop-connections).
+4. Confirm the sender is a licensed, configured mailbox, its domain is verified, and SMTP AUTH is permitted for that mailbox under the tenant's security policy. Do not disable MFA or security defaults to make legacy authentication work. Configure the domain's exact email DNS records from Microsoft/GoDaddy; do not invent an MX target.
+
+Application registration, administrator consent, mailbox permissions, and secret entry are not performed by building or pushing the app. Microsoft recommends OAuth and is [retiring legacy SMTP password authentication](https://techcommunity.microsoft.com/blog/exchange/exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835). Other SMTP providers retain the existing username/password mode (`SMTP_AUTH_TYPE=password`, the default); local Mailpit remains unchanged.
+
 ### Optional PayPal Sandbox memberships
 
 Chess remains free, including guest play without an account. Paid memberships require an account and currently track subscription status only; paid benefits have not been defined. This integration is **Sandbox only**, not live payments.
